@@ -1,0 +1,33 @@
+// Installable apps (PWA): the store app ("Add to home screen" / install) and the admin app for staff.
+// Android Play Store: package the store URL with PWABuilder / Bubblewrap (TWA) and paste the
+// assetlinks JSON it gives you into Settings → Apps; it is served at /.well-known/assetlinks.json.
+import { settings, setting } from './store.js';
+
+export function manifest(kind = 'store') {
+  const s = settings();
+  const admin = kind === 'admin';
+  return {
+    id: admin ? '/admin' : '/', name: admin ? `${s.store_name} Admin` : s.store_name, short_name: admin ? 'Store Admin' : (s.app_short_name || 'Yamuna Store'),
+    description: admin ? 'Orders, customers, chat and sales on the go' : (s.store_tagline || ''),
+    start_url: admin ? '/admin?source=app' : '/?utm_source=app&utm_medium=pwa', scope: admin ? '/admin' : '/', display: 'standalone', orientation: 'portrait',
+    background_color: '#ffffff', theme_color: admin ? '#071B41' : (s.color_navy || '#071B41'), categories: admin ? ['business', 'productivity'] : ['shopping', 'food'],
+    icons: admin
+      ? [{ src: '/t/admin-192.png', sizes: '192x192', type: 'image/png' }, { src: '/t/admin-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+      : [{ src: '/t/app-192.png', sizes: '192x192', type: 'image/png' }, { src: '/t/app-512.png', sizes: '512x512', type: 'image/png' }, { src: '/t/app-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+    shortcuts: admin
+      ? [{ name: 'Orders', url: '/admin/orders' }, { name: 'Inbox', url: '/admin/inbox' }, { name: 'Products', url: '/admin/products' }]
+      : [{ name: 'My orders', url: '/account#orders' }, { name: 'Offers', url: '/collections/all?sort=best-selling' }, { name: 'Cart', url: '/cart' }],
+  };
+}
+
+// cache only versioned files; pages always come fresh from the server (prices, stock, cart)
+export const SW = `const V='yd-v4';const OFF='/offline.html';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll([OFF,'/t/app-192.png'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
+if(u.pathname.startsWith('/build/')||u.pathname.startsWith('/t/')){e.respondWith(caches.match(r).then(h=>h||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})));return}
+if(r.mode==='navigate'){e.respondWith(fetch(r).catch(()=>caches.match(OFF)))}});`;
+
+export const OFFLINE = (name) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline – ${name}</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Manrope,Arial,sans-serif;background:#FFF8EF;color:#071B41;text-align:center;padding:20px}img{width:96px}button{margin-top:16px;border:0;background:#F36A0A;color:#fff;font-weight:700;padding:12px 22px;border-radius:10px;font-size:15px}</style></head><body><div><img src="/t/app-192.png" alt=""><h1>You are offline</h1><p>Please check your internet connection.</p><button onclick="location.reload()">Try again</button></div></body></html>`;
+
+export const assetLinks = () => { try { const j = JSON.parse(setting('android_assetlinks', '') || '[]'); return Array.isArray(j) ? j : []; } catch { return []; } };
