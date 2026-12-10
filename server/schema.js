@@ -36,9 +36,19 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS otp_codes (k ${S()} PRIMARY KEY, code_hash ${S(80)} NOT NULL, tries INT NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS jobs (k ${S(60)} PRIMARY KEY, status ${S(20)}, done INT NOT NULL DEFAULT 0, total INT NOT NULL DEFAULT 0, message TEXT, updated_at DATETIME)${E}`,
     `CREATE TABLE IF NOT EXISTS shipments (id ${ID}, order_id BIGINT NOT NULL, carrier ${S(40)} NOT NULL DEFAULT 'other', carrier_code INT NULL, number ${S(120)}, source ${S(12)} NOT NULL DEFAULT 'manual', registered TINYINT NOT NULL DEFAULT 0, status ${S(30)} NOT NULL DEFAULT 'info_received', sub_status ${S(60)}, eta ${S(40)}, last_event TEXT, events ${TXT}, providers TEXT, notified ${S(200)}, last_sync DATETIME NULL, delivered_at DATETIME NULL, created_at DATETIME, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS visits (sid ${S(40)} PRIMARY KEY, vid ${S(24)}, started DATETIME NOT NULL, last_seen DATETIME NOT NULL, source ${S(80)}, medium ${S(40)}, campaign ${S(120)}, channel ${S(30)}, ref_host ${S(120)}, landing ${S(255)}, country CHAR(2) NULL, device ${S(10)}, browser ${S(20)}, os ${S(20)}, pages INT NOT NULL DEFAULT 0, product_views INT NOT NULL DEFAULT 0, carts INT NOT NULL DEFAULT 0, checkout TINYINT NOT NULL DEFAULT 0, order_id BIGINT NULL, revenue ${M} NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS hits (id ${ID}, sid ${S(40)} NOT NULL, ts DATETIME NOT NULL, type ${S(12)} NOT NULL, path ${S(255)}, product_id BIGINT NULL, value ${M} NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS messages (id ${ID}, name ${S(120)}, email ${S()}, phone ${S(40)}, subject ${S(200)}, body TEXT, created_at DATETIME)${E}`,
   ];
   for (const t of tables) await db.exec(t);
+  // columns added after the first release (existing databases get them here)
+  const addColumn = async (table, col, def) => {
+    const has = my
+      ? await db.val('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', [table, col])
+      : (await db.all(`PRAGMA table_info(${table})`)).some((c) => c.name === col);
+    if (!has) await db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  };
+  await addColumn('orders', 'visit_sid', S(40) + ' NULL');
   const idx = [
     ['idx_products_status_sold', 'products', 'status, sold'],
     ['idx_products_brand', 'products', 'brand_id, status'],
@@ -58,6 +68,11 @@ export async function migrate() {
     ['idx_events_order', 'order_events', 'order_id'],
     ['idx_sessions_exp', 'sessions', 'expires_at'],
     ['idx_ship_order', 'shipments', 'order_id'],
+    ['idx_visits_started', 'visits', 'started'],
+    ['idx_visits_seen', 'visits', 'last_seen'],
+    ['idx_hits_ts', 'hits', 'ts, type'],
+    ['idx_hits_prod', 'hits', 'type, product_id, ts'],
+    ['idx_hits_sid', 'hits', 'sid'],
     ['idx_ship_number', 'shipments', 'number'],
     ['idx_ship_status', 'shipments', 'status, last_sync'],
   ];

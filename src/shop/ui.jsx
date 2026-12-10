@@ -143,5 +143,35 @@ export async function api(path, body) {
   if (!r.ok && !j.error) j.error = 'Something went wrong';
   return j;
 }
-export const track = (name, data, eventID) => { try { if (window.fbq) window.fbq('track', name, data, eventID ? { eventID } : undefined); if (window.gtag) window.gtag('event', name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), data); } catch { /* ignore */ } };
+// ---------- own analytics (no cookies): one visit id per browser tab, renewed after 30 min idle ----------
+const MKT = /^(utm_\w+|gclid|gbraid|wbraid|msclkid|fbclid|ttclid)$/i;
+export function visitId() {
+  try {
+    const now = Date.now();
+    const v = JSON.parse(sessionStorage.getItem('yd_v') || 'null');
+    if (v && now - v.t < 30 * 60e3) { v.t = now; sessionStorage.setItem('yd_v', JSON.stringify(v)); return { id: v.id, fresh: false }; }
+    const id = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(36).slice(2) + now.toString(36)).slice(0, 32);
+    sessionStorage.setItem('yd_v', JSON.stringify({ id, t: now }));
+    return { id, fresh: true };
+  } catch { return { id: '', fresh: false }; }
+}
+export function beacon(t, extra = {}) {
+  try {
+    if (navigator.webdriver) return;
+    const v = visitId();
+    if (!v.id) return;
+    const body = { s: v.id, t, p: location.pathname + location.search, ...extra };
+    if (t === 'page' && v.fresh) {
+      body.r = document.referrer || '';
+      body.q = Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => MKT.test(k)));
+    }
+    const data = JSON.stringify(body);
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/a', new Blob([data], { type: 'text/plain' })))) fetch('/a', { method: 'POST', body: data, keepalive: true }).catch(() => {});
+  } catch { /* ignore */ }
+}
+const BEACON = { PageView: 'page', ViewContent: 'product', AddToCart: 'cart', InitiateCheckout: 'checkout' };
+export const track = (name, data, eventID) => {
+  try { if (BEACON[name]) beacon(BEACON[name], { i: data?.content_ids?.[0] || undefined, v: data?.value || undefined }); } catch { /* ignore */ }
+  try { if (window.fbq) window.fbq('track', name, data, eventID ? { eventID } : undefined); if (window.gtag) window.gtag('event', name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), data); } catch { /* ignore */ }
+};
 export const eid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);

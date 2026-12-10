@@ -199,6 +199,15 @@ Roz ka kaam:
 - Customer: order page / My Account / Track Order page pe progress bar, expected date, saare updates aur Refresh button.
 - Emails: shipped, out for delivery, delivered, missed delivery, delay (Settings → Tracking mein on/off).
 
+## 9. Admin dashboard + analytics
+- **Home:** sales, orders, visits, visitors, conversion rate, average order (pichhle period se % badlav), sales/visits chart, visitor kahan se aaye, shopping funnel, top products, recent orders, live visitors.
+- **Analytics:** Traffic sources (channel, source/medium, referring websites), Products (views, add to cart, sold, sales), Pages (landing + most viewed), Countries & devices, Campaigns (utm), Live.
+- **Orders list + order page:** har order ka source (Google, Facebook ad, WhatsApp, email campaign…).
+- Apna tracking hai – koi cookie nahi, koi bahar ki script nahi (EU/GDPR ke liye theek). Bots gine nahi jaate.
+- Ads / WhatsApp links pe UTM lagao taaki campaign dikhe: `https://desistoreeurope.store/?utm_source=facebook&utm_medium=paid_social&utm_campaign=diwali`
+- Country visitor ke browser region se aata hai (approx). Cloudflare lagaoge to exact country milega. Orders ka country hamesha shipping address se.
+- Raw data 13 mahine rakha jaata hai, phir khud delete.
+
 ## Apne computer pe chalana (test)
 ```bash
 npm install

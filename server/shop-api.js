@@ -81,7 +81,7 @@ export async function handleShopApi(req, res, path, query) {
         if (t.errors.length) return send({ error: t.errors.join(' '), cart: t }, 409);
         const addr = Object.fromEntries(['first_name', 'last_name', 'company', 'address1', 'address2', 'city', 'province', 'zip', 'phone'].map((k) => [k, String(a[k] || '').trim().slice(0, 200)]));
         addr.country = shipCountry.code; addr.country_name = shipCountry.name;
-        const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req) });
+        const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs });
         order.email = email;
         if (body.marketing) await db.upsert('subscribers', { email, source: 'checkout', created_at: now() }, ['email']);
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);

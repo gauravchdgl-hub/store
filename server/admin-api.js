@@ -10,6 +10,7 @@ import { saveFile } from './files.js';
 import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail } from './orders.js';
 import SCHEMAS from '../seed/theme/schemas.json' with { type: 'json' };
+import { overview as aOverview, report as aReport, orderSources } from './analytics.js';
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
 const SECRET_KEYS = ['stripe_secret', 'stripe_webhook', 'meta_capi_token', 'smtp_pass', 'track17_key', 'tracking_push_secret'];
@@ -35,7 +36,7 @@ route('POST', '/login', async ({ body, req, res }) => {
   return { ok: true };
 }, true);
 route('POST', '/logout', async ({ req, res }) => { await endSession(req, res, 'admin'); return { ok: true }; }, true);
-route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name, statuses: ORDER_STATUSES }));
+route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name, logo: settings().logo || '', base: settings().base_currency || 'USD', statuses: ORDER_STATUSES }));
 
 // ---------- dashboard ----------
 route('GET', '/dashboard', async ({ q }) => {
@@ -64,11 +65,12 @@ route('GET', '/orders', async ({ q }) => {
   if (q.q) { w.push('(number LIKE ? OR email LIKE ? OR shipping_address LIKE ?)'); p.push(`%${q.q}%`, `%${q.q}%`, `%${q.q}%`); }
   const total = Number(await db.val(`SELECT COUNT(*) FROM orders WHERE ${w.join(' AND ')}`, p));
   const rows = await db.all(`SELECT id, number, email, status, country, currency, total, shipping_address, created_at FROM orders WHERE ${w.join(' AND ')} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
-  return { total, rows: rows.map((o) => ({ ...o, name: [parseJSON(o.shipping_address, {}).first_name, parseJSON(o.shipping_address, {}).last_name].join(' '), shipping_address: undefined })) };
+  const src = await orderSources(rows.map((o) => o.id));
+  return { total, rows: rows.map((o) => ({ ...o, name: [parseJSON(o.shipping_address, {}).first_name, parseJSON(o.shipping_address, {}).last_name].join(' '), shipping_address: undefined, source: src[o.id] || null })) };
 });
 route('GET', '/orders/:id', async ({ params }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
-  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta() };
+  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta(), source: (await orderSources([o.id]))[o.id] || null };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
@@ -96,6 +98,10 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (body.note) await db.insert('order_events', { order_id: o.id, kind: 'note', message: `${body.note} (${admin.email})`, created_at: now() });
   return { ok: true };
 });
+
+// ---------- analytics ----------
+route('GET', '/analytics/overview', async ({ q }) => aOverview(q));
+route('GET', '/analytics/:kind', async ({ params, q }) => aReport(params.kind, q));
 
 // ---------- shipments / tracking ----------
 const shipOut = (sh) => ({ ...sh, events: parseJSON(sh.events, []), statusLabel: SHIP_STATUSES_ADMIN[sh.status] || sh.status, carrierName: (partners().find((p) => p.key === sh.carrier) || {}).name || sh.carrier, link: adminLink(sh) });

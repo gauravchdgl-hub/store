@@ -17,6 +17,7 @@ import { serveFile } from './files.js';
 import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
 import { esc, redirect, LRU } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
+import { collect, startAnalyticsJobs } from './analytics.js';
 
 async function main() {
 // ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
@@ -45,6 +46,7 @@ if (startError) {
 } else {
 setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
 startTrackingJobs();
+startAnalyticsJobs();
 
 // ---------- static files (theme pictures, css, js) with gzip/brotli kept in memory ----------
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.map': 'application/json' };
@@ -121,7 +123,7 @@ function page(req, res, status, state, seo) {
   sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
 }
 function adminShell(req, res) {
-  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
+  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
   sendCompressed(req, res, 200, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
 }
 
@@ -154,6 +156,7 @@ async function handle(req, res) {
     return res.end();
   }
   if (p === '/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
+  if (p === '/a' && req.method === 'POST') return collect(req, res);
   if (p === '/hooks/17track' && req.method === 'POST') return webhook17(req, res);
   if (p === '/hooks/tracking' && req.method === 'POST') return pushWebhook(req, res);
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);

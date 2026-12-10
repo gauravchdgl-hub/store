@@ -1,6 +1,6 @@
 // Page templates: home, collection, product, brands, search, cart, checkout, account, order, content pages.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid } from './ui.jsx';
+import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
 import { Sections, Section } from './sections.jsx';
 
 // ================= home =================
@@ -440,7 +440,7 @@ export function Checkout({ page }) {
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     const { email, note, marketing, ...address } = f;
-    const r = await api('/checkout', { email, note, marketing, address, eventId: eid() });
+    const r = await api('/checkout', { email, note, marketing, address, eventId: eid(), vs: visitId().id });
     if (r.error) { setErr(r.error); setBusy(false); if (r.cart) cart.refresh(); return; }
     location.href = r.redirect;
   };

@@ -35,9 +35,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../../opt/npm-tools/node_modules/react/cjs/react.production.js
+// node_modules/react/cjs/react.production.js
 var require_react_production = __commonJS({
-  "../../../opt/npm-tools/node_modules/react/cjs/react.production.js"(exports) {
+  "node_modules/react/cjs/react.production.js"(exports) {
     "use strict";
     var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
     var REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal");
@@ -51,6 +51,7 @@ var require_react_production = __commonJS({
     var REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo");
     var REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
     var REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity");
+    var REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition");
     var MAYBE_ITERATOR_SYMBOL = Symbol.iterator;
     function getIteratorFn(maybeIterable) {
       if (null === maybeIterable || "object" !== typeof maybeIterable) return null;
@@ -238,19 +239,18 @@ var require_react_production = __commonJS({
     }
     function lazyInitializer(payload) {
       if (-1 === payload._status) {
-        var ctor = payload._result;
-        ctor = ctor();
-        ctor.then(
+        var ctor = payload._result, thenable = ctor();
+        thenable.then(
           function(moduleObject) {
             if (0 === payload._status || -1 === payload._status)
-              payload._status = 1, payload._result = moduleObject;
+              payload._status = 1, payload._result = moduleObject, void 0 === thenable.status && (thenable.status = "fulfilled", thenable.value = moduleObject);
           },
           function(error) {
             if (0 === payload._status || -1 === payload._status)
-              payload._status = 2, payload._result = error;
+              payload._status = 2, payload._result = error, void 0 === thenable.status && (thenable.status = "rejected", thenable.reason = error);
           }
         );
-        -1 === payload._status && (payload._status = 0, payload._result = ctor);
+        -1 === payload._status && (payload._status = 0, payload._result = thenable);
       }
       if (1 === payload._status) return payload._result.default;
       throw payload._result;
@@ -270,6 +270,27 @@ var require_react_production = __commonJS({
       }
       console.error(error);
     };
+    function startTransition(scope) {
+      var prevTransition = ReactSharedInternals.T, currentTransition = {};
+      currentTransition.types = null !== prevTransition ? prevTransition.types : null;
+      ReactSharedInternals.T = currentTransition;
+      try {
+        var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
+        null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
+        "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop, reportGlobalError);
+      } catch (error) {
+        reportGlobalError(error);
+      } finally {
+        null !== prevTransition && null !== currentTransition.types && (prevTransition.types = currentTransition.types), ReactSharedInternals.T = prevTransition;
+      }
+    }
+    function addTransitionType(type) {
+      var transition = ReactSharedInternals.T;
+      if (null !== transition) {
+        var transitionTypes = transition.types;
+        null === transitionTypes ? transition.types = [type] : -1 === transitionTypes.indexOf(type) && transitionTypes.push(type);
+      } else startTransition(addTransitionType.bind(null, type));
+    }
     var Children = {
       map: mapChildren,
       forEach: function(children, forEachFunc, forEachContext) {
@@ -309,6 +330,7 @@ var require_react_production = __commonJS({
     exports.PureComponent = PureComponent;
     exports.StrictMode = REACT_STRICT_MODE_TYPE;
     exports.Suspense = REACT_SUSPENSE_TYPE;
+    exports.ViewTransition = REACT_VIEW_TRANSITION_TYPE;
     exports.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = ReactSharedInternals;
     exports.__COMPILER_RUNTIME = {
       __proto__: null,
@@ -316,6 +338,7 @@ var require_react_production = __commonJS({
         return ReactSharedInternals.H.useMemoCache(size);
       }
     };
+    exports.addTransitionType = addTransitionType;
     exports.cache = function(fn) {
       return function() {
         return fn.apply(null, arguments);
@@ -396,19 +419,7 @@ var require_react_production = __commonJS({
         compare: void 0 === compare ? null : compare
       };
     };
-    exports.startTransition = function(scope) {
-      var prevTransition = ReactSharedInternals.T, currentTransition = {};
-      ReactSharedInternals.T = currentTransition;
-      try {
-        var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
-        null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
-        "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop, reportGlobalError);
-      } catch (error) {
-        reportGlobalError(error);
-      } finally {
-        null !== prevTransition && null !== currentTransition.types && (prevTransition.types = currentTransition.types), ReactSharedInternals.T = prevTransition;
-      }
-    };
+    exports.startTransition = startTransition;
     exports.unstable_useCacheRefresh = function() {
       return ReactSharedInternals.H.useCacheRefresh();
     };
@@ -472,13 +483,13 @@ var require_react_production = __commonJS({
     exports.useTransition = function() {
       return ReactSharedInternals.H.useTransition();
     };
-    exports.version = "19.2.8";
+    exports.version = "19.3.1";
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react/index.js
+// node_modules/react/index.js
 var require_react = __commonJS({
-  "../../../opt/npm-tools/node_modules/react/index.js"(exports, module) {
+  "node_modules/react/index.js"(exports, module) {
     "use strict";
     if (true) {
       module.exports = require_react_production();
@@ -488,9 +499,9 @@ var require_react = __commonJS({
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom.production.js
+// node_modules/react-dom/cjs/react-dom.production.js
 var require_react_dom_production = __commonJS({
-  "../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+  "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
     "use strict";
     var React7 = require_react();
     function formatProdErrorMessage(code) {
@@ -522,11 +533,13 @@ var require_react_dom_production = __commonJS({
       findDOMNode: null
     };
     var REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal");
+    var REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable");
+    var REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key");
     function createPortal$1(children, containerInfo, implementation) {
       var key = 3 < arguments.length && void 0 !== arguments[3] ? arguments[3] : null;
       return {
         $$typeof: REACT_PORTAL_TYPE,
-        key: null == key ? null : "" + key,
+        key: null == key ? null : key === REACT_OPTIMISTIC_KEY ? REACT_OPTIMISTIC_KEY : "" + key,
         children,
         containerInfo,
         implementation
@@ -539,6 +552,9 @@ var require_react_dom_production = __commonJS({
         return "use-credentials" === input ? input : "";
     }
     exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
+    exports.browser = function(reason) {
+      return { $$typeof: REACT_RECOVERABLE_TYPE, _reason: reason };
+    };
     exports.createPortal = function(children, container) {
       var key = 2 < arguments.length && void 0 !== arguments[2] ? arguments[2] : null;
       if (!container || 1 !== container.nodeType && 9 !== container.nodeType && 11 !== container.nodeType)
@@ -589,7 +605,8 @@ var require_react_dom_production = __commonJS({
             Internals.d.M(href, {
               crossOrigin,
               integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-              nonce: "string" === typeof options.nonce ? options.nonce : void 0
+              nonce: "string" === typeof options.nonce ? options.nonce : void 0,
+              fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
             });
           }
         } else null == options && Internals.d.M(href);
@@ -617,7 +634,9 @@ var require_react_dom_production = __commonJS({
           Internals.d.m(href, {
             as: "string" === typeof options.as && "script" !== options.as ? options.as : void 0,
             crossOrigin,
-            integrity: "string" === typeof options.integrity ? options.integrity : void 0
+            integrity: "string" === typeof options.integrity ? options.integrity : void 0,
+            nonce: "string" === typeof options.nonce ? options.nonce : void 0,
+            fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
           });
         } else Internals.d.m(href);
     };
@@ -633,13 +652,13 @@ var require_react_dom_production = __commonJS({
     exports.useFormStatus = function() {
       return ReactSharedInternals.H.useHostTransitionStatus();
     };
-    exports.version = "19.2.8";
+    exports.version = "19.3.1";
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react-dom/index.js
+// node_modules/react-dom/index.js
 var require_react_dom = __commonJS({
-  "../../../opt/npm-tools/node_modules/react-dom/index.js"(exports, module) {
+  "node_modules/react-dom/index.js"(exports, module) {
     "use strict";
     function checkDCE() {
       if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -663,9 +682,9 @@ var require_react_dom = __commonJS({
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js
+// node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js
 var require_react_dom_server_legacy_node_production = __commonJS({
-  "../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js"(exports) {
+  "node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js"(exports) {
     "use strict";
     var React7 = require_react();
     var ReactDOM = require_react_dom();
@@ -686,12 +705,14 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     var REACT_LEGACY_HIDDEN_TYPE = /* @__PURE__ */ Symbol.for("react.legacy_hidden");
     var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel");
     var REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition");
+    var REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable");
     var MAYBE_ITERATOR_SYMBOL = Symbol.iterator;
     function getIteratorFn(maybeIterable) {
       if (null === maybeIterable || "object" !== typeof maybeIterable) return null;
       maybeIterable = MAYBE_ITERATOR_SYMBOL && maybeIterable[MAYBE_ITERATOR_SYMBOL] || maybeIterable["@@iterator"];
       return "function" === typeof maybeIterable ? maybeIterable : null;
     }
+    var REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key");
     var isArrayImpl = Array.isArray;
     function murmurhash3_32_gc(key, seed) {
       var remainder = key.length & 3;
@@ -785,6 +806,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       ["markerEnd", "marker-end"],
       ["markerMid", "marker-mid"],
       ["markerStart", "marker-start"],
+      ["maskType", "mask-type"],
       ["overlinePosition", "overline-position"],
       ["overlineThickness", "overline-thickness"],
       ["paintOrder", "paint-order"],
@@ -960,7 +982,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           if (0 === parentContext.insertionMode)
             return createFormatContext(1, null, subtreeScope, null);
       }
-      return 6 <= parentContext.insertionMode || 2 > parentContext.insertionMode ? createFormatContext(2, null, subtreeScope, null) : parentContext.tagScope !== subtreeScope ? createFormatContext(
+      return 6 <= parentContext.insertionMode || 2 > parentContext.insertionMode ? createFormatContext(2, null, subtreeScope, null) : null !== parentContext.viewTransition || parentContext.tagScope !== subtreeScope ? createFormatContext(
         parentContext.insertionMode,
         parentContext.selectedValue,
         subtreeScope,
@@ -973,6 +995,8 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         enter: "none",
         exit: "none",
         share: parentViewTransition.update,
+        parentEnter: "none",
+        parentExit: "none",
         name: parentViewTransition.autoName,
         autoName: parentViewTransition.autoName,
         nameIdx: 0
@@ -997,6 +1021,19 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         subtreeScope,
         resumableState
       );
+    }
+    function makeId(resumableState, treeId, localId) {
+      resumableState = "_" + resumableState.idPrefix + "R_" + treeId;
+      0 < localId && (resumableState += "H" + localId.toString(32));
+      return resumableState + "_";
+    }
+    function pushViewTransitionAttributes(target, formatContext) {
+      formatContext = formatContext.viewTransition;
+      null !== formatContext && ("auto" !== formatContext.name && (pushStringAttribute(
+        target,
+        "vt-name",
+        0 === formatContext.nameIdx ? formatContext.name : formatContext.name + "_" + formatContext.nameIdx
+      ), formatContext.nameIdx++), pushStringAttribute(target, "vt-update", formatContext.update), "none" !== formatContext.enter && pushStringAttribute(target, "vt-enter", formatContext.enter), "none" !== formatContext.exit && pushStringAttribute(target, "vt-exit", formatContext.exit), "none" !== formatContext.share && pushStringAttribute(target, "vt-share", formatContext.share));
     }
     var styleNameCache = /* @__PURE__ */ new Map();
     function pushStyleAttribute(target, style) {
@@ -1135,6 +1172,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         case "async":
         case "autoPlay":
         case "controls":
+        case "credentialless":
         case "default":
         case "defer":
         case "disabled":
@@ -1239,12 +1277,12 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         var preamble = renderState.preamble, bootstrapChunks = renderState.bootstrapChunks;
         (preamble.htmlChunks || preamble.headChunks) && 0 === bootstrapChunks.length ? (bootstrapChunks.push(renderState.startInlineScript), pushCompletedShellIdAttribute(bootstrapChunks, resumableState), bootstrapChunks.push(
           ">",
-          `addEventListener("submit",function(a){if(!a.defaultPrevented){var c=a.target,d=a.submitter,e=c.action,b=d;if(d){var f=d.getAttribute("formAction");null!=f&&(e=f,b=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===e&&(a.preventDefault(),b?(a=document.createElement("input"),a.name=b.name,a.value=b.value,b.parentNode.insertBefore(a,b),b=new FormData(c),a.parentNode.removeChild(a)):b=new FormData(c),a=c.ownerDocument||c,(a.$$reactFormReplay=a.$$reactFormReplay||[]).push(c,d,b))}});`,
+          `addEventListener("submit",function(a){if(!a.defaultPrevented){var b=a.target,d=a.submitter,c=b.action,e=d;if(d){var f=d.getAttribute("formAction");null!=f&&(c=f,e=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===c&&(a.preventDefault(),a=new FormData(b,e),c=b.ownerDocument||b,(c.$$reactFormReplay=c.$$reactFormReplay||[]).push(b,d,a))}});`,
           "</script>"
         )) : bootstrapChunks.unshift(
           renderState.startInlineScript,
           ">",
-          `addEventListener("submit",function(a){if(!a.defaultPrevented){var c=a.target,d=a.submitter,e=c.action,b=d;if(d){var f=d.getAttribute("formAction");null!=f&&(e=f,b=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===e&&(a.preventDefault(),b?(a=document.createElement("input"),a.name=b.name,a.value=b.value,b.parentNode.insertBefore(a,b),b=new FormData(c),a.parentNode.removeChild(a)):b=new FormData(c),a=c.ownerDocument||c,(a.$$reactFormReplay=a.$$reactFormReplay||[]).push(c,d,b))}});`,
+          `addEventListener("submit",function(a){if(!a.defaultPrevented){var b=a.target,d=a.submitter,c=b.action,e=d;if(d){var f=d.getAttribute("formAction");null!=f&&(c=f,e=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===c&&(a.preventDefault(),a=new FormData(b,e),c=b.ownerDocument||b,(c.$$reactFormReplay=c.$$reactFormReplay||[]).push(b,d,a))}});`,
           "</script>"
         );
       }
@@ -1272,7 +1310,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     function styleReplacer(match, prefix2, s, suffix2) {
       return "" + prefix2 + ("s" === s ? "\\73 " : "\\53 ") + suffix2;
     }
-    function pushSelfClosing(target, props, tag) {
+    function pushSelfClosing(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       for (var propKey in props)
         if (hasOwnProperty.call(props, propKey)) {
@@ -1288,6 +1326,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push("/>");
       return null;
     }
@@ -1340,7 +1379,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       target.push(endChunkForTag("script"));
       return null;
     }
-    function pushStartSingletonElement(target, props, tag) {
+    function pushStartSingletonElement(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       var innerHTML = tag = null, propKey;
       for (propKey in props)
@@ -1358,11 +1397,12 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push(">");
       pushInnerHTML(target, innerHTML, tag);
       return tag;
     }
-    function pushStartGenericElement(target, props, tag) {
+    function pushStartGenericElement(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       var innerHTML = tag = null, propKey;
       for (propKey in props)
@@ -1380,6 +1420,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push(">");
       pushInnerHTML(target, innerHTML, tag);
       return "string" === typeof tag ? (target.push(escapeTextForBrowser(tag)), null) : tag;
@@ -1423,6 +1464,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     pushAttribute(target$jscomp$0, propKey, propValue);
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           pushInnerHTML(target$jscomp$0, innerHTML, children);
           if ("string" === typeof children) {
@@ -1459,6 +1501,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$0, children$jscomp$0);
           return children$jscomp$0;
@@ -1535,6 +1578,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 }
             }
           null === value$jscomp$0 && null !== defaultValue && (value$jscomp$0 = defaultValue);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           if (null != children$jscomp$2) {
             if (null != value$jscomp$0)
@@ -1611,6 +1655,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           );
           null !== checked ? pushBooleanAttribute(target$jscomp$0, "checked", checked) : null !== defaultChecked && pushBooleanAttribute(target$jscomp$0, "checked", defaultChecked);
           null !== value$jscomp$1 ? pushAttribute(target$jscomp$0, "value", value$jscomp$1) : null !== defaultValue$jscomp$0 && pushAttribute(target$jscomp$0, "value", defaultValue$jscomp$0);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push("/>");
           null != formData && formData.forEach(pushAdditionalFormField, target$jscomp$0);
           return null;
@@ -1661,6 +1706,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             formTarget$jscomp$0,
             name$jscomp$0
           );
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           null != formData$jscomp$0 && formData$jscomp$0.forEach(pushAdditionalFormField, target$jscomp$0);
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$2, children$jscomp$3);
@@ -1721,6 +1767,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           null != formEncType$jscomp$1 && pushAttribute(target$jscomp$0, "encType", formEncType$jscomp$1);
           null != formMethod$jscomp$1 && pushAttribute(target$jscomp$0, "method", formMethod$jscomp$1);
           null != formTarget$jscomp$1 && pushAttribute(target$jscomp$0, "target", formTarget$jscomp$1);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           null !== formActionName && (target$jscomp$0.push('<input type="hidden"'), pushStringAttribute(target$jscomp$0, "name", formActionName), target$jscomp$0.push("/>"), null != formData$jscomp$1 && formData$jscomp$1.forEach(pushAdditionalFormField, target$jscomp$0));
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$3, children$jscomp$4);
@@ -1749,6 +1796,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           return null;
         case "object":
@@ -1784,6 +1832,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$4, children$jscomp$5);
           if ("string" === typeof children$jscomp$5) {
@@ -1954,10 +2003,26 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$7 = pushSelfClosing(
               target$jscomp$0,
               props,
-              "meta"
+              "meta",
+              formatContext
             );
           else
-            textEmbedded && target$jscomp$0.push("<!-- -->"), JSCompiler_inline_result$jscomp$7 = isFallback$jscomp$1 ? null : "string" === typeof props.charSet ? pushSelfClosing(renderState.charsetChunks, props, "meta") : "viewport" === props.name ? pushSelfClosing(renderState.viewportChunks, props, "meta") : pushSelfClosing(renderState.hoistableChunks, props, "meta");
+            textEmbedded && target$jscomp$0.push("<!-- -->"), JSCompiler_inline_result$jscomp$7 = isFallback$jscomp$1 ? null : "string" === typeof props.charSet ? pushSelfClosing(
+              renderState.charsetChunks,
+              props,
+              "meta",
+              formatContext
+            ) : "viewport" === props.name ? pushSelfClosing(
+              renderState.viewportChunks,
+              props,
+              "meta",
+              formatContext
+            ) : pushSelfClosing(
+              renderState.hoistableChunks,
+              props,
+              "meta",
+              formatContext
+            );
           return JSCompiler_inline_result$jscomp$7;
         case "listing":
         case "pre":
@@ -1982,6 +2047,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(">");
           if (null != innerHTML$jscomp$7) {
             if (null != children$jscomp$8)
@@ -2018,7 +2084,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 nonce: props.nonce,
                 type: props.type,
                 fetchPriority: props.fetchPriority,
-                referrerPolicy: props.refererPolicy
+                referrerPolicy: props.referrerPolicy
               }), 0 <= (headers.remainingCapacity -= header.length + 2)) ? (renderState.resets.image[key$jscomp$0] = PRELOAD_NO_CREDS, headers.highImagePreloads && (headers.highImagePreloads += ", "), headers.highImagePreloads += header) : (resource$jscomp$1 = [], pushLinkImpl(resource$jscomp$1, {
                 rel: "preload",
                 as: "image",
@@ -2033,7 +2099,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               }), "high" === props.fetchPriority || 10 > renderState.highImagePreloads.size ? renderState.highImagePreloads.add(resource$jscomp$1) : (renderState.bulkPreloads.add(resource$jscomp$1), promotablePreloads.set(key$jscomp$0, resource$jscomp$1)));
             }
           }
-          return pushSelfClosing(target$jscomp$0, props, "img");
+          return pushSelfClosing(target$jscomp$0, props, "img", formatContext);
         case "base":
         case "area":
         case "br":
@@ -2045,7 +2111,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         case "source":
         case "track":
         case "wbr":
-          return pushSelfClosing(target$jscomp$0, props, type);
+          return pushSelfClosing(target$jscomp$0, props, type, formatContext);
         case "annotation-xml":
         case "color-profile":
         case "font-face":
@@ -2065,13 +2131,15 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$9 = pushStartSingletonElement(
               preamble.headChunks,
               props,
-              "head"
+              "head",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$9 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "head"
+              "head",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$9;
         case "body":
@@ -2084,13 +2152,15 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$10 = pushStartSingletonElement(
               preamble$jscomp$0.bodyChunks,
               props,
-              "body"
+              "body",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$10 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "body"
+              "body",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$10;
         case "html":
@@ -2103,13 +2173,15 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$11 = pushStartSingletonElement(
               preamble$jscomp$1.htmlChunks,
               props,
-              "html"
+              "html",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$11 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "html"
+              "html",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$11;
         default:
@@ -2152,12 +2224,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                   }
                 }
               }
+            pushViewTransitionAttributes(target$jscomp$0, formatContext);
             target$jscomp$0.push(">");
             pushInnerHTML(target$jscomp$0, innerHTML$jscomp$8, children$jscomp$9);
             return children$jscomp$9;
           }
       }
-      return pushStartGenericElement(target$jscomp$0, props, type);
+      return pushStartGenericElement(target$jscomp$0, props, type, formatContext);
     }
     var endTagCache = /* @__PURE__ */ new Map();
     function endChunkForTag(tag) {
@@ -2602,7 +2675,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               break;
             default:
               if (resumableState.moduleUnknownResources.hasOwnProperty(as)) {
-                var resources = resumableState.unknownResources[as];
+                var resources = resumableState.moduleUnknownResources[as];
                 if (resources.hasOwnProperty(href)) return;
               } else
                 resources = {}, resumableState.moduleUnknownResources[as] = resources;
@@ -2737,9 +2810,9 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         "</script>"
       ));
       bootstrapScriptContent = idPrefix + "P:";
-      var JSCompiler_object_inline_segmentPrefix_1673 = idPrefix + "S:";
+      var JSCompiler_object_inline_segmentPrefix_1724 = idPrefix + "S:";
       idPrefix += "B:";
-      var JSCompiler_object_inline_preconnects_1687 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_fontPreloads_1688 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_highImagePreloads_1689 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_styles_1690 = /* @__PURE__ */ new Map(), JSCompiler_object_inline_bootstrapScripts_1691 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_scripts_1692 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_bulkPreloads_1693 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_preloads_1694 = {
+      var JSCompiler_object_inline_preconnects_1738 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_fontPreloads_1739 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_highImagePreloads_1740 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_styles_1741 = /* @__PURE__ */ new Map(), JSCompiler_object_inline_bootstrapScripts_1742 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_scripts_1743 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_bulkPreloads_1744 = /* @__PURE__ */ new Set(), JSCompiler_object_inline_preloads_1745 = {
         images: /* @__PURE__ */ new Map(),
         stylesheets: /* @__PURE__ */ new Map(),
         scripts: /* @__PURE__ */ new Map(),
@@ -2760,7 +2833,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           scriptConfig.moduleScriptResources[href] = null;
           scriptConfig = [];
           pushLinkImpl(scriptConfig, props);
-          JSCompiler_object_inline_bootstrapScripts_1691.add(scriptConfig);
+          JSCompiler_object_inline_bootstrapScripts_1742.add(scriptConfig);
           bootstrapChunks.push('<script src="', escapeTextForBrowser(src), '"');
           "string" === typeof integrity && bootstrapChunks.push(
             ' integrity="',
@@ -2781,7 +2854,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             rel: "modulepreload",
             fetchPriority: "low",
             nonce: void 0
-          }, "string" === typeof props ? integrity.href = i = props : (integrity.href = i = props.src, integrity.integrity = crossOrigin = "string" === typeof props.integrity ? props.integrity : void 0, integrity.crossOrigin = src = "string" === typeof props || null == props.crossOrigin ? void 0 : "use-credentials" === props.crossOrigin ? "use-credentials" : ""), props = resumableState, scriptConfig = i, props.scriptResources[scriptConfig] = null, props.moduleScriptResources[scriptConfig] = null, props = [], pushLinkImpl(props, integrity), JSCompiler_object_inline_bootstrapScripts_1691.add(props), bootstrapChunks.push(
+          }, "string" === typeof props ? integrity.href = i = props : (integrity.href = i = props.src, integrity.integrity = crossOrigin = "string" === typeof props.integrity ? props.integrity : void 0, integrity.crossOrigin = src = "string" === typeof props || null == props.crossOrigin ? void 0 : "use-credentials" === props.crossOrigin ? "use-credentials" : ""), props = resumableState, scriptConfig = i, props.scriptResources[scriptConfig] = null, props.moduleScriptResources[scriptConfig] = null, props = [], pushLinkImpl(props, integrity), JSCompiler_object_inline_bootstrapScripts_1742.add(props), bootstrapChunks.push(
             '<script type="module" src="',
             escapeTextForBrowser(i),
             '"'
@@ -2796,7 +2869,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           ), pushCompletedShellIdAttribute(bootstrapChunks, resumableState), bootstrapChunks.push(' async=""></script>');
       return {
         placeholderPrefix: bootstrapScriptContent,
-        segmentPrefix: JSCompiler_object_inline_segmentPrefix_1673,
+        segmentPrefix: JSCompiler_object_inline_segmentPrefix_1724,
         boundaryPrefix: idPrefix,
         startInlineScript: "<script",
         startInlineStyle: "<style",
@@ -2816,14 +2889,14 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         charsetChunks: [],
         viewportChunks: [],
         hoistableChunks: [],
-        preconnects: JSCompiler_object_inline_preconnects_1687,
-        fontPreloads: JSCompiler_object_inline_fontPreloads_1688,
-        highImagePreloads: JSCompiler_object_inline_highImagePreloads_1689,
-        styles: JSCompiler_object_inline_styles_1690,
-        bootstrapScripts: JSCompiler_object_inline_bootstrapScripts_1691,
-        scripts: JSCompiler_object_inline_scripts_1692,
-        bulkPreloads: JSCompiler_object_inline_bulkPreloads_1693,
-        preloads: JSCompiler_object_inline_preloads_1694,
+        preconnects: JSCompiler_object_inline_preconnects_1738,
+        fontPreloads: JSCompiler_object_inline_fontPreloads_1739,
+        highImagePreloads: JSCompiler_object_inline_highImagePreloads_1740,
+        styles: JSCompiler_object_inline_styles_1741,
+        bootstrapScripts: JSCompiler_object_inline_bootstrapScripts_1742,
+        scripts: JSCompiler_object_inline_scripts_1743,
+        bulkPreloads: JSCompiler_object_inline_bulkPreloads_1744,
+        preloads: JSCompiler_object_inline_preloads_1745,
         nonce: { script: void 0, style: void 0 },
         stylesToHoist: false,
         generateStaticMarkup
@@ -2858,6 +2931,8 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           return "SuspenseList";
         case REACT_ACTIVITY_TYPE:
           return "Activity";
+        case REACT_VIEW_TRANSITION_TYPE:
+          return "ViewTransition";
       }
       if ("object" === typeof type)
         switch (type.$$typeof) {
@@ -2952,6 +3027,11 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       }
     };
     var emptyTreeContext = { id: 1, overflow: "" };
+    function getTreeId(context) {
+      var overflow = context.overflow;
+      context = context.id;
+      return (context & ~(1 << 32 - clz32(context) - 1)).toString(32) + overflow;
+    }
     function pushTreeContext(baseContext, totalChildren, index) {
       var baseIdWithLeadingBit = baseContext.id;
       baseContext = baseContext.overflow;
@@ -2993,7 +3073,12 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         case "fulfilled":
           return thenable.value;
         case "rejected":
-          throw thenable.reason;
+          thenableState2 = thenable.reason;
+          if (void 0 === thenableState2 && !("reason" in thenable))
+            throw Error(
+              "A rejected Promise was passed to React without a `reason` property. React threw a generic error from where the Promise was used to assist in identifying the problematic Promise. Make sure that instrumented Promises correctly set the `reason` property when setting `status` to `'rejected'`."
+            );
+          throw thenableState2;
         default:
           "string" === typeof thenable.status ? thenable.then(noop, noop) : (thenableState2 = thenable, thenableState2.status = "pending", thenableState2.then(
             function(fulfilledValue) {
@@ -3048,6 +3133,39 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     var actionStateMatchingIndex = -1;
     var thenableIndexCounter = 0;
     var thenableState = null;
+    function createRecoverableError(recoverable) {
+      recoverable = recoverable._reason;
+      if ("function" === typeof recoverable)
+        try {
+          var initializedReason = recoverable();
+        } catch ($jscomp$unused$catch) {
+          initializedReason = "The reason for browser-only rendering could not be determined because its initializer threw.";
+        }
+      else initializedReason = recoverable;
+      initializedReason = Error(
+        "Browser-only rendering was requested by `browser()`.",
+        void 0 === recoverable ? void 0 : { cause: initializedReason }
+      );
+      Object.defineProperty(initializedReason, REACT_RECOVERABLE_TYPE, {
+        value: true
+      });
+      return initializedReason;
+    }
+    function isRecoverableError(error) {
+      return "object" !== typeof error || null === error ? false : true === error[REACT_RECOVERABLE_TYPE];
+    }
+    function cloneRecoverableErrorAsFatal(recoverableError) {
+      var fatalRecoverableError = Error(
+        "The server render could not complete because client rendering was requested outside a Suspense boundary. See this error's cause for additional details.",
+        hasOwnProperty.call(recoverableError, "cause") ? { cause: recoverableError.cause } : void 0
+      );
+      recoverableError = recoverableError.stack;
+      if (void 0 !== recoverableError) {
+        var frameStart = recoverableError.indexOf("\n");
+        fatalRecoverableError.stack = fatalRecoverableError.name + ": " + fatalRecoverableError.message + (-1 === frameStart ? "" : recoverableError.slice(frameStart));
+      } else fatalRecoverableError.stack = void 0;
+      return fatalRecoverableError;
+    }
     var renderPhaseUpdates = null;
     var numberOfReRenders = 0;
     function resolveCurrentlyRenderingComponent() {
@@ -3215,6 +3333,8 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       use: function(usable) {
         if (null !== usable && "object" === typeof usable) {
           if ("function" === typeof usable.then) return unwrapThenable(usable);
+          if (usable.$$typeof === REACT_RECOVERABLE_TYPE)
+            throw createRecoverableError(usable);
           if (usable.$$typeof === REACT_CONTEXT_TYPE)
             return usable._currentValue2;
         }
@@ -3254,19 +3374,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         return [false, unsupportedStartTransition];
       },
       useId: function() {
-        var JSCompiler_inline_result = currentlyRenderingTask.treeContext;
-        var overflow = JSCompiler_inline_result.overflow;
-        JSCompiler_inline_result = JSCompiler_inline_result.id;
-        JSCompiler_inline_result = (JSCompiler_inline_result & ~(1 << 32 - clz32(JSCompiler_inline_result) - 1)).toString(32) + overflow;
-        var resumableState = currentResumableState;
+        var treeId = getTreeId(currentlyRenderingTask.treeContext), resumableState = currentResumableState;
         if (null === resumableState)
           throw Error(
             "Invalid hook call. Hooks can only be called inside of the body of a function component."
           );
-        overflow = localIdCounter++;
-        JSCompiler_inline_result = "_" + resumableState.idPrefix + "R_" + JSCompiler_inline_result;
-        0 < overflow && (JSCompiler_inline_result += "H" + overflow.toString(32));
-        return JSCompiler_inline_result + "_";
+        var localId = localIdCounter++;
+        return makeId(resumableState, treeId, localId);
       },
       useSyncExternalStore: function(subscribe, getSnapshot, getServerSnapshot) {
         if (void 0 === getServerSnapshot)
@@ -3351,7 +3465,23 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                   } catch (x$24) {
                     control = x$24;
                   }
-                  fn.call(Fake.prototype);
+                  Fake = false;
+                  try {
+                    var prevProps = Object.getOwnPropertyDescriptor(
+                      fn.prototype,
+                      "props"
+                    );
+                    Object.defineProperty(fn.prototype, "props", {
+                      configurable: true,
+                      set: function() {
+                        throw Error();
+                      }
+                    });
+                    Fake = true;
+                    new fn();
+                  } finally {
+                    Fake && (void 0 !== prevProps ? Object.defineProperty(fn.prototype, "props", prevProps) : delete fn.prototype.props);
+                  }
                 }
               } else {
                 try {
@@ -3451,11 +3581,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           return describeBuiltInComponentFrame("SuspenseList");
         case REACT_SUSPENSE_TYPE:
           return describeBuiltInComponentFrame("Suspense");
+        case REACT_VIEW_TRANSITION_TYPE:
+          return describeBuiltInComponentFrame("ViewTransition");
       }
       return "";
     }
     function isEligibleForOutlining(request, boundary) {
-      return (500 < boundary.byteSize || false) && null === boundary.contentPreamble;
+      return (500 < boundary.byteSize || boundary.defer) && null === boundary.preamble;
     }
     function defaultErrorHandler(error) {
       if ("object" === typeof error && null !== error && "string" === typeof error.environmentName) {
@@ -3473,7 +3605,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       } else console.error(error);
       return null;
     }
-    function RequestInstance(resumableState, renderState, rootFormatContext, progressiveChunkSize, onError2, onAllReady, onShellReady, onShellError, onFatalError, onPostpone, formState) {
+    function RequestInstance(resumableState, renderState, rootFormatContext, progressiveChunkSize, onError2, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError, formState) {
       var abortSet = /* @__PURE__ */ new Set();
       this.destination = null;
       this.flushScheduled = false;
@@ -3483,35 +3615,38 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       this.progressiveChunkSize = void 0 === progressiveChunkSize ? 12800 : progressiveChunkSize;
       this.status = 10;
       this.fatalError = null;
+      this.aborted = false;
       this.pendingRootTasks = this.allPendingTasks = this.nextSegmentId = 0;
       this.completedPreambleSegments = this.completedRootSegment = null;
       this.byteSize = 0;
       this.abortableTasks = abortSet;
       this.pingedTasks = [];
+      this.currentTask = null;
       this.clientRenderedBoundaries = [];
       this.completedBoundaries = [];
       this.partialBoundaries = [];
-      this.trackedPostpones = null;
+      this.postponedState = this.trackedPostpones = null;
       this.onError = void 0 === onError2 ? defaultErrorHandler : onError2;
-      this.onPostpone = void 0 === onPostpone ? noop : onPostpone;
+      this.onBrowserBailout = void 0 === onBrowserBailout ? noop : onBrowserBailout;
       this.onAllReady = void 0 === onAllReady ? noop : onAllReady;
       this.onShellReady = void 0 === onShellReady ? noop : onShellReady;
       this.onShellError = void 0 === onShellError ? noop : onShellError;
       this.onFatalError = void 0 === onFatalError ? noop : onFatalError;
+      this.renderLifetimeController = null;
       this.formState = void 0 === formState ? null : formState;
     }
-    function createRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError2, onAllReady, onShellReady, onShellError, onFatalError, onPostpone, formState) {
+    function createRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError2, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError, formState) {
       resumableState = new RequestInstance(
         resumableState,
         renderState,
         rootFormatContext,
         progressiveChunkSize,
         onError2,
+        onBrowserBailout,
         onAllReady,
         onShellReady,
         onShellError,
         onFatalError,
-        onPostpone,
         formState
       );
       renderState = createPendingSegment(
@@ -3549,7 +3684,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       request.pingedTasks.push(task);
       1 === request.pingedTasks.length && (request.flushScheduled = null !== request.destination, performWork(request));
     }
-    function createSuspenseBoundary(request, row, fallbackAbortableTasks, contentPreamble, fallbackPreamble) {
+    function createSuspenseBoundary(request, row, fallbackAbortableTasks, preamble, defer) {
       fallbackAbortableTasks = {
         status: 0,
         rootSegmentID: -1,
@@ -3558,16 +3693,15 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         row,
         completedSegments: [],
         byteSize: 0,
+        defer,
         fallbackAbortableTasks,
         errorDigest: null,
         contentState: createHoistableState(),
         fallbackState: createHoistableState(),
-        contentPreamble,
-        fallbackPreamble,
-        trackedContentKeyPath: null,
-        trackedFallbackNode: null
+        preamble,
+        tracked: null
       };
-      null !== row && (row.pendingTasks++, contentPreamble = row.boundaries, null !== contentPreamble && (request.allPendingTasks++, fallbackAbortableTasks.pendingTasks++, contentPreamble.push(fallbackAbortableTasks)), request = row.inheritedHoistables, null !== request && hoistHoistables(fallbackAbortableTasks.contentState, request));
+      null !== row && (row.pendingTasks++, preamble = row.boundaries, null !== preamble && (request.allPendingTasks++, fallbackAbortableTasks.pendingTasks++, preamble.push(fallbackAbortableTasks)), request = row.inheritedHoistables, null !== request && hoistHoistables(fallbackAbortableTasks.contentState, request));
       return fallbackAbortableTasks;
     }
     function createRenderTask(request, thenableState2, node, childIndex, blockedBoundary, blockedSegment, blockedPreamble, hoistableState, abortSet, keyPath, formatContext, context, treeContext, row, componentStack) {
@@ -3578,8 +3712,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         replay: null,
         node,
         childIndex,
-        ping: function() {
-          return pingTask(request, task);
+        ping: {
+          resolve: function() {
+            return pingTask(request, task);
+          },
+          reject: function(error) {
+            request.aborted ? task.abortSet.delete(task) && finishAbortedTask(task, request, error) : pingTask(request, task);
+          }
         },
         blockedBoundary,
         blockedSegment,
@@ -3606,8 +3745,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         replay,
         node,
         childIndex,
-        ping: function() {
-          return pingTask(request, task);
+        ping: {
+          resolve: function() {
+            return pingTask(request, task);
+          },
+          reject: function(error) {
+            request.aborted ? task.abortSet.delete(task) && finishAbortedTask(task, request, error) : pingTask(request, task);
+          }
         },
         blockedBoundary,
         blockedSegment: null,
@@ -3675,15 +3819,19 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       return errorInfo;
     }
     function logRecoverableError(request, error, errorInfo) {
+      if (isRecoverableError(error))
+        return request = request.onBrowserBailout, request(error, errorInfo), "";
       request = request.onError;
       error = request(error, errorInfo);
-      if (null == error || "string" === typeof error) return error;
+      if (null == error || "string" === typeof error)
+        return "" === error ? void 0 : error;
     }
     function fatalError(request, error) {
       var onShellError = request.onShellError, onFatalError = request.onFatalError;
-      onShellError(error);
+      0 !== request.pendingRootTasks && onShellError(error);
       onFatalError(error);
-      null !== request.destination ? (request.status = 14, request.destination.destroy(error)) : (request.status = 13, request.fatalError = error);
+      endRenderLifetime(request);
+      null !== request.destination ? (request.status = 13, request.destination.destroy(error)) : (request.status = 12, request.aborted || (request.fatalError = error));
     }
     function finishSuspenseListRow(request, row) {
       unblockSuspenseListRow(request, row.next, row.hoistables);
@@ -3760,38 +3908,43 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             revealOrder
           ), renderNode(request, task, resumeSlots, revealOrder), 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
       else {
-        revealOrder = task.blockedSegment;
-        resumeSlots = revealOrder.children.length;
-        n = revealOrder.chunks.length;
-        for (i = keyPath - 1; 0 <= i; i--) {
-          node = rows[i];
+        resumeSlots = task.blockedSegment;
+        n = resumeSlots.children.length;
+        i = resumeSlots.chunks.length;
+        for (node = 0; node < keyPath; node++) {
+          resumeSegmentID = "unstable_legacy-backwards" === revealOrder ? keyPath - 1 - node : node;
+          var node$39 = rows[resumeSegmentID];
           task.row = previousSuspenseListRow = createSuspenseListRow(
             previousSuspenseListRow
           );
-          task.treeContext = pushTreeContext(prevTreeContext, keyPath, i);
-          resumeSegmentID = createPendingSegment(
+          task.treeContext = pushTreeContext(
+            prevTreeContext,
+            keyPath,
+            resumeSegmentID
+          );
+          var newSegment = createPendingSegment(
             request,
-            n,
+            i,
             null,
             task.formatContext,
-            0 === i ? revealOrder.lastPushedText : true,
+            0 === resumeSegmentID ? resumeSlots.lastPushedText : true,
             true
           );
-          revealOrder.children.splice(resumeSlots, 0, resumeSegmentID);
-          task.blockedSegment = resumeSegmentID;
+          resumeSlots.children.splice(n, 0, newSegment);
+          task.blockedSegment = newSegment;
           try {
-            renderNode(request, task, node, i), pushSegmentFinale(
-              resumeSegmentID.chunks,
+            renderNode(request, task, node$39, resumeSegmentID), pushSegmentFinale(
+              newSegment.chunks,
               request.renderState,
-              resumeSegmentID.lastPushedText,
-              resumeSegmentID.textEmbedded
-            ), resumeSegmentID.status = 1, 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
+              newSegment.lastPushedText,
+              newSegment.textEmbedded
+            ), newSegment.status = 1, 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
           } catch (thrownValue) {
-            throw resumeSegmentID.status = 12 === request.status ? 3 : 4, thrownValue;
+            throw newSegment.status = request.aborted ? 3 : 4, thrownValue;
           }
         }
-        task.blockedSegment = revealOrder;
-        revealOrder.lastPushedText = false;
+        task.blockedSegment = resumeSlots;
+        resumeSlots.lastPushedText = false;
       }
       null !== prevRow && null !== previousSuspenseListRow && 0 < previousSuspenseListRow.pendingTasks && (prevRow.pendingTasks++, previousSuspenseListRow.next = prevRow);
       task.treeContext = prevTreeContext;
@@ -3842,65 +3995,93 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           var defaultProps = type.defaultProps;
           if (defaultProps) {
             newProps === props && (newProps = assign({}, newProps, props));
-            for (var propName$43 in defaultProps)
-              void 0 === newProps[propName$43] && (newProps[propName$43] = defaultProps[propName$43]);
+            for (var propName$44 in defaultProps)
+              void 0 === newProps[propName$44] && (newProps[propName$44] = defaultProps[propName$44]);
           }
-          props = newProps;
-          newProps = emptyContextObject;
-          defaultProps = type.contextType;
-          "object" === typeof defaultProps && null !== defaultProps && (newProps = defaultProps._currentValue2);
-          newProps = new type(props, newProps);
-          var initialState = void 0 !== newProps.state ? newProps.state : null;
-          newProps.updater = classComponentUpdater;
-          newProps.props = props;
-          newProps.state = initialState;
-          defaultProps = { queue: [], replace: false };
-          newProps._reactInternals = defaultProps;
-          ref = type.contextType;
-          newProps.context = "object" === typeof ref && null !== ref ? ref._currentValue2 : emptyContextObject;
-          ref = type.getDerivedStateFromProps;
-          "function" === typeof ref && (ref = ref(props, initialState), initialState = null === ref || void 0 === ref ? initialState : assign({}, initialState, ref), newProps.state = initialState);
-          if ("function" !== typeof type.getDerivedStateFromProps && "function" !== typeof newProps.getSnapshotBeforeUpdate && ("function" === typeof newProps.UNSAFE_componentWillMount || "function" === typeof newProps.componentWillMount))
-            if (type = newProps.state, "function" === typeof newProps.componentWillMount && newProps.componentWillMount(), "function" === typeof newProps.UNSAFE_componentWillMount && newProps.UNSAFE_componentWillMount(), type !== newProps.state && classComponentUpdater.enqueueReplaceState(
-              newProps,
-              newProps.state,
+          var JSCompiler_inline_result = newProps;
+          var context = emptyContextObject, contextType = type.contextType;
+          "object" === typeof contextType && null !== contextType && (context = contextType._currentValue2);
+          var JSCompiler_inline_result$jscomp$0 = new type(
+            JSCompiler_inline_result,
+            context
+          );
+          var initialState = void 0 !== JSCompiler_inline_result$jscomp$0.state ? JSCompiler_inline_result$jscomp$0.state : null;
+          JSCompiler_inline_result$jscomp$0.updater = classComponentUpdater;
+          JSCompiler_inline_result$jscomp$0.props = JSCompiler_inline_result;
+          JSCompiler_inline_result$jscomp$0.state = initialState;
+          var internalInstance = { queue: [], replace: false };
+          JSCompiler_inline_result$jscomp$0._reactInternals = internalInstance;
+          var contextType$jscomp$0 = type.contextType;
+          JSCompiler_inline_result$jscomp$0.context = "object" === typeof contextType$jscomp$0 && null !== contextType$jscomp$0 ? contextType$jscomp$0._currentValue2 : emptyContextObject;
+          var getDerivedStateFromProps = type.getDerivedStateFromProps;
+          if ("function" === typeof getDerivedStateFromProps) {
+            var partialState = getDerivedStateFromProps(
+              JSCompiler_inline_result,
+              initialState
+            );
+            var JSCompiler_inline_result$jscomp$1 = null === partialState || void 0 === partialState ? initialState : assign({}, initialState, partialState);
+            JSCompiler_inline_result$jscomp$0.state = JSCompiler_inline_result$jscomp$1;
+          }
+          if ("function" !== typeof type.getDerivedStateFromProps && "function" !== typeof JSCompiler_inline_result$jscomp$0.getSnapshotBeforeUpdate && ("function" === typeof JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount || "function" === typeof JSCompiler_inline_result$jscomp$0.componentWillMount)) {
+            var oldState = JSCompiler_inline_result$jscomp$0.state;
+            "function" === typeof JSCompiler_inline_result$jscomp$0.componentWillMount && JSCompiler_inline_result$jscomp$0.componentWillMount();
+            "function" === typeof JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount && JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount();
+            oldState !== JSCompiler_inline_result$jscomp$0.state && classComponentUpdater.enqueueReplaceState(
+              JSCompiler_inline_result$jscomp$0,
+              JSCompiler_inline_result$jscomp$0.state,
               null
-            ), null !== defaultProps.queue && 0 < defaultProps.queue.length)
-              if (type = defaultProps.queue, ref = defaultProps.replace, defaultProps.queue = null, defaultProps.replace = false, ref && 1 === type.length)
-                newProps.state = type[0];
+            );
+            if (null !== internalInstance.queue && 0 < internalInstance.queue.length) {
+              var oldQueue = internalInstance.queue, oldReplace = internalInstance.replace;
+              internalInstance.queue = null;
+              internalInstance.replace = false;
+              if (oldReplace && 1 === oldQueue.length)
+                JSCompiler_inline_result$jscomp$0.state = oldQueue[0];
               else {
-                defaultProps = ref ? type[0] : newProps.state;
-                initialState = true;
-                for (ref = ref ? 1 : 0; ref < type.length; ref++)
-                  propName$43 = type[ref], propName$43 = "function" === typeof propName$43 ? propName$43.call(newProps, defaultProps, props, void 0) : propName$43, null != propName$43 && (initialState ? (initialState = false, defaultProps = assign({}, defaultProps, propName$43)) : assign(defaultProps, propName$43));
-                newProps.state = defaultProps;
+                for (var nextState = oldReplace ? oldQueue[0] : JSCompiler_inline_result$jscomp$0.state, dontMutate = true, i = oldReplace ? 1 : 0; i < oldQueue.length; i++) {
+                  var partial = oldQueue[i], partialState$jscomp$0 = "function" === typeof partial ? partial.call(
+                    JSCompiler_inline_result$jscomp$0,
+                    nextState,
+                    JSCompiler_inline_result,
+                    void 0
+                  ) : partial;
+                  null != partialState$jscomp$0 && (dontMutate ? (dontMutate = false, nextState = assign({}, nextState, partialState$jscomp$0)) : assign(nextState, partialState$jscomp$0));
+                }
+                JSCompiler_inline_result$jscomp$0.state = nextState;
               }
-            else defaultProps.queue = null;
-          type = newProps.render();
-          if (12 === request.status) throw null;
-          props = task.keyPath;
+            } else internalInstance.queue = null;
+          }
+          var nextChildren = JSCompiler_inline_result$jscomp$0.render();
+          if (request.aborted) throw null;
+          var prevKeyPath = task.keyPath;
           task.keyPath = keyPath;
-          renderNodeDestructive(request, task, type, -1);
-          task.keyPath = props;
+          renderNodeDestructive(request, task, nextChildren, -1);
+          task.keyPath = prevKeyPath;
         } else {
-          type = renderWithHooks(request, task, keyPath, type, props, void 0);
-          if (12 === request.status) throw null;
+          var value = renderWithHooks(request, task, keyPath, type, props, void 0);
+          if (request.aborted) throw null;
           finishFunctionComponent(
             request,
             task,
             keyPath,
-            type,
+            value,
             0 !== localIdCounter,
             actionStateCounter,
             actionStateMatchingIndex
           );
         }
-      else if ("string" === typeof type)
-        if (newProps = task.blockedSegment, null === newProps)
-          newProps = props.children, defaultProps = task.formatContext, initialState = task.keyPath, task.formatContext = getChildFormatContext(defaultProps, type, props), task.keyPath = keyPath, renderNode(request, task, newProps, -1), task.formatContext = defaultProps, task.keyPath = initialState;
-        else {
-          initialState = pushStartInstance(
-            newProps.chunks,
+      else if ("string" === typeof type) {
+        var segment = task.blockedSegment;
+        if (null === segment) {
+          var children = props.children, prevContext = task.formatContext, prevKeyPath$jscomp$0 = task.keyPath;
+          task.formatContext = getChildFormatContext(prevContext, type, props);
+          task.keyPath = keyPath;
+          renderNode(request, task, children, -1);
+          task.formatContext = prevContext;
+          task.keyPath = prevKeyPath$jscomp$0;
+        } else {
+          var children$41 = pushStartInstance(
+            segment.chunks,
             type,
             props,
             request.resumableState,
@@ -3908,14 +4089,17 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             task.blockedPreamble,
             task.hoistableState,
             task.formatContext,
-            newProps.lastPushedText
+            segment.lastPushedText
           );
-          newProps.lastPushedText = false;
-          defaultProps = task.formatContext;
-          ref = task.keyPath;
+          segment.lastPushedText = false;
+          var prevContext$42 = task.formatContext, prevKeyPath$43 = task.keyPath;
           task.keyPath = keyPath;
-          if (3 === (task.formatContext = getChildFormatContext(defaultProps, type, props)).insertionMode) {
-            keyPath = createPendingSegment(
+          if (3 === (task.formatContext = getChildFormatContext(
+            prevContext$42,
+            type,
+            props
+          )).insertionMode) {
+            var preambleSegment = createPendingSegment(
               request,
               0,
               null,
@@ -3923,24 +4107,23 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               false,
               false
             );
-            newProps.preambleChildren.push(keyPath);
-            task.blockedSegment = keyPath;
+            segment.preambleChildren.push(preambleSegment);
+            task.blockedSegment = preambleSegment;
             try {
-              keyPath.status = 6, renderNode(request, task, initialState, -1), pushSegmentFinale(
-                keyPath.chunks,
+              renderNode(request, task, children$41, -1), pushSegmentFinale(
+                preambleSegment.chunks,
                 request.renderState,
-                keyPath.lastPushedText,
-                keyPath.textEmbedded
-              ), keyPath.status = 1;
+                preambleSegment.lastPushedText,
+                preambleSegment.textEmbedded
+              ), preambleSegment.status = 1;
             } finally {
-              task.blockedSegment = newProps;
+              task.blockedSegment = segment;
             }
-          } else renderNode(request, task, initialState, -1);
-          task.formatContext = defaultProps;
-          task.keyPath = ref;
+          } else renderNode(request, task, children$41, -1);
+          task.formatContext = prevContext$42;
+          task.keyPath = prevKeyPath$43;
           a: {
-            task = newProps.chunks;
-            request = request.resumableState;
+            var target = segment.chunks, resumableState = request.resumableState;
             switch (type) {
               case "title":
               case "style":
@@ -3962,112 +4145,162 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               case "wbr":
                 break a;
               case "body":
-                if (1 >= defaultProps.insertionMode) {
-                  request.hasBody = true;
+                if (1 >= prevContext$42.insertionMode) {
+                  resumableState.hasBody = true;
                   break a;
                 }
                 break;
               case "html":
-                if (0 === defaultProps.insertionMode) {
-                  request.hasHtml = true;
+                if (0 === prevContext$42.insertionMode) {
+                  resumableState.hasHtml = true;
                   break a;
                 }
                 break;
               case "head":
-                if (1 >= defaultProps.insertionMode) break a;
+                if (1 >= prevContext$42.insertionMode) break a;
             }
-            task.push(endChunkForTag(type));
+            target.push(endChunkForTag(type));
           }
-          newProps.lastPushedText = false;
+          segment.lastPushedText = false;
         }
-      else {
+      } else {
         switch (type) {
           case REACT_LEGACY_HIDDEN_TYPE:
           case REACT_STRICT_MODE_TYPE:
           case REACT_PROFILER_TYPE:
           case REACT_FRAGMENT_TYPE:
-            type = task.keyPath;
+            var prevKeyPath$jscomp$1 = task.keyPath;
             task.keyPath = keyPath;
             renderNodeDestructive(request, task, props.children, -1);
-            task.keyPath = type;
+            task.keyPath = prevKeyPath$jscomp$1;
             return;
           case REACT_ACTIVITY_TYPE:
-            type = task.blockedSegment;
-            null === type ? "hidden" !== props.mode && (type = task.keyPath, task.keyPath = keyPath, renderNode(request, task, props.children, -1), task.keyPath = type) : "hidden" !== props.mode && (request.renderState.generateStaticMarkup || type.chunks.push("<!--&-->"), type.lastPushedText = false, newProps = task.keyPath, task.keyPath = keyPath, renderNode(request, task, props.children, -1), task.keyPath = newProps, request.renderState.generateStaticMarkup || type.chunks.push("<!--/&-->"), type.lastPushedText = false);
+            var segment$jscomp$0 = task.blockedSegment;
+            if (null === segment$jscomp$0) {
+              if ("hidden" !== props.mode) {
+                var prevKeyPath$jscomp$2 = task.keyPath;
+                task.keyPath = keyPath;
+                renderNode(request, task, props.children, -1);
+                task.keyPath = prevKeyPath$jscomp$2;
+              }
+            } else if ("hidden" !== props.mode) {
+              request.renderState.generateStaticMarkup || segment$jscomp$0.chunks.push("<!--&-->");
+              segment$jscomp$0.lastPushedText = false;
+              var prevKeyPath$46 = task.keyPath;
+              task.keyPath = keyPath;
+              renderNode(request, task, props.children, -1);
+              task.keyPath = prevKeyPath$46;
+              request.renderState.generateStaticMarkup || segment$jscomp$0.chunks.push("<!--/&-->");
+              segment$jscomp$0.lastPushedText = false;
+            }
             return;
           case REACT_SUSPENSE_LIST_TYPE:
             a: {
-              type = props.children;
-              props = props.revealOrder;
-              if ("forwards" === props || "backwards" === props || "unstable_legacy-backwards" === props) {
-                if (isArrayImpl(type)) {
-                  renderSuspenseListRows(request, task, keyPath, type, props);
+              var children$jscomp$0 = props.children, revealOrder = props.revealOrder;
+              if ("independent" !== revealOrder && "together" !== revealOrder) {
+                if (isArrayImpl(children$jscomp$0)) {
+                  renderSuspenseListRows(
+                    request,
+                    task,
+                    keyPath,
+                    children$jscomp$0,
+                    revealOrder
+                  );
                   break a;
                 }
-                if (newProps = getIteratorFn(type)) {
-                  if (newProps = newProps.call(type)) {
-                    defaultProps = newProps.next();
-                    if (!defaultProps.done) {
+                var iteratorFn = getIteratorFn(children$jscomp$0);
+                if (iteratorFn) {
+                  var iterator = iteratorFn.call(children$jscomp$0);
+                  if (iterator) {
+                    var step = iterator.next();
+                    if (!step.done) {
                       do
-                        defaultProps = newProps.next();
-                      while (!defaultProps.done);
-                      renderSuspenseListRows(request, task, keyPath, type, props);
+                        step = iterator.next();
+                      while (!step.done);
+                      renderSuspenseListRows(
+                        request,
+                        task,
+                        keyPath,
+                        children$jscomp$0,
+                        revealOrder
+                      );
                     }
                     break a;
                   }
                 }
               }
-              "together" === props ? (props = task.keyPath, newProps = task.row, defaultProps = task.row = createSuspenseListRow(null), defaultProps.boundaries = [], defaultProps.together = true, task.keyPath = keyPath, renderNodeDestructive(request, task, type, -1), 0 === --defaultProps.pendingTasks && finishSuspenseListRow(request, defaultProps), task.keyPath = props, task.row = newProps, null !== newProps && 0 < defaultProps.pendingTasks && (newProps.pendingTasks++, defaultProps.next = newProps)) : (props = task.keyPath, task.keyPath = keyPath, renderNodeDestructive(request, task, type, -1), task.keyPath = props);
+              if ("together" === revealOrder) {
+                var prevKeyPath$40 = task.keyPath, prevRow = task.row, newRow = task.row = createSuspenseListRow(null);
+                newRow.boundaries = [];
+                newRow.together = true;
+                task.keyPath = keyPath;
+                renderNodeDestructive(request, task, children$jscomp$0, -1);
+                0 === --newRow.pendingTasks && finishSuspenseListRow(request, newRow);
+                task.keyPath = prevKeyPath$40;
+                task.row = prevRow;
+                null !== prevRow && 0 < newRow.pendingTasks && (prevRow.pendingTasks++, newRow.next = prevRow);
+              } else {
+                var prevKeyPath$jscomp$3 = task.keyPath;
+                task.keyPath = keyPath;
+                renderNodeDestructive(request, task, children$jscomp$0, -1);
+                task.keyPath = prevKeyPath$jscomp$3;
+              }
             }
             return;
           case REACT_VIEW_TRANSITION_TYPE:
+            var prevContext$jscomp$0 = task.formatContext, prevKeyPath$jscomp$4 = task.keyPath;
+            var resumableState$jscomp$0 = request.resumableState;
+            if (null == props.name || "auto" === props.name) {
+              var treeId = getTreeId(task.treeContext);
+              makeId(resumableState$jscomp$0, treeId, 0);
+            }
+            task.formatContext = prevContext$jscomp$0;
+            task.keyPath = keyPath;
+            if (null != props.name && "auto" !== props.name)
+              renderNodeDestructive(request, task, props.children, -1);
+            else {
+              var prevTreeContext = task.treeContext;
+              task.treeContext = pushTreeContext(prevTreeContext, 1, 0);
+              renderNode(request, task, props.children, -1);
+              task.treeContext = prevTreeContext;
+            }
+            task.formatContext = prevContext$jscomp$0;
+            task.keyPath = prevKeyPath$jscomp$4;
+            return;
           case REACT_SCOPE_TYPE:
             throw Error("ReactDOMServer does not yet support scope components.");
           case REACT_SUSPENSE_TYPE:
             a: if (null !== task.replay) {
-              type = task.keyPath;
-              newProps = task.formatContext;
-              defaultProps = task.row;
+              var prevKeyPath$26 = task.keyPath, prevContext$27 = task.formatContext, prevRow$28 = task.row;
               task.keyPath = keyPath;
               task.formatContext = getSuspenseContentFormatContext(
                 request.resumableState,
-                newProps
+                prevContext$27
               );
               task.row = null;
-              keyPath = props.children;
+              var content$29 = props.children;
               try {
-                renderNode(request, task, keyPath, -1);
+                renderNode(request, task, content$29, -1);
               } finally {
-                task.keyPath = type, task.formatContext = newProps, task.row = defaultProps;
+                task.keyPath = prevKeyPath$26, task.formatContext = prevContext$27, task.row = prevRow$28;
               }
             } else {
-              type = task.keyPath;
-              ref = task.formatContext;
-              var prevRow = task.row, parentBoundary = task.blockedBoundary;
-              propName$43 = task.blockedPreamble;
-              var parentHoistableState = task.hoistableState;
-              propName = task.blockedSegment;
-              var fallback = props.fallback;
-              props = props.children;
-              var fallbackAbortSet = /* @__PURE__ */ new Set();
-              var newBoundary = createSuspenseBoundary(
+              var prevKeyPath$jscomp$5 = task.keyPath, prevContext$jscomp$1 = task.formatContext, prevRow$jscomp$0 = task.row, parentBoundary = task.blockedBoundary, parentPreamble = task.blockedPreamble, parentHoistableState = task.hoistableState, parentSegment = task.blockedSegment, fallback = props.fallback, content = props.children, fallbackAbortSet = /* @__PURE__ */ new Set(), newBoundary = createSuspenseBoundary(
                 request,
                 task.row,
                 fallbackAbortSet,
                 null,
-                null
-              );
-              null !== request.trackedPostpones && (newBoundary.trackedContentKeyPath = keyPath);
-              var boundarySegment = createPendingSegment(
+                false
+              ), boundarySegment = createPendingSegment(
                 request,
-                propName.chunks.length,
+                parentSegment.chunks.length,
                 newBoundary,
                 task.formatContext,
                 false,
                 false
               );
-              propName.children.push(boundarySegment);
-              propName.lastPushedText = false;
+              parentSegment.children.push(boundarySegment);
+              parentSegment.lastPushedText = false;
               var contentRootSegment = createPendingSegment(
                 request,
                 0,
@@ -4077,21 +4310,35 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                 false
               );
               contentRootSegment.parentFlushed = true;
-              if (null !== request.trackedPostpones) {
-                newProps = task.componentStack;
-                defaultProps = [keyPath[0], "Suspense Fallback", keyPath[2]];
-                initialState = [defaultProps[1], defaultProps[2], [], null];
-                request.trackedPostpones.workingMap.set(defaultProps, initialState);
-                newBoundary.trackedFallbackNode = initialState;
+              var trackedPostpones = request.trackedPostpones;
+              if (null !== trackedPostpones) {
+                var suspenseComponentStack = task.componentStack, fallbackKeyPath = [keyPath[0], "Suspense Fallback", keyPath[2]];
+                if (null !== trackedPostpones) {
+                  var fallbackReplayNode = [
+                    fallbackKeyPath[1],
+                    fallbackKeyPath[2],
+                    [],
+                    null
+                  ];
+                  trackedPostpones.workingMap.set(
+                    fallbackKeyPath,
+                    fallbackReplayNode
+                  );
+                  newBoundary.tracked = {
+                    contentKeyPath: keyPath,
+                    fallbackNode: fallbackReplayNode
+                  };
+                }
                 task.blockedSegment = boundarySegment;
-                task.blockedPreamble = newBoundary.fallbackPreamble;
-                task.keyPath = defaultProps;
+                task.blockedPreamble = null === newBoundary.preamble ? null : newBoundary.preamble.fallback;
+                task.keyPath = fallbackKeyPath;
                 task.formatContext = getSuspenseFallbackFormatContext(
                   request.resumableState,
-                  ref
+                  prevContext$jscomp$1
                 );
-                task.componentStack = replaceSuspenseComponentStackWithSuspenseFallbackStack(newProps);
-                boundarySegment.status = 6;
+                task.componentStack = replaceSuspenseComponentStackWithSuspenseFallbackStack(
+                  suspenseComponentStack
+                );
                 try {
                   renderNode(request, task, fallback, -1), pushSegmentFinale(
                     boundarySegment.chunks,
@@ -4100,18 +4347,18 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     boundarySegment.textEmbedded
                   ), boundarySegment.status = 1;
                 } catch (thrownValue) {
-                  throw boundarySegment.status = 12 === request.status ? 3 : 4, thrownValue;
+                  throw boundarySegment.status = request.aborted ? 3 : 4, thrownValue;
                 } finally {
-                  task.blockedSegment = propName, task.blockedPreamble = propName$43, task.keyPath = type, task.formatContext = ref;
+                  task.blockedSegment = parentSegment, task.blockedPreamble = parentPreamble, task.keyPath = prevKeyPath$jscomp$5, task.formatContext = prevContext$jscomp$1;
                 }
-                task = createRenderTask(
+                var suspendedPrimaryTask = createRenderTask(
                   request,
                   null,
-                  props,
+                  content,
                   -1,
                   newBoundary,
                   contentRootSegment,
-                  newBoundary.contentPreamble,
+                  null === newBoundary.preamble ? null : newBoundary.preamble.content,
                   newBoundary.contentState,
                   task.abortSet,
                   keyPath,
@@ -4122,53 +4369,55 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                   task.context,
                   task.treeContext,
                   null,
-                  newProps
+                  suspenseComponentStack
                 );
-                pushComponentStack(task);
-                request.pingedTasks.push(task);
+                pushComponentStack(suspendedPrimaryTask);
+                request.pingedTasks.push(suspendedPrimaryTask);
               } else {
                 task.blockedBoundary = newBoundary;
-                task.blockedPreamble = newBoundary.contentPreamble;
+                task.blockedPreamble = null === newBoundary.preamble ? null : newBoundary.preamble.content;
                 task.hoistableState = newBoundary.contentState;
                 task.blockedSegment = contentRootSegment;
                 task.keyPath = keyPath;
                 task.formatContext = getSuspenseContentFormatContext(
                   request.resumableState,
-                  ref
+                  prevContext$jscomp$1
                 );
                 task.row = null;
-                contentRootSegment.status = 6;
                 try {
-                  if (renderNode(request, task, props, -1), pushSegmentFinale(
+                  if (renderNode(request, task, content, -1), pushSegmentFinale(
                     contentRootSegment.chunks,
                     request.renderState,
                     contentRootSegment.lastPushedText,
                     contentRootSegment.textEmbedded
                   ), contentRootSegment.status = 1, queueCompletedSegment(newBoundary, contentRootSegment), 0 === newBoundary.pendingTasks && 0 === newBoundary.status) {
                     if (newBoundary.status = 1, !isEligibleForOutlining(request, newBoundary)) {
-                      null !== prevRow && 0 === --prevRow.pendingTasks && finishSuspenseListRow(request, prevRow);
+                      null !== prevRow$jscomp$0 && 0 === --prevRow$jscomp$0.pendingTasks && finishSuspenseListRow(request, prevRow$jscomp$0);
                       0 === request.pendingRootTasks && task.blockedPreamble && preparePreamble(request);
                       break a;
                     }
                   } else
-                    null !== prevRow && prevRow.together && tryToResolveTogetherRow(request, prevRow);
+                    null !== prevRow$jscomp$0 && prevRow$jscomp$0.together && tryToResolveTogetherRow(request, prevRow$jscomp$0);
                 } catch (thrownValue$30) {
-                  newBoundary.status = 4, 12 === request.status ? (contentRootSegment.status = 3, newProps = request.fatalError) : (contentRootSegment.status = 4, newProps = thrownValue$30), defaultProps = getThrownInfo(task.componentStack), initialState = logRecoverableError(
-                    request,
-                    newProps,
-                    defaultProps
-                  ), newBoundary.errorDigest = initialState, untrackBoundary(request, newBoundary);
+                  newBoundary.status = 4;
+                  if (request.aborted) {
+                    contentRootSegment.status = 3;
+                    var error = request.fatalError;
+                  } else contentRootSegment.status = 4, error = thrownValue$30;
+                  var thrownInfo = getThrownInfo(task.componentStack), errorDigest = logRecoverableError(request, error, thrownInfo);
+                  newBoundary.errorDigest = errorDigest;
+                  untrackBoundary(request, newBoundary);
                 } finally {
-                  task.blockedBoundary = parentBoundary, task.blockedPreamble = propName$43, task.hoistableState = parentHoistableState, task.blockedSegment = propName, task.keyPath = type, task.formatContext = ref, task.row = prevRow;
+                  task.blockedBoundary = parentBoundary, task.blockedPreamble = parentPreamble, task.hoistableState = parentHoistableState, task.blockedSegment = parentSegment, task.keyPath = prevKeyPath$jscomp$5, task.formatContext = prevContext$jscomp$1, task.row = prevRow$jscomp$0;
                 }
-                task = createRenderTask(
+                var suspendedFallbackTask = createRenderTask(
                   request,
                   null,
                   fallback,
                   -1,
                   parentBoundary,
                   boundarySegment,
-                  newBoundary.fallbackPreamble,
+                  null === newBoundary.preamble ? null : newBoundary.preamble.fallback,
                   newBoundary.fallbackState,
                   fallbackAbortSet,
                   [keyPath[0], "Suspense Fallback", keyPath[2]],
@@ -4183,8 +4432,8 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     task.componentStack
                   )
                 );
-                pushComponentStack(task);
-                request.pingedTasks.push(task);
+                pushComponentStack(suspendedFallbackTask);
+                request.pingedTasks.push(suspendedFallbackTask);
               }
             }
             return;
@@ -4192,23 +4441,24 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         if ("object" === typeof type && null !== type)
           switch (type.$$typeof) {
             case REACT_FORWARD_REF_TYPE:
-              if ("ref" in props)
-                for (fallback in newProps = {}, props)
-                  "ref" !== fallback && (newProps[fallback] = props[fallback]);
-              else newProps = props;
-              type = renderWithHooks(
+              if ("ref" in props) {
+                var propsWithoutRef = {};
+                for (var key in props)
+                  "ref" !== key && (propsWithoutRef[key] = props[key]);
+              } else propsWithoutRef = props;
+              var children$jscomp$1 = renderWithHooks(
                 request,
                 task,
                 keyPath,
                 type.render,
-                newProps,
+                propsWithoutRef,
                 ref
               );
               finishFunctionComponent(
                 request,
                 task,
                 keyPath,
-                type,
+                children$jscomp$1,
                 0 !== localIdCounter,
                 actionStateCounter,
                 actionStateMatchingIndex
@@ -4218,45 +4468,41 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               renderElement(request, task, keyPath, type.type, props, ref);
               return;
             case REACT_CONTEXT_TYPE:
-              defaultProps = props.children;
-              newProps = task.keyPath;
-              props = props.value;
-              initialState = type._currentValue2;
-              type._currentValue2 = props;
-              ref = currentActiveSnapshot;
-              currentActiveSnapshot = type = {
-                parent: ref,
-                depth: null === ref ? 0 : ref.depth + 1,
+              var children$jscomp$2 = props.children, prevKeyPath$jscomp$6 = task.keyPath, nextValue = props.value;
+              var prevValue = type._currentValue2;
+              type._currentValue2 = nextValue;
+              var prevNode = currentActiveSnapshot, newNode = {
+                parent: prevNode,
+                depth: null === prevNode ? 0 : prevNode.depth + 1,
                 context: type,
-                parentValue: initialState,
-                value: props
+                parentValue: prevValue,
+                value: nextValue
               };
-              task.context = type;
+              currentActiveSnapshot = newNode;
+              task.context = newNode;
               task.keyPath = keyPath;
-              renderNodeDestructive(request, task, defaultProps, -1);
-              request = currentActiveSnapshot;
-              if (null === request)
+              renderNodeDestructive(request, task, children$jscomp$2, -1);
+              var prevSnapshot = currentActiveSnapshot;
+              if (null === prevSnapshot)
                 throw Error(
                   "Tried to pop a Context at the root of the app. This is a bug in React."
                 );
-              request.context._currentValue2 = request.parentValue;
-              request = currentActiveSnapshot = request.parent;
-              task.context = request;
-              task.keyPath = newProps;
+              prevSnapshot.context._currentValue2 = prevSnapshot.parentValue;
+              var JSCompiler_inline_result$jscomp$2 = currentActiveSnapshot = prevSnapshot.parent;
+              task.context = JSCompiler_inline_result$jscomp$2;
+              task.keyPath = prevKeyPath$jscomp$6;
               return;
             case REACT_CONSUMER_TYPE:
-              props = props.children;
-              type = props(type._context._currentValue2);
-              props = task.keyPath;
+              var render2 = props.children, newChildren = render2(type._context._currentValue2), prevKeyPath$jscomp$7 = task.keyPath;
               task.keyPath = keyPath;
-              renderNodeDestructive(request, task, type, -1);
-              task.keyPath = props;
+              renderNodeDestructive(request, task, newChildren, -1);
+              task.keyPath = prevKeyPath$jscomp$7;
               return;
             case REACT_LAZY_TYPE:
-              newProps = type._init;
-              type = newProps(type._payload);
-              if (12 === request.status) throw null;
-              renderElement(request, task, keyPath, type, props, ref);
+              var init = type._init;
+              var Component = init(type._payload);
+              if (request.aborted) throw null;
+              renderElement(request, task, keyPath, Component, props, ref);
               return;
           }
         throw Error(
@@ -4292,7 +4538,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             case REACT_ELEMENT_TYPE:
               var type = node.type, key = node.key, props = node.props;
               node = props.ref;
-              var ref = void 0 !== node ? node : null, name = getComponentNameFromType(type), keyOrIndex = null == key ? -1 === childIndex ? 0 : childIndex : key;
+              var ref = void 0 !== node ? node : null, name = getComponentNameFromType(type), keyOrIndex = null == key || key === REACT_OPTIMISTIC_KEY ? -1 === childIndex ? 0 : childIndex : key;
               key = [task.keyPath, name, keyOrIndex];
               if (null !== task.replay)
                 a: {
@@ -4306,12 +4552,10 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                           throw Error(
                             "Expected the resume to render <" + node$jscomp$0[0] + "> in this slot but instead it rendered <" + name + ">. The tree doesn't match so React will fallback to client rendering."
                           );
-                        var childNodes = node$jscomp$0[2];
-                        name = node$jscomp$0[3];
-                        keyOrIndex = task.node;
+                        var childNodes = node$jscomp$0[2], childSlots = node$jscomp$0[3], currentNode = task.node;
                         task.replay = {
                           nodes: childNodes,
-                          slots: name,
+                          slots: childSlots,
                           pendingTasks: 1
                         };
                         try {
@@ -4322,21 +4566,21 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                             );
                           task.replay.pendingTasks--;
                         } catch (x) {
-                          if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then))
-                            throw task.node === keyOrIndex ? task.replay = replay : childIndex.splice(node, 1), x;
+                          if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then || "Maximum call stack size exceeded" === x.message))
+                            throw task.node === currentNode ? task.replay = replay : childIndex.splice(node, 1), x;
                           task.replay.pendingTasks--;
-                          props = getThrownInfo(task.componentStack);
-                          key = request;
-                          request = task.blockedBoundary;
-                          type = x;
-                          props = logRecoverableError(key, type, props);
+                          key = getThrownInfo(task.componentStack);
+                          currentNode = request;
+                          props = task.blockedBoundary;
+                          request = request.aborted ? request.fatalError : x;
+                          key = logRecoverableError(currentNode, request, key);
                           abortRemainingReplayNodes(
-                            key,
-                            request,
+                            currentNode,
+                            props,
                             childNodes,
-                            name,
-                            type,
-                            props
+                            childSlots,
+                            request,
+                            key
                           );
                         }
                         task.replay = replay;
@@ -4346,24 +4590,25 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                             "Expected the resume to render <Suspense> in this slot but instead it rendered <" + (getComponentNameFromType(type) || "Unknown") + ">. The tree doesn't match so React will fallback to client rendering."
                           );
                         b: {
-                          replay = void 0;
-                          type = node$jscomp$0[5];
-                          ref = node$jscomp$0[2];
-                          name = node$jscomp$0[3];
-                          keyOrIndex = null === node$jscomp$0[4] ? [] : node$jscomp$0[4][2];
+                          replay = node$jscomp$0[5];
+                          type = node$jscomp$0[2];
+                          ref = node$jscomp$0[3];
+                          name = null === node$jscomp$0[4] ? [] : node$jscomp$0[4][2];
                           node$jscomp$0 = null === node$jscomp$0[4] ? null : node$jscomp$0[4][3];
-                          var prevKeyPath = task.keyPath, prevContext = task.formatContext, prevRow = task.row, previousReplaySet = task.replay, parentBoundary = task.blockedBoundary, parentHoistableState = task.hoistableState, content = props.children, fallback = props.fallback, fallbackAbortSet = /* @__PURE__ */ new Set();
-                          props = createSuspenseBoundary(
+                          keyOrIndex = task.keyPath;
+                          var prevContext = task.formatContext, prevRow = task.row, previousReplaySet = task.replay, parentBoundary = task.blockedBoundary, parentHoistableState = task.hoistableState, content = props.children;
+                          props = props.fallback;
+                          var fallbackAbortSet = /* @__PURE__ */ new Set(), resumedBoundary = createSuspenseBoundary(
                             request,
                             task.row,
                             fallbackAbortSet,
                             null,
-                            null
+                            false
                           );
-                          props.parentFlushed = true;
-                          props.rootSegmentID = type;
-                          task.blockedBoundary = props;
-                          task.hoistableState = props.contentState;
+                          resumedBoundary.parentFlushed = true;
+                          resumedBoundary.rootSegmentID = replay;
+                          task.blockedBoundary = resumedBoundary;
+                          task.hoistableState = resumedBoundary.contentState;
                           task.keyPath = key;
                           task.formatContext = getSuspenseContentFormatContext(
                             request.resumableState,
@@ -4371,8 +4616,8 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                           );
                           task.row = null;
                           task.replay = {
-                            nodes: ref,
-                            slots: name,
+                            nodes: type,
+                            slots: ref,
                             pendingTasks: 1
                           };
                           try {
@@ -4382,32 +4627,30 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                                 "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
                               );
                             task.replay.pendingTasks--;
-                            if (0 === props.pendingTasks && 0 === props.status) {
-                              props.status = 1;
-                              request.completedBoundaries.push(props);
+                            if (0 === resumedBoundary.pendingTasks && 0 === resumedBoundary.status) {
+                              resumedBoundary.status = 1;
+                              request.completedBoundaries.push(resumedBoundary);
                               break b;
                             }
-                          } catch (error) {
-                            props.status = 4, childNodes = getThrownInfo(task.componentStack), replay = logRecoverableError(
+                          } catch (thrownValue) {
+                            resumedBoundary.status = 4, childNodes = request.aborted ? request.fatalError : thrownValue, childSlots = getThrownInfo(task.componentStack), currentNode = logRecoverableError(
                               request,
-                              error,
-                              childNodes
-                            ), props.errorDigest = replay, task.replay.pendingTasks--, request.clientRenderedBoundaries.push(props);
+                              childNodes,
+                              childSlots
+                            ), resumedBoundary.errorDigest = currentNode, task.replay.pendingTasks--, request.clientRenderedBoundaries.push(
+                              resumedBoundary
+                            );
                           } finally {
-                            task.blockedBoundary = parentBoundary, task.hoistableState = parentHoistableState, task.replay = previousReplaySet, task.keyPath = prevKeyPath, task.formatContext = prevContext, task.row = prevRow;
+                            task.blockedBoundary = parentBoundary, task.hoistableState = parentHoistableState, task.replay = previousReplaySet, task.keyPath = keyOrIndex, task.formatContext = prevContext, task.row = prevRow;
                           }
                           childNodes = createReplayTask(
                             request,
                             null,
-                            {
-                              nodes: keyOrIndex,
-                              slots: node$jscomp$0,
-                              pendingTasks: 0
-                            },
-                            fallback,
+                            { nodes: name, slots: node$jscomp$0, pendingTasks: 0 },
+                            props,
                             -1,
                             parentBoundary,
-                            props.fallbackState,
+                            resumedBoundary.fallbackState,
                             fallbackAbortSet,
                             [key[0], "Suspense Fallback", key[2]],
                             getSuspenseFallbackFormatContext(
@@ -4439,7 +4682,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             case REACT_LAZY_TYPE:
               childNodes = node._init;
               node = childNodes(node._payload);
-              if (12 === request.status) throw null;
+              if (request.aborted) throw null;
               renderNodeDestructive(request, task, node, childIndex);
               return;
           }
@@ -4451,11 +4694,11 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             if (childNodes = childNodes.call(node)) {
               node = childNodes.next();
               if (!node.done) {
-                props = [];
+                childSlots = [];
                 do
-                  props.push(node.value), node = childNodes.next();
+                  childSlots.push(node.value), node = childNodes.next();
                 while (!node.done);
-                renderChildrenArray(request, task, props, childIndex);
+                renderChildrenArray(request, task, childSlots, childIndex);
               }
               return;
             }
@@ -4510,16 +4753,18 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then))
                 throw x;
               task.replay.pendingTasks--;
-              children = getThrownInfo(task.componentStack);
-              var boundary = task.blockedBoundary, error = x;
-              children = logRecoverableError(request, error, children);
+              var thrownInfo = getThrownInfo(task.componentStack);
+              children = request;
+              var boundary = task.blockedBoundary;
+              request = request.aborted ? request.fatalError : x;
+              thrownInfo = logRecoverableError(children, request, thrownInfo);
               abortRemainingReplayNodes(
-                request,
+                children,
                 boundary,
                 childIndex,
                 node,
-                error,
-                children
+                request,
+                thrownInfo
               );
             }
             task.replay = replay;
@@ -4547,22 +4792,28 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     function trackPostponedBoundary(request, trackedPostpones, boundary) {
       boundary.status = 5;
       boundary.rootSegmentID = request.nextSegmentId++;
-      request = boundary.trackedContentKeyPath;
+      var tracked = boundary.tracked;
+      if (null === tracked)
+        throw Error(
+          "It should not be possible to postpone at the root. This is a bug in React."
+        );
+      request = tracked.contentKeyPath;
       if (null === request)
         throw Error(
           "It should not be possible to postpone at the root. This is a bug in React."
         );
-      var fallbackReplayNode = boundary.trackedFallbackNode, children = [], boundaryNode = trackedPostpones.workingMap.get(request);
+      tracked = tracked.fallbackNode;
+      var children = [], boundaryNode = trackedPostpones.workingMap.get(request);
       if (void 0 === boundaryNode)
         return boundary = [
           request[1],
           request[2],
           children,
           null,
-          fallbackReplayNode,
+          tracked,
           boundary.rootSegmentID
         ], trackedPostpones.workingMap.set(request, boundary), addToReplayParent(boundary, request[0], trackedPostpones), boundary;
-      boundaryNode[4] = fallbackReplayNode;
+      boundaryNode[4] = tracked;
       boundaryNode[5] = boundary.rootSegmentID;
       return boundaryNode;
     }
@@ -4578,7 +4829,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             trackedPostpones,
             boundary
           );
-          if (boundary.trackedContentKeyPath === keyPath && -1 === task.childIndex) {
+          if (null !== boundary.tracked && boundary.tracked.contentKeyPath === keyPath && -1 === task.childIndex) {
             -1 === segment.id && (segment.id = segment.parentFlushed ? boundary.rootSegmentID : request.nextSegmentId++);
             boundaryNode[3] = segment.id;
             return;
@@ -4611,7 +4862,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     }
     function untrackBoundary(request, boundary) {
       request = request.trackedPostpones;
-      null !== request && (boundary = boundary.trackedContentKeyPath, null !== boundary && (boundary = request.workingMap.get(boundary), void 0 !== boundary && (boundary.length = 4, boundary[2] = [], boundary[3] = null)));
+      null !== request && (boundary = boundary.tracked, null !== boundary && (boundary = boundary.contentKeyPath, null !== boundary && (request = request.workingMap.get(boundary), void 0 !== request && (request.length = 4, request[2] = [], request[3] = null))));
     }
     function spawnNewSuspendedReplayTask(request, task, thenableState2) {
       return createReplayTask(
@@ -4667,11 +4918,11 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         try {
           return renderNodeDestructive(request, task, node, childIndex);
         } catch (thrownValue) {
-          if (resetHooksState(), node = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue, 12 !== request.status && "object" === typeof node && null !== node) {
+          if (resetHooksState(), node = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue, !request.aborted && "object" === typeof node && null !== node) {
             if ("function" === typeof node.then) {
               childIndex = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
               request = spawnNewSuspendedReplayTask(request, task, childIndex).ping;
-              node.then(request, request);
+              node.then(request.resolve, request.reject);
               task.formatContext = previousFormatContext;
               task.context = previousContext;
               task.keyPath = previousKeyPath;
@@ -4700,13 +4951,13 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         var childrenLength = segment.children.length, chunkLength = segment.chunks.length;
         try {
           return renderNodeDestructive(request, task, node, childIndex);
-        } catch (thrownValue$62) {
-          if (resetHooksState(), segment.children.length = childrenLength, segment.chunks.length = chunkLength, node = thrownValue$62 === SuspenseException ? getSuspendedThenable() : thrownValue$62, 12 !== request.status && "object" === typeof node && null !== node) {
+        } catch (thrownValue$63) {
+          if (resetHooksState(), segment.children.length = childrenLength, segment.chunks.length = chunkLength, node = thrownValue$63 === SuspenseException ? getSuspendedThenable() : thrownValue$63, !request.aborted && "object" === typeof node && null !== node) {
             if ("function" === typeof node.then) {
               segment = node;
-              node = thrownValue$62 === SuspenseException ? getThenableStateAfterSuspending() : null;
+              node = thrownValue$63 === SuspenseException ? getThenableStateAfterSuspending() : null;
               request = spawnNewSuspendedRenderTask(request, task, node).ping;
-              segment.then(request, request);
+              segment.then(request.resolve, request.reject);
               task.formatContext = previousFormatContext;
               task.context = previousContext;
               task.keyPath = previousKeyPath;
@@ -4716,7 +4967,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
               return;
             }
             if ("Maximum call stack size exceeded" === node.message) {
-              segment = thrownValue$62 === SuspenseException ? getThenableStateAfterSuspending() : null;
+              segment = thrownValue$63 === SuspenseException ? getThenableStateAfterSuspending() : null;
               segment = spawnNewSuspendedRenderTask(request, task, segment);
               request.pingedTasks.push(segment);
               task.formatContext = previousFormatContext;
@@ -4760,7 +5011,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             null,
             /* @__PURE__ */ new Set(),
             null,
-            null
+            false
           );
           resumedBoundary.parentFlushed = true;
           resumedBoundary.rootSegmentID = node;
@@ -4779,58 +5030,62 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         if ("object" === typeof slots) for (var index in slots) delete slots[index];
       }
     }
-    function abortTask(task, request, error) {
-      var boundary = task.blockedBoundary, segment = task.blockedSegment;
-      if (null !== segment) {
-        if (6 === segment.status) return;
-        segment.status = 3;
-      }
-      var errorInfo = getThrownInfo(task.componentStack);
-      if (null === boundary) {
-        if (13 !== request.status && 14 !== request.status) {
-          boundary = task.replay;
-          if (null === boundary) {
-            null !== request.trackedPostpones && null !== segment ? (boundary = request.trackedPostpones, logRecoverableError(request, error, errorInfo), trackPostpone(request, boundary, task, segment), finishedTask(request, null, task.row, segment)) : (logRecoverableError(request, error, errorInfo), fatalError(request, error));
-            return;
-          }
-          boundary.pendingTasks--;
-          0 === boundary.pendingTasks && 0 < boundary.nodes.length && (segment = logRecoverableError(request, error, errorInfo), abortRemainingReplayNodes(
-            request,
-            null,
-            boundary.nodes,
-            boundary.slots,
-            error,
-            segment
-          ));
-          request.pendingRootTasks--;
-          0 === request.pendingRootTasks && completeShell(request);
-        }
-      } else {
-        var trackedPostpones$63 = request.trackedPostpones;
-        if (4 !== boundary.status) {
-          if (null !== trackedPostpones$63 && null !== segment)
-            return logRecoverableError(request, error, errorInfo), trackPostpone(request, trackedPostpones$63, task, segment), boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
-              return abortTask(fallbackTask, request, error);
-            }), boundary.fallbackAbortableTasks.clear(), finishedTask(request, boundary, task.row, segment);
-          boundary.status = 4;
-          segment = logRecoverableError(request, error, errorInfo);
-          boundary.status = 4;
-          boundary.errorDigest = segment;
-          untrackBoundary(request, boundary);
-          boundary.parentFlushed && request.clientRenderedBoundaries.push(boundary);
-        }
-        boundary.pendingTasks--;
-        segment = boundary.row;
-        null !== segment && 0 === --segment.pendingTasks && finishSuspenseListRow(request, segment);
-        boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
-          return abortTask(fallbackTask, request, error);
+    function abortTask(task, request) {
+      if (task !== request.currentTask) {
+        var boundary = task.blockedBoundary;
+        task = task.blockedSegment;
+        null !== task && (task.status = 3);
+        null !== boundary && boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+          return abortTask(fallbackTask, request);
         });
-        boundary.fallbackAbortableTasks.clear();
       }
-      task = task.row;
-      null !== task && 0 === --task.pendingTasks && finishSuspenseListRow(request, task);
-      request.allPendingTasks--;
-      0 === request.allPendingTasks && completeAll(request);
+    }
+    function finishAbortedTask(task, request, error) {
+      if (task !== request.currentTask) {
+        var boundary = task.blockedBoundary, segment = task.blockedSegment;
+        if (null === segment || 3 === segment.status) {
+          var errorInfo = getThrownInfo(task.componentStack), isRecoverableReason = isRecoverableError(error);
+          if (null === boundary) {
+            boundary = task.replay;
+            if (null === boundary) {
+              isRecoverableReason || null === request.trackedPostpones || null === segment ? isRecoverableReason ? (task = cloneRecoverableErrorAsFatal(error), logRecoverableError(request, task, errorInfo), 12 !== request.status && 13 !== request.status && fatalError(request, task)) : (logRecoverableError(request, error, errorInfo), 12 !== request.status && 13 !== request.status && fatalError(request, error)) : (boundary = request.trackedPostpones, logRecoverableError(request, error, errorInfo), trackPostpone(request, boundary, task, segment), finishedTask(request, null, task.row, segment));
+              return;
+            }
+            12 !== request.status && 13 !== request.status && (boundary.pendingTasks--, 0 === boundary.pendingTasks && 0 < boundary.nodes.length && (errorInfo = logRecoverableError(request, error, errorInfo), abortRemainingReplayNodes(
+              request,
+              null,
+              boundary.nodes,
+              boundary.slots,
+              error,
+              errorInfo
+            )), request.pendingRootTasks--, 0 === request.pendingRootTasks && completeShell(request));
+          } else {
+            var trackedPostpones$64 = request.trackedPostpones;
+            if (4 !== boundary.status) {
+              if (!isRecoverableReason && null !== trackedPostpones$64 && null !== segment)
+                return logRecoverableError(request, error, errorInfo), trackPostpone(request, trackedPostpones$64, task, segment), boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+                  return finishAbortedTask(fallbackTask, request, error);
+                }), boundary.fallbackAbortableTasks.clear(), finishedTask(request, boundary, task.row, segment);
+              boundary.status = 4;
+              errorInfo = logRecoverableError(request, error, errorInfo);
+              boundary.errorDigest = errorInfo;
+              untrackBoundary(request, boundary);
+              boundary.parentFlushed && request.clientRenderedBoundaries.push(boundary);
+            }
+            boundary.pendingTasks--;
+            errorInfo = boundary.row;
+            null !== errorInfo && 0 === --errorInfo.pendingTasks && finishSuspenseListRow(request, errorInfo);
+            boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+              return finishAbortedTask(fallbackTask, request, error);
+            });
+            boundary.fallbackAbortableTasks.clear();
+          }
+          task = task.row;
+          null !== task && 0 === --task.pendingTasks && finishSuspenseListRow(request, task);
+          request.allPendingTasks--;
+          0 === request.allPendingTasks && completeAll(request);
+        }
+      }
     }
     function safelyEmitEarlyPreloads(request, shellComplete) {
       try {
@@ -4870,7 +5125,6 @@ var require_react_dom_server_legacy_node_production = __commonJS({
     function completeShell(request) {
       null === request.trackedPostpones && safelyEmitEarlyPreloads(request, true);
       null === request.trackedPostpones && preparePreamble(request);
-      request.onShellError = noop;
       request = request.onShellReady;
       request();
     }
@@ -4907,7 +5161,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       } else if (boundary.pendingTasks--, 4 !== boundary.status)
         if (0 === boundary.pendingTasks)
           if (0 === boundary.status && (boundary.status = 1), null !== segment && segment.parentFlushed && (1 === segment.status || 3 === segment.status) && queueCompletedSegment(boundary, segment), boundary.parentFlushed && request.completedBoundaries.push(boundary), 1 === boundary.status)
-            row = boundary.row, null !== row && hoistHoistables(row.hoistables, boundary.contentState), isEligibleForOutlining(request, boundary) || (boundary.fallbackAbortableTasks.forEach(abortTaskSoft, request), boundary.fallbackAbortableTasks.clear(), null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row)), 0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary.contentPreamble && preparePreamble(request);
+            row = boundary.row, null !== row && hoistHoistables(row.hoistables, boundary.contentState), isEligibleForOutlining(request, boundary) || (request.allPendingTasks++, boundary.fallbackAbortableTasks.forEach(abortTaskSoft, request), boundary.fallbackAbortableTasks.clear(), null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row), request.allPendingTasks--), 0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary.preamble && preparePreamble(request);
           else {
             if (5 === boundary.status && (boundary = boundary.row, null !== boundary)) {
               if (null !== request.trackedPostpones) {
@@ -4920,154 +5174,203 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                     finishedTask(request, postponedBoundary, null, null);
                   }
               }
+              request.allPendingTasks++;
               0 === --boundary.pendingTasks && finishSuspenseListRow(request, boundary);
+              request.allPendingTasks--;
             }
           }
         else
           null === segment || !segment.parentFlushed || 1 !== segment.status && 3 !== segment.status || (queueCompletedSegment(boundary, segment), 1 === boundary.completedSegments.length && boundary.parentFlushed && request.partialBoundaries.push(boundary)), boundary = boundary.row, null !== boundary && boundary.together && tryToResolveTogetherRow(request, boundary);
       0 === request.allPendingTasks && completeAll(request);
     }
-    function performWork(request$jscomp$2) {
-      if (14 !== request$jscomp$2.status && 13 !== request$jscomp$2.status) {
+    function performWork(request$jscomp$1) {
+      if (!(request$jscomp$1.aborted || 11 < request$jscomp$1.status)) {
         var prevContext = currentActiveSnapshot, prevDispatcher = ReactSharedInternals.H;
         ReactSharedInternals.H = HooksDispatcher;
         var prevAsyncDispatcher = ReactSharedInternals.A;
         ReactSharedInternals.A = DefaultAsyncDispatcher;
         var prevRequest = currentRequest;
-        currentRequest = request$jscomp$2;
+        currentRequest = request$jscomp$1;
         var prevResumableState = currentResumableState;
-        currentResumableState = request$jscomp$2.resumableState;
+        currentResumableState = request$jscomp$1.resumableState;
         try {
-          var pingedTasks = request$jscomp$2.pingedTasks, i;
+          var pingedTasks = request$jscomp$1.pingedTasks, i;
           for (i = 0; i < pingedTasks.length; i++) {
-            var task = pingedTasks[i], request = request$jscomp$2, segment = task.blockedSegment;
-            if (null === segment) {
-              var request$jscomp$0 = request;
-              if (0 !== task.replay.pendingTasks) {
+            var task = pingedTasks[i], request = request$jscomp$1, segment = task.blockedSegment;
+            if (null === segment)
+              a: {
+                if (0 !== task.replay.pendingTasks) {
+                  var prevTask = request.currentTask;
+                  request.currentTask = task;
+                  switchContext(task.context);
+                  var startNode = task.node;
+                  try {
+                    "number" === typeof task.replay.slots ? resumeNode(
+                      request,
+                      task,
+                      task.replay.slots,
+                      task.node,
+                      task.childIndex
+                    ) : retryNode(request, task);
+                    if (1 === task.replay.pendingTasks && 0 < task.replay.nodes.length)
+                      throw Error(
+                        "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
+                      );
+                    task.replay.pendingTasks--;
+                    task.abortSet.delete(task);
+                    finishedTask(request, task.blockedBoundary, task.row, null);
+                  } catch (thrownValue) {
+                    resetHooksState();
+                    var x = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
+                    if (request.aborted) {
+                      thrownValue === SuspenseException && (task.thenableState = getThenableStateAfterSuspending());
+                      request.currentTask = prevTask;
+                      var request$jscomp$0 = request;
+                      abortTask(task, request$jscomp$0);
+                      task.abortSet.delete(task);
+                      finishAbortedTask(
+                        task,
+                        request$jscomp$0,
+                        request$jscomp$0.fatalError
+                      );
+                    } else {
+                      if ("object" === typeof x && null !== x) {
+                        if ("function" === typeof x.then) {
+                          var ping = task.ping;
+                          x.then(ping.resolve, ping.reject);
+                          task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
+                          break a;
+                        }
+                        if ("Maximum call stack size exceeded" === x.message && task.node !== startNode) {
+                          task.thenableState = null;
+                          request.pingedTasks.push(task);
+                          break a;
+                        }
+                      }
+                      task.replay.pendingTasks--;
+                      task.abortSet.delete(task);
+                      var errorInfo = getThrownInfo(task.componentStack);
+                      request$jscomp$0 = request;
+                      var boundary = task.blockedBoundary, error$jscomp$0 = request.aborted ? request.fatalError : x, replayNodes = task.replay.nodes, resumeSlots = task.replay.slots, errorDigest = logRecoverableError(
+                        request$jscomp$0,
+                        error$jscomp$0,
+                        errorInfo
+                      );
+                      abortRemainingReplayNodes(
+                        request$jscomp$0,
+                        boundary,
+                        replayNodes,
+                        resumeSlots,
+                        error$jscomp$0,
+                        errorDigest
+                      );
+                      request.pendingRootTasks--;
+                      0 === request.pendingRootTasks && completeShell(request);
+                      request.allPendingTasks--;
+                      0 === request.allPendingTasks && completeAll(request);
+                    }
+                  } finally {
+                    request.currentTask = prevTask;
+                  }
+                }
+              }
+            else
+              a: if (request$jscomp$0 = segment, 0 === request$jscomp$0.status) {
+                var prevTask$jscomp$0 = request.currentTask;
+                request.currentTask = task;
                 switchContext(task.context);
+                var childrenLength = request$jscomp$0.children.length, chunkLength = request$jscomp$0.chunks.length, startNode$jscomp$0 = task.node;
                 try {
-                  "number" === typeof task.replay.slots ? resumeNode(
-                    request$jscomp$0,
-                    task,
-                    task.replay.slots,
-                    task.node,
-                    task.childIndex
-                  ) : retryNode(request$jscomp$0, task);
-                  if (1 === task.replay.pendingTasks && 0 < task.replay.nodes.length)
-                    throw Error(
-                      "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
-                    );
-                  task.replay.pendingTasks--;
-                  task.abortSet.delete(task);
-                  finishedTask(
-                    request$jscomp$0,
+                  retryNode(request, task), pushSegmentFinale(
+                    request$jscomp$0.chunks,
+                    request.renderState,
+                    request$jscomp$0.lastPushedText,
+                    request$jscomp$0.textEmbedded
+                  ), task.abortSet.delete(task), request$jscomp$0.status = 1, finishedTask(
+                    request,
                     task.blockedBoundary,
                     task.row,
-                    null
+                    request$jscomp$0
                   );
                 } catch (thrownValue) {
                   resetHooksState();
-                  var x = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
-                  if ("object" === typeof x && null !== x && "function" === typeof x.then) {
-                    var ping = task.ping;
-                    x.then(ping, ping);
-                    task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
-                  } else {
-                    task.replay.pendingTasks--;
+                  request$jscomp$0.children.length = childrenLength;
+                  request$jscomp$0.chunks.length = chunkLength;
+                  var x$jscomp$0 = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
+                  if (request.aborted)
+                    thrownValue === SuspenseException && (task.thenableState = getThenableStateAfterSuspending()), request.currentTask = prevTask$jscomp$0, request$jscomp$0 = request, abortTask(task, request$jscomp$0), task.abortSet.delete(task), finishAbortedTask(
+                      task,
+                      request$jscomp$0,
+                      request$jscomp$0.fatalError
+                    );
+                  else {
+                    if ("object" === typeof x$jscomp$0 && null !== x$jscomp$0) {
+                      if ("function" === typeof x$jscomp$0.then) {
+                        request$jscomp$0.status = 0;
+                        task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
+                        var ping$jscomp$0 = task.ping;
+                        x$jscomp$0.then(
+                          ping$jscomp$0.resolve,
+                          ping$jscomp$0.reject
+                        );
+                        break a;
+                      }
+                      if ("Maximum call stack size exceeded" === x$jscomp$0.message && task.node !== startNode$jscomp$0) {
+                        request$jscomp$0.status = 0;
+                        task.thenableState = null;
+                        request.pingedTasks.push(task);
+                        break a;
+                      }
+                    }
+                    var errorInfo$jscomp$0 = getThrownInfo(task.componentStack);
                     task.abortSet.delete(task);
-                    var errorInfo = getThrownInfo(task.componentStack);
-                    request = void 0;
-                    var request$jscomp$1 = request$jscomp$0, boundary = task.blockedBoundary, error$jscomp$0 = 12 === request$jscomp$0.status ? request$jscomp$0.fatalError : x, replayNodes = task.replay.nodes, resumeSlots = task.replay.slots;
-                    request = logRecoverableError(
-                      request$jscomp$1,
-                      error$jscomp$0,
-                      errorInfo
-                    );
-                    abortRemainingReplayNodes(
-                      request$jscomp$1,
-                      boundary,
-                      replayNodes,
-                      resumeSlots,
-                      error$jscomp$0,
-                      request
-                    );
-                    request$jscomp$0.pendingRootTasks--;
-                    0 === request$jscomp$0.pendingRootTasks && completeShell(request$jscomp$0);
-                    request$jscomp$0.allPendingTasks--;
-                    0 === request$jscomp$0.allPendingTasks && completeAll(request$jscomp$0);
+                    request$jscomp$0.status = 4;
+                    var boundary$jscomp$0 = task.blockedBoundary, row = task.row;
+                    null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row);
+                    request.allPendingTasks--;
+                    if (null === boundary$jscomp$0)
+                      if (isRecoverableError(x$jscomp$0)) {
+                        var fatalRecoverableError = cloneRecoverableErrorAsFatal(x$jscomp$0);
+                        logRecoverableError(
+                          request,
+                          fatalRecoverableError,
+                          errorInfo$jscomp$0
+                        );
+                        fatalError(request, fatalRecoverableError);
+                      } else
+                        logRecoverableError(
+                          request,
+                          x$jscomp$0,
+                          errorInfo$jscomp$0
+                        ), fatalError(request, x$jscomp$0);
+                    else {
+                      var errorDigest$jscomp$0 = logRecoverableError(
+                        request,
+                        x$jscomp$0,
+                        errorInfo$jscomp$0
+                      );
+                      boundary$jscomp$0.pendingTasks--;
+                      if (4 !== boundary$jscomp$0.status) {
+                        boundary$jscomp$0.status = 4;
+                        boundary$jscomp$0.errorDigest = errorDigest$jscomp$0;
+                        untrackBoundary(request, boundary$jscomp$0);
+                        var boundaryRow = boundary$jscomp$0.row;
+                        null !== boundaryRow && (request.allPendingTasks++, 0 === --boundaryRow.pendingTasks && finishSuspenseListRow(request, boundaryRow), request.allPendingTasks--);
+                        boundary$jscomp$0.parentFlushed && request.clientRenderedBoundaries.push(boundary$jscomp$0);
+                        0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary$jscomp$0.preamble && preparePreamble(request);
+                      }
+                      0 === request.allPendingTasks && completeAll(request);
+                    }
                   }
                 } finally {
+                  request.currentTask = prevTask$jscomp$0;
                 }
               }
-            } else if (request$jscomp$0 = void 0, request$jscomp$1 = segment, 0 === request$jscomp$1.status) {
-              request$jscomp$1.status = 6;
-              switchContext(task.context);
-              var childrenLength = request$jscomp$1.children.length, chunkLength = request$jscomp$1.chunks.length;
-              try {
-                retryNode(request, task), pushSegmentFinale(
-                  request$jscomp$1.chunks,
-                  request.renderState,
-                  request$jscomp$1.lastPushedText,
-                  request$jscomp$1.textEmbedded
-                ), task.abortSet.delete(task), request$jscomp$1.status = 1, finishedTask(
-                  request,
-                  task.blockedBoundary,
-                  task.row,
-                  request$jscomp$1
-                );
-              } catch (thrownValue) {
-                resetHooksState();
-                request$jscomp$1.children.length = childrenLength;
-                request$jscomp$1.chunks.length = chunkLength;
-                var x$jscomp$0 = thrownValue === SuspenseException ? getSuspendedThenable() : 12 === request.status ? request.fatalError : thrownValue;
-                if (12 === request.status && null !== request.trackedPostpones) {
-                  var trackedPostpones = request.trackedPostpones, thrownInfo = getThrownInfo(task.componentStack);
-                  task.abortSet.delete(task);
-                  logRecoverableError(request, x$jscomp$0, thrownInfo);
-                  trackPostpone(request, trackedPostpones, task, request$jscomp$1);
-                  finishedTask(
-                    request,
-                    task.blockedBoundary,
-                    task.row,
-                    request$jscomp$1
-                  );
-                } else if ("object" === typeof x$jscomp$0 && null !== x$jscomp$0 && "function" === typeof x$jscomp$0.then) {
-                  request$jscomp$1.status = 0;
-                  task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
-                  var ping$jscomp$0 = task.ping;
-                  x$jscomp$0.then(ping$jscomp$0, ping$jscomp$0);
-                } else {
-                  var errorInfo$jscomp$0 = getThrownInfo(task.componentStack);
-                  task.abortSet.delete(task);
-                  request$jscomp$1.status = 4;
-                  var boundary$jscomp$0 = task.blockedBoundary, row = task.row;
-                  null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row);
-                  request.allPendingTasks--;
-                  request$jscomp$0 = logRecoverableError(
-                    request,
-                    x$jscomp$0,
-                    errorInfo$jscomp$0
-                  );
-                  if (null === boundary$jscomp$0) fatalError(request, x$jscomp$0);
-                  else if (boundary$jscomp$0.pendingTasks--, 4 !== boundary$jscomp$0.status) {
-                    boundary$jscomp$0.status = 4;
-                    boundary$jscomp$0.errorDigest = request$jscomp$0;
-                    untrackBoundary(request, boundary$jscomp$0);
-                    var boundaryRow = boundary$jscomp$0.row;
-                    null !== boundaryRow && 0 === --boundaryRow.pendingTasks && finishSuspenseListRow(request, boundaryRow);
-                    boundary$jscomp$0.parentFlushed && request.clientRenderedBoundaries.push(boundary$jscomp$0);
-                    0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary$jscomp$0.contentPreamble && preparePreamble(request);
-                  }
-                  0 === request.allPendingTasks && completeAll(request);
-                }
-              } finally {
-              }
-            }
           }
           pingedTasks.splice(0, i);
-          null !== request$jscomp$2.destination && flushCompletedQueues(request$jscomp$2, request$jscomp$2.destination);
+          null !== request$jscomp$1.destination && flushCompletedQueues(request$jscomp$1, request$jscomp$1.destination);
         } catch (error) {
-          logRecoverableError(request$jscomp$2, error, {}), fatalError(request$jscomp$2, error);
+          logRecoverableError(request$jscomp$1, error, {}), fatalError(request$jscomp$1, error);
         } finally {
           currentResumableState = prevResumableState, ReactSharedInternals.H = prevDispatcher, ReactSharedInternals.A = prevAsyncDispatcher, prevDispatcher === HooksDispatcher && switchContext(prevContext), currentRequest = prevRequest;
         }
@@ -5091,11 +5394,11 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           segment,
           collectedPreambleSegments
         );
-      var preamble = boundary.contentPreamble, fallbackPreamble = boundary.fallbackPreamble;
-      if (null === preamble || null === fallbackPreamble) return false;
+      var preamble = boundary.preamble;
+      if (null === preamble) return false;
       switch (boundary.status) {
         case 1:
-          hoistPreambleState(request.renderState, preamble);
+          hoistPreambleState(request.renderState, preamble.content);
           request.byteSize += boundary.byteSize;
           segment = boundary.completedSegments[0];
           if (!segment)
@@ -5111,7 +5414,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           if (null !== request.trackedPostpones) return true;
         case 4:
           if (1 === segment.status)
-            return hoistPreambleState(request.renderState, fallbackPreamble), preparePreambleFromSubtree(
+            return hoistPreambleState(request.renderState, preamble.fallback), preparePreambleFromSubtree(
               request,
               segment,
               collectedPreambleSegments
@@ -5163,11 +5466,12 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       var boundary = segment.boundary;
       if (null === boundary)
         return flushSubtree(request, destination, segment, hoistableState);
+      segment.boundary = null;
       boundary.parentFlushed = true;
       if (4 === boundary.status) {
         var row = boundary.row;
         null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row);
-        request.renderState.generateStaticMarkup || (boundary = boundary.errorDigest, destination.push("<!--$!-->"), destination.push("<template"), boundary && (destination.push(' data-dgst="'), boundary = escapeTextForBrowser(boundary), destination.push(boundary), destination.push('"')), destination.push("></template>"));
+        request.renderState.generateStaticMarkup || (boundary = boundary.errorDigest, destination.push("<!--$!-->"), destination.push("<template"), null != boundary && (destination.push(' data-dgst="'), boundary = escapeTextForBrowser(boundary), destination.push(boundary), destination.push('"')), destination.push("></template>"));
         flushSubtree(request, destination, segment, hoistableState);
         request = request.renderState.generateStaticMarkup ? true : destination.push("<!--/$-->");
         return request;
@@ -5178,7 +5482,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           request.renderState,
           boundary.rootSegmentID
         ), hoistableState && hoistHoistables(hoistableState, boundary.fallbackState), flushSubtree(request, destination, segment, hoistableState), destination.push("<!--/$-->");
-      if (!flushingPartialBoundaries && isEligibleForOutlining(request, boundary) && flushedByteSize + boundary.byteSize > request.progressiveChunkSize)
+      if (!flushingPartialBoundaries && isEligibleForOutlining(request, boundary) && (flushedByteSize + boundary.byteSize > request.progressiveChunkSize || boundary.defer))
         return boundary.rootSegmentID = request.nextSegmentId++, request.completedBoundaries.push(boundary), writeStartPendingSuspenseBoundary(
           destination,
           request.renderState,
@@ -5229,18 +5533,30 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       request = request.renderState;
       i = boundary.rootSegmentID;
       boundary = boundary.contentState;
-      var requiresStyleInsertion = request.stylesToHoist;
+      var requiresStyleInsertion = request.stylesToHoist, requiresViewTransitions = 0 !== (completedSegments.instructions & 128);
       request.stylesToHoist = false;
       destination.push(request.startInlineScript);
       destination.push(">");
       requiresStyleInsertion ? (0 === (completedSegments.instructions & 4) && (completedSegments.instructions |= 4, destination.push(
-        '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};'
+        '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,null!=c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};'
       )), 0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, destination.push(
         '$RB=[];$RV=function(a){$RT=performance.now();for(var b=0;b<a.length;b+=2){var c=a[b],e=a[b+1];null!==e.parentNode&&e.parentNode.removeChild(e);var f=c.parentNode;if(f){var g=c.previousSibling,h=0;do{if(c&&8===c.nodeType){var d=c.data;if("/$"===d||"/&"===d)if(0===h)break;else h--;else"$"!==d&&"$?"!==d&&"$~"!==d&&"$!"!==d&&"&"!==d||h++}d=c.nextSibling;f.removeChild(c);c=d}while(c);for(;e.firstChild;)f.insertBefore(e.firstChild,c);g.data="$";g._reactRetry&&requestAnimationFrame(g._reactRetry)}}a.length=0};\n$RC=function(a,b){if(b=document.getElementById(b))(a=document.getElementById(a))?(a.previousSibling.data="$~",$RB.push(a,b),2===$RB.length&&("number"!==typeof $RT?requestAnimationFrame($RV.bind(null,$RB)):(a=performance.now(),setTimeout($RV.bind(null,$RB),2300>a&&2E3<a?2300-a:$RT+300-a)))):b.parentNode.removeChild(b)};'
+      )), requiresViewTransitions && 0 === (completedSegments.instructions & 256) && (completedSegments.instructions |= 256, destination.push(
+        `$RV=function(B,g){function h(a,c){var e=a.getAttribute(c);e&&(c=a.style,l.push(a,c.viewTransitionName,c.viewTransitionClass),"auto"!==e&&(c.viewTransitionClass=e),(a=a.getAttribute("vt-name"))||(a="_T_"+N++ +"_"),a=CSS.escape(a)!==a?"r-"+btoa(a).replace(/=/g,""):a,c.viewTransitionName=a,C=!0)}var C=!1,N=0,l=[];try{var f=document.__reactViewTransition;if(f){f.finished.finally($RV.bind(null,g));return}var m=new Map;for(f=1;f<g.length;f+=2)for(var k=g[f].querySelectorAll("[vt-share]"),d=0;d<k.length;d++){var b=k[d];m.set(b.getAttribute("vt-name"),b)}var u=[];for(k=0;k<g.length;k+=2){var D=g[k],x=D.parentNode;if(x){var v=x.getBoundingClientRect();if(v.left||v.top||v.width||v.height){b=D;for(f=0;b;){if(8===b.nodeType){var t=b.data;if("/$"===t)if(0===f)break;else f--;else"$"!==t&&"$?"!==t&&"$~"!==t&&"$!"!==t||f++}else if(1===b.nodeType){d=b;var E=d.getAttribute("vt-name"),y=m.get(E);h(d,y?"vt-share":"vt-exit");y&&(h(y,"vt-share"),m.set(E,null));for(var F=d.querySelectorAll("[vt-share]"),
+z=0;z<F.length;z++){var G=F[z],H=G.getAttribute("vt-name"),I=m.get(H);I&&(h(G,"vt-share"),h(I,"vt-share"),m.set(H,null))}var J=d.querySelectorAll("[vt-parent-exit]");for(d=0;d<J.length;d++)h(J[d],"vt-parent-exit")}b=b.nextSibling}for(var K=g[k+1],n=K.firstElementChild;n;){null!==m.get(n.getAttribute("vt-name"))&&h(n,"vt-enter");var L=n.querySelectorAll("[vt-parent-enter]");for(b=0;b<L.length;b++)h(L[b],"vt-parent-enter");n=n.nextElementSibling}b=x;do for(var p=b.firstElementChild;p;){var M=p.getAttribute("vt-update");
+M&&"none"!==M&&!l.includes(p)&&h(p,"vt-update");p=p.nextElementSibling}while((b=b.parentNode)&&1===b.nodeType&&"none"!==b.getAttribute("vt-update"));u.push.apply(u,K.querySelectorAll('img[src]:not([loading="lazy"])'))}}}if(C){var A=document.__reactViewTransition=document.startViewTransition({update:function(){B(g);for(var a=[document.documentElement.clientHeight,document.fonts.ready],c={},e=0;e<u.length;c={g:c.g},e++)if(c.g=u[e],!c.g.complete){var q=c.g.getBoundingClientRect();0<q.bottom&&0<q.right&&
+q.top<window.innerHeight&&q.left<window.innerWidth&&(q=new Promise(function(w){return function(r){w.g.addEventListener("load",r);w.g.addEventListener("error",r)}}(c)),a.push(q))}return Promise.race([Promise.all(a),new Promise(function(w){var r=performance.now();setTimeout(w,2300>r&&2E3<r?2300-r:500)})])},types:[]});A.ready.finally(function(){for(var a=l.length-3;0<=a;a-=3){var c=l[a],e=c.style;e.viewTransitionName=l[a+1];e.viewTransitionClass=l[a+1];""===c.getAttribute("style")&&c.removeAttribute("style")}});
+A.finished.finally(function(){document.__reactViewTransition===A&&(document.__reactViewTransition=null)});$RB=[];return}}catch(a){}B(g)}.bind(null,$RV);`
       )), 0 === (completedSegments.instructions & 8) ? (completedSegments.instructions |= 8, destination.push(
         '$RM=new Map;$RR=function(n,w,p){function u(q){this._p=null;q()}for(var r=new Map,t=document,h,b,e=t.querySelectorAll("link[data-precedence],style[data-precedence]"),v=[],k=0;b=e[k++];)"not all"===b.getAttribute("media")?v.push(b):("LINK"===b.tagName&&$RM.set(b.getAttribute("href"),b),r.set(b.dataset.precedence,h=b));e=0;b=[];var l,a;for(k=!0;;){if(k){var f=p[e++];if(!f){k=!1;e=0;continue}var c=!1,m=0;var d=f[m++];if(a=$RM.get(d)){var g=a._p;c=!0}else{a=t.createElement("link");a.href=d;a.rel=\n"stylesheet";for(a.dataset.precedence=l=f[m++];g=f[m++];)a.setAttribute(g,f[m++]);g=a._p=new Promise(function(q,x){a.onload=u.bind(a,q);a.onerror=u.bind(a,x)});$RM.set(d,a)}d=a.getAttribute("media");!g||d&&!matchMedia(d).matches||b.push(g);if(c)continue}else{a=v[e++];if(!a)break;l=a.getAttribute("data-precedence");a.removeAttribute("media")}c=r.get(l)||h;c===h&&(h=a);r.set(l,a);c?c.parentNode.insertBefore(a,c.nextSibling):(c=t.head,c.insertBefore(a,c.firstChild))}if(p=document.getElementById(n))p.previousSibling.data=\n"$~";Promise.all(b).then($RC.bind(null,n,w),$RX.bind(null,n,"CSS failed to load"))};$RR("'
       )) : destination.push('$RR("')) : (0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, destination.push(
         '$RB=[];$RV=function(a){$RT=performance.now();for(var b=0;b<a.length;b+=2){var c=a[b],e=a[b+1];null!==e.parentNode&&e.parentNode.removeChild(e);var f=c.parentNode;if(f){var g=c.previousSibling,h=0;do{if(c&&8===c.nodeType){var d=c.data;if("/$"===d||"/&"===d)if(0===h)break;else h--;else"$"!==d&&"$?"!==d&&"$~"!==d&&"$!"!==d&&"&"!==d||h++}d=c.nextSibling;f.removeChild(c);c=d}while(c);for(;e.firstChild;)f.insertBefore(e.firstChild,c);g.data="$";g._reactRetry&&requestAnimationFrame(g._reactRetry)}}a.length=0};\n$RC=function(a,b){if(b=document.getElementById(b))(a=document.getElementById(a))?(a.previousSibling.data="$~",$RB.push(a,b),2===$RB.length&&("number"!==typeof $RT?requestAnimationFrame($RV.bind(null,$RB)):(a=performance.now(),setTimeout($RV.bind(null,$RB),2300>a&&2E3<a?2300-a:$RT+300-a)))):b.parentNode.removeChild(b)};'
+      )), requiresViewTransitions && 0 === (completedSegments.instructions & 256) && (completedSegments.instructions |= 256, destination.push(
+        `$RV=function(B,g){function h(a,c){var e=a.getAttribute(c);e&&(c=a.style,l.push(a,c.viewTransitionName,c.viewTransitionClass),"auto"!==e&&(c.viewTransitionClass=e),(a=a.getAttribute("vt-name"))||(a="_T_"+N++ +"_"),a=CSS.escape(a)!==a?"r-"+btoa(a).replace(/=/g,""):a,c.viewTransitionName=a,C=!0)}var C=!1,N=0,l=[];try{var f=document.__reactViewTransition;if(f){f.finished.finally($RV.bind(null,g));return}var m=new Map;for(f=1;f<g.length;f+=2)for(var k=g[f].querySelectorAll("[vt-share]"),d=0;d<k.length;d++){var b=k[d];m.set(b.getAttribute("vt-name"),b)}var u=[];for(k=0;k<g.length;k+=2){var D=g[k],x=D.parentNode;if(x){var v=x.getBoundingClientRect();if(v.left||v.top||v.width||v.height){b=D;for(f=0;b;){if(8===b.nodeType){var t=b.data;if("/$"===t)if(0===f)break;else f--;else"$"!==t&&"$?"!==t&&"$~"!==t&&"$!"!==t||f++}else if(1===b.nodeType){d=b;var E=d.getAttribute("vt-name"),y=m.get(E);h(d,y?"vt-share":"vt-exit");y&&(h(y,"vt-share"),m.set(E,null));for(var F=d.querySelectorAll("[vt-share]"),
+z=0;z<F.length;z++){var G=F[z],H=G.getAttribute("vt-name"),I=m.get(H);I&&(h(G,"vt-share"),h(I,"vt-share"),m.set(H,null))}var J=d.querySelectorAll("[vt-parent-exit]");for(d=0;d<J.length;d++)h(J[d],"vt-parent-exit")}b=b.nextSibling}for(var K=g[k+1],n=K.firstElementChild;n;){null!==m.get(n.getAttribute("vt-name"))&&h(n,"vt-enter");var L=n.querySelectorAll("[vt-parent-enter]");for(b=0;b<L.length;b++)h(L[b],"vt-parent-enter");n=n.nextElementSibling}b=x;do for(var p=b.firstElementChild;p;){var M=p.getAttribute("vt-update");
+M&&"none"!==M&&!l.includes(p)&&h(p,"vt-update");p=p.nextElementSibling}while((b=b.parentNode)&&1===b.nodeType&&"none"!==b.getAttribute("vt-update"));u.push.apply(u,K.querySelectorAll('img[src]:not([loading="lazy"])'))}}}if(C){var A=document.__reactViewTransition=document.startViewTransition({update:function(){B(g);for(var a=[document.documentElement.clientHeight,document.fonts.ready],c={},e=0;e<u.length;c={g:c.g},e++)if(c.g=u[e],!c.g.complete){var q=c.g.getBoundingClientRect();0<q.bottom&&0<q.right&&
+q.top<window.innerHeight&&q.left<window.innerWidth&&(q=new Promise(function(w){return function(r){w.g.addEventListener("load",r);w.g.addEventListener("error",r)}}(c)),a.push(q))}return Promise.race([Promise.all(a),new Promise(function(w){var r=performance.now();setTimeout(w,2300>r&&2E3<r?2300-r:500)})])},types:[]});A.ready.finally(function(){for(var a=l.length-3;0<=a;a-=3){var c=l[a],e=c.style;e.viewTransitionName=l[a+1];e.viewTransitionClass=l[a+1];""===c.getAttribute("style")&&c.removeAttribute("style")}});
+A.finished.finally(function(){document.__reactViewTransition===A&&(document.__reactViewTransition=null)});$RB=[];return}}catch(a){}B(g)}.bind(null,$RV);`
       )), destination.push('$RC("'));
       completedSegments = i.toString(16);
       destination.push(request.boundaryPrefix);
@@ -5407,19 +5723,19 @@ var require_react_dom_server_legacy_node_production = __commonJS({
             renderState$jscomp$1.push(renderState$jscomp$2.startInlineScript);
             renderState$jscomp$1.push(">");
             0 === (resumableState$jscomp$1.instructions & 4) ? (resumableState$jscomp$1.instructions |= 4, renderState$jscomp$1.push(
-              '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};;$RX("'
+              '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,null!=c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};;$RX("'
             )) : renderState$jscomp$1.push('$RX("');
             renderState$jscomp$1.push(renderState$jscomp$2.boundaryPrefix);
             var chunk$jscomp$2 = id.toString(16);
             renderState$jscomp$1.push(chunk$jscomp$2);
             renderState$jscomp$1.push('"');
-            if (errorDigest) {
-              renderState$jscomp$1.push(",");
-              var chunk$jscomp$3 = escapeJSStringsForInstructionScripts(
-                errorDigest || ""
-              );
-              renderState$jscomp$1.push(chunk$jscomp$3);
-            }
+            if (null != errorDigest)
+              if (renderState$jscomp$1.push(","), null == errorDigest)
+                renderState$jscomp$1.push("null");
+              else {
+                var chunk$jscomp$3 = escapeJSStringsForInstructionScripts(errorDigest);
+                renderState$jscomp$1.push(chunk$jscomp$3);
+              }
             var JSCompiler_inline_result = renderState$jscomp$1.push(")</script>");
             if (!JSCompiler_inline_result) {
               request.destination = null;
@@ -5441,17 +5757,17 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           flushingPartialBoundaries = true;
           var partialBoundaries = request.partialBoundaries;
           for (i = 0; i < partialBoundaries.length; i++) {
-            var boundary$69 = partialBoundaries[i];
+            var boundary$70 = partialBoundaries[i];
             a: {
               clientRenderedBoundaries = request;
               boundary = destination;
-              flushedByteSize = boundary$69.byteSize;
-              var completedSegments = boundary$69.completedSegments;
+              flushedByteSize = boundary$70.byteSize;
+              var completedSegments = boundary$70.completedSegments;
               for (JSCompiler_inline_result = 0; JSCompiler_inline_result < completedSegments.length; JSCompiler_inline_result++)
                 if (!flushPartiallyCompletedSegment(
                   clientRenderedBoundaries,
                   boundary,
-                  boundary$69,
+                  boundary$70,
                   completedSegments[JSCompiler_inline_result]
                 )) {
                   JSCompiler_inline_result++;
@@ -5460,15 +5776,15 @@ var require_react_dom_server_legacy_node_production = __commonJS({
                   break a;
                 }
               completedSegments.splice(0, JSCompiler_inline_result);
-              var row = boundary$69.row;
-              null !== row && row.together && 1 === boundary$69.pendingTasks && (1 === row.pendingTasks ? unblockSuspenseListRow(
+              var row = boundary$70.row;
+              null !== row && row.together && 1 === boundary$70.pendingTasks && (1 === row.pendingTasks ? unblockSuspenseListRow(
                 clientRenderedBoundaries,
                 row,
                 row.hoistables
               ) : row.pendingTasks--);
               JSCompiler_inline_result$jscomp$0 = writeHoistablesForBoundary(
                 boundary,
-                boundary$69.contentState,
+                boundary$70.contentState,
                 clientRenderedBoundaries.renderState
               );
             }
@@ -5492,7 +5808,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
           largeBoundaries.splice(0, i);
         }
       } finally {
-        flushingPartialBoundaries = false, 0 === request.allPendingTasks && 0 === request.clientRenderedBoundaries.length && 0 === request.completedBoundaries.length && (request.flushScheduled = false, i = request.resumableState, i.hasBody && (partialBoundaries = endChunkForTag("body"), destination.push(partialBoundaries)), i.hasHtml && (i = endChunkForTag("html"), destination.push(i)), request.status = 14, destination.push(null), request.destination = null);
+        flushingPartialBoundaries = false, i = request.postponedState, null !== i && (i.nextSegmentId = request.nextSegmentId), 0 === request.allPendingTasks && 0 === request.clientRenderedBoundaries.length && 0 === request.completedBoundaries.length && (request.flushScheduled = false, i = request.resumableState, i.hasBody && (partialBoundaries = endChunkForTag("body"), destination.push(partialBoundaries)), i.hasHtml && (i = endChunkForTag("html"), destination.push(i)), endRenderLifetime(request), request.status = 13, destination.push(null), request.destination = null);
       }
     }
     function enqueueFlush(request) {
@@ -5503,32 +5819,47 @@ var require_react_dom_server_legacy_node_production = __commonJS({
       }
     }
     function startFlowing(request, destination) {
-      if (13 === request.status)
-        request.status = 14, destination.destroy(request.fatalError);
-      else if (14 !== request.status && null === request.destination) {
+      if (12 === request.status)
+        request.status = 13, request = request.fatalError, isRecoverableError(request) && (request = cloneRecoverableErrorAsFatal(request)), destination.destroy(request);
+      else if (13 !== request.status && null === request.destination) {
         request.destination = destination;
         try {
           flushCompletedQueues(request, destination);
-        } catch (error) {
-          logRecoverableError(request, error, {}), fatalError(request, error);
+        } catch (error$72) {
+          logRecoverableError(request, error$72, {}), fatalError(request, error$72);
         }
       }
     }
-    function abort(request, reason) {
-      if (11 === request.status || 10 === request.status) request.status = 12;
+    function finishAbort(request, abortableTasks) {
       try {
-        var abortableTasks = request.abortableTasks;
         if (0 < abortableTasks.size) {
-          var error = void 0 === reason ? Error("The render was aborted by the server without a reason.") : "object" === typeof reason && null !== reason && "function" === typeof reason.then ? Error("The render was aborted by the server with a promise.") : reason;
-          request.fatalError = error;
+          var error = request.fatalError;
           abortableTasks.forEach(function(task) {
-            return abortTask(task, request, error);
+            return finishAbortedTask(task, request, error);
           });
           abortableTasks.clear();
         }
         null !== request.destination && flushCompletedQueues(request, request.destination);
-      } catch (error$71) {
-        logRecoverableError(request, error$71, {}), fatalError(request, error$71);
+      } catch (error$73) {
+        logRecoverableError(request, error$73, {}), fatalError(request, error$73);
+      }
+    }
+    function endRenderLifetime(request) {
+      request = request.renderLifetimeController;
+      null !== request && request.abort("The render ended.");
+    }
+    function abort(request, reason) {
+      if (!(request.aborted || 11 !== request.status && 10 !== request.status)) {
+        endRenderLifetime(request);
+        var isRecoverableReason = "object" === typeof reason && null !== reason && reason.$$typeof === REACT_RECOVERABLE_TYPE;
+        request.aborted = true;
+        reason = isRecoverableReason ? createRecoverableError(reason) : void 0 === reason ? Error("The render was aborted by the server without a reason.") : "object" === typeof reason && null !== reason && "function" === typeof reason.then ? Error("The render was aborted by the server with a promise.") : reason;
+        request.fatalError = reason;
+        reason = request.abortableTasks;
+        reason.forEach(function(task) {
+          return abortTask(task, request);
+        });
+        finishAbort(request, reason);
       }
     }
     function addToReplayParent(node, parentKeyPath, trackedPostpones) {
@@ -5551,6 +5882,7 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         createFormatContext(0, null, 0, null),
         Infinity,
         onError,
+        void 0,
         void 0,
         function() {
           readyToStream = true;
@@ -5597,16 +5929,16 @@ var require_react_dom_server_legacy_node_production = __commonJS({
         'The server used "renderToString" which does not support Suspense. If you intended for this Suspense boundary to render the fallback content on the server consider throwing an Error somewhere within the Suspense boundary. If you intended to have the server wait for the suspended component please switch to "renderToPipeableStream" which supports Suspense on the server'
       );
     };
-    exports.version = "19.2.8";
+    exports.version = "19.3.1";
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom-server.node.production.js
+// node_modules/react-dom/cjs/react-dom-server.node.production.js
 var require_react_dom_server_node_production = __commonJS({
-  "../../../opt/npm-tools/node_modules/react-dom/cjs/react-dom-server.node.production.js"(exports) {
+  "node_modules/react-dom/cjs/react-dom-server.node.production.js"(exports) {
     "use strict";
     var util = __require("util");
-    var crypto = __require("crypto");
+    var crypto2 = __require("crypto");
     var async_hooks = __require("async_hooks");
     var React7 = require_react();
     var ReactDOM = require_react_dom();
@@ -5628,13 +5960,20 @@ var require_react_dom_server_node_production = __commonJS({
     var REACT_LEGACY_HIDDEN_TYPE = /* @__PURE__ */ Symbol.for("react.legacy_hidden");
     var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel");
     var REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition");
+    var REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable");
     var MAYBE_ITERATOR_SYMBOL = Symbol.iterator;
     function getIteratorFn(maybeIterable) {
       if (null === maybeIterable || "object" !== typeof maybeIterable) return null;
       maybeIterable = MAYBE_ITERATOR_SYMBOL && maybeIterable[MAYBE_ITERATOR_SYMBOL] || maybeIterable["@@iterator"];
       return "function" === typeof maybeIterable ? maybeIterable : null;
     }
+    var REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key");
     var isArrayImpl = Array.isArray;
+    var hasOwnProperty = Object.prototype.hasOwnProperty;
+    var supportsArrayBufferDetached = hasOwnProperty.call(
+      ArrayBuffer.prototype,
+      "detached"
+    );
     var scheduleMicrotask = queueMicrotask;
     function flushBuffered(destination) {
       "function" === typeof destination.flush && destination.flush();
@@ -5645,11 +5984,11 @@ var require_react_dom_server_node_production = __commonJS({
     function writeChunk(destination, chunk) {
       if ("string" === typeof chunk) {
         if (0 !== chunk.length)
-          if (2048 < 3 * chunk.length)
+          if (4096 < 3 * chunk.length)
             0 < writtenBytes && (writeToDestination(
               destination,
               currentView.subarray(0, writtenBytes)
-            ), currentView = new Uint8Array(2048), writtenBytes = 0), writeToDestination(destination, chunk);
+            ), currentView = new Uint8Array(4096), writtenBytes = 0), writeToDestination(destination, chunk);
           else {
             var target = currentView;
             0 < writtenBytes && (target = currentView.subarray(writtenBytes));
@@ -5659,17 +5998,22 @@ var require_react_dom_server_node_production = __commonJS({
             read < chunk.length && (writeToDestination(
               destination,
               currentView.subarray(0, writtenBytes)
-            ), currentView = new Uint8Array(2048), writtenBytes = textEncoder.encodeInto(
+            ), currentView = new Uint8Array(4096), writtenBytes = textEncoder.encodeInto(
               chunk.slice(read),
               currentView
             ).written);
-            2048 === writtenBytes && (writeToDestination(destination, currentView), currentView = new Uint8Array(2048), writtenBytes = 0);
+            4096 === writtenBytes && (writeToDestination(destination, currentView), currentView = new Uint8Array(4096), writtenBytes = 0);
           }
+      } else if (0 === chunk.byteLength) {
+        if (supportsArrayBufferDetached && chunk.buffer.detached)
+          throw Error(
+            "Cannot transport a detached buffer. This usually happens when trying to transport multiple buffer-spanning views on the same underyling buffer. Either reuse the exact same view by identity or copy the underlying buffer manually via `view.slice()`."
+          );
       } else
-        0 !== chunk.byteLength && (2048 < chunk.byteLength ? (0 < writtenBytes && (writeToDestination(
+        4096 < chunk.byteLength ? (0 < writtenBytes && (writeToDestination(
           destination,
           currentView.subarray(0, writtenBytes)
-        ), currentView = new Uint8Array(2048), writtenBytes = 0), writeToDestination(destination, chunk)) : (target = currentView.length - writtenBytes, target < chunk.byteLength && (0 === target ? writeToDestination(destination, currentView) : (currentView.set(chunk.subarray(0, target), writtenBytes), writtenBytes += target, writeToDestination(destination, currentView), chunk = chunk.subarray(target)), currentView = new Uint8Array(2048), writtenBytes = 0), currentView.set(chunk, writtenBytes), writtenBytes += chunk.byteLength, 2048 === writtenBytes && (writeToDestination(destination, currentView), currentView = new Uint8Array(2048), writtenBytes = 0)));
+        ), currentView = new Uint8Array(4096), writtenBytes = 0), writeToDestination(destination, chunk)) : (target = currentView.length - writtenBytes, target < chunk.byteLength && (0 === target ? writeToDestination(destination, currentView) : (currentView.set(chunk.subarray(0, target), writtenBytes), writtenBytes += target, writeToDestination(destination, currentView), chunk = chunk.subarray(target)), currentView = new Uint8Array(4096), writtenBytes = 0), currentView.set(chunk, writtenBytes), writtenBytes += chunk.byteLength, 4096 === writtenBytes && (writeToDestination(destination, currentView), currentView = new Uint8Array(4096), writtenBytes = 0));
     }
     function writeToDestination(destination, view) {
       destination = destination.write(view);
@@ -5693,7 +6037,6 @@ var require_react_dom_server_node_production = __commonJS({
       return "string" === typeof chunk ? Buffer.byteLength(chunk, "utf8") : chunk.byteLength;
     }
     var assign = Object.assign;
-    var hasOwnProperty = Object.prototype.hasOwnProperty;
     var VALID_ATTRIBUTE_NAME_REGEX = RegExp(
       "^[:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD][:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$"
     );
@@ -5753,6 +6096,7 @@ var require_react_dom_server_node_production = __commonJS({
       ["markerEnd", "marker-end"],
       ["markerMid", "marker-mid"],
       ["markerStart", "marker-start"],
+      ["maskType", "mask-type"],
       ["overlinePosition", "overline-position"],
       ["overlineThickness", "overline-thickness"],
       ["paintOrder", "paint-order"],
@@ -5888,7 +6232,11 @@ var require_react_dom_server_node_production = __commonJS({
         endInlineScript
       ));
       bootstrapScriptContent = [];
-      void 0 !== importMap && (bootstrapScriptContent.push(importMapScriptStart), bootstrapScriptContent.push(
+      void 0 !== importMap && (bootstrapScriptContent.push(
+        void 0 === externalRuntimeConfig ? importMapScriptStart : stringToPrecomputedChunk(
+          '<script type="importmap" nonce="' + escapeTextForBrowser(externalRuntimeConfig) + '">'
+        )
+      ), bootstrapScriptContent.push(
         ("" + JSON.stringify(importMap)).replace(scriptRegex, scriptReplacer)
       ), bootstrapScriptContent.push(importMapScriptEnd));
       importMap = onHeaders ? {
@@ -6063,7 +6411,7 @@ var require_react_dom_server_node_production = __commonJS({
           if (0 === parentContext.insertionMode)
             return createFormatContext(1, null, subtreeScope, null);
       }
-      return 6 <= parentContext.insertionMode || 2 > parentContext.insertionMode ? createFormatContext(2, null, subtreeScope, null) : parentContext.tagScope !== subtreeScope ? createFormatContext(
+      return 6 <= parentContext.insertionMode || 2 > parentContext.insertionMode ? createFormatContext(2, null, subtreeScope, null) : null !== parentContext.viewTransition || parentContext.tagScope !== subtreeScope ? createFormatContext(
         parentContext.insertionMode,
         parentContext.selectedValue,
         subtreeScope,
@@ -6076,6 +6424,8 @@ var require_react_dom_server_node_production = __commonJS({
         enter: "none",
         exit: "none",
         share: parentViewTransition.update,
+        parentEnter: "none",
+        parentExit: "none",
         name: parentViewTransition.autoName,
         autoName: parentViewTransition.autoName,
         nameIdx: 0
@@ -6101,12 +6451,25 @@ var require_react_dom_server_node_production = __commonJS({
         resumableState
       );
     }
+    function makeId(resumableState, treeId, localId) {
+      resumableState = "_" + resumableState.idPrefix + "R_" + treeId;
+      0 < localId && (resumableState += "H" + localId.toString(32));
+      return resumableState + "_";
+    }
     var textSeparator = stringToPrecomputedChunk("<!-- -->");
     function pushTextInstance(target, text, renderState, textEmbedded) {
       if ("" === text) return textEmbedded;
       textEmbedded && target.push(textSeparator);
       target.push(escapeTextForBrowser(text));
       return true;
+    }
+    function pushViewTransitionAttributes(target, formatContext) {
+      formatContext = formatContext.viewTransition;
+      null !== formatContext && ("auto" !== formatContext.name && (pushStringAttribute(
+        target,
+        "vt-name",
+        0 === formatContext.nameIdx ? formatContext.name : formatContext.name + "_" + formatContext.nameIdx
+      ), formatContext.nameIdx++), pushStringAttribute(target, "vt-update", formatContext.update), "none" !== formatContext.enter && pushStringAttribute(target, "vt-enter", formatContext.enter), "none" !== formatContext.exit && pushStringAttribute(target, "vt-exit", formatContext.exit), "none" !== formatContext.share && pushStringAttribute(target, "vt-share", formatContext.share));
     }
     var styleNameCache = /* @__PURE__ */ new Map();
     var styleAttributeStart = stringToPrecomputedChunk(' style="');
@@ -6292,6 +6655,7 @@ var require_react_dom_server_node_production = __commonJS({
         case "async":
         case "autoPlay":
         case "controls":
+        case "credentialless":
         case "default":
         case "defer":
         case "disabled":
@@ -6418,7 +6782,7 @@ var require_react_dom_server_node_production = __commonJS({
     }
     var selectedMarkerAttribute = stringToPrecomputedChunk(' selected=""');
     var formReplayingRuntimeScript = stringToPrecomputedChunk(
-      `addEventListener("submit",function(a){if(!a.defaultPrevented){var c=a.target,d=a.submitter,e=c.action,b=d;if(d){var f=d.getAttribute("formAction");null!=f&&(e=f,b=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===e&&(a.preventDefault(),b?(a=document.createElement("input"),a.name=b.name,a.value=b.value,b.parentNode.insertBefore(a,b),b=new FormData(c),a.parentNode.removeChild(a)):b=new FormData(c),a=c.ownerDocument||c,(a.$$reactFormReplay=a.$$reactFormReplay||[]).push(c,d,b))}});`
+      `addEventListener("submit",function(a){if(!a.defaultPrevented){var b=a.target,d=a.submitter,c=b.action,e=d;if(d){var f=d.getAttribute("formAction");null!=f&&(c=f,e=null)}"javascript:throw new Error('React form unexpectedly submitted.')"===c&&(a.preventDefault(),a=new FormData(b,e),c=b.ownerDocument||b,(c.$$reactFormReplay=c.$$reactFormReplay||[]).push(b,d,a))}});`
     );
     function injectFormReplayingRuntime(resumableState, renderState) {
       if (0 === (resumableState.instructions & 16)) {
@@ -6461,7 +6825,7 @@ var require_react_dom_server_node_production = __commonJS({
     function styleReplacer(match, prefix2, s, suffix2) {
       return "" + prefix2 + ("s" === s ? "\\73 " : "\\53 ") + suffix2;
     }
-    function pushSelfClosing(target, props, tag) {
+    function pushSelfClosing(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       for (var propKey in props)
         if (hasOwnProperty.call(props, propKey)) {
@@ -6477,6 +6841,7 @@ var require_react_dom_server_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push(endOfStartTagSelfClosing);
       return null;
     }
@@ -6532,7 +6897,7 @@ var require_react_dom_server_node_production = __commonJS({
       target.push(endChunkForTag("script"));
       return null;
     }
-    function pushStartSingletonElement(target, props, tag) {
+    function pushStartSingletonElement(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       var innerHTML = tag = null, propKey;
       for (propKey in props)
@@ -6550,11 +6915,12 @@ var require_react_dom_server_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push(endOfStartTag);
       pushInnerHTML(target, innerHTML, tag);
       return tag;
     }
-    function pushStartGenericElement(target, props, tag) {
+    function pushStartGenericElement(target, props, tag, formatContext) {
       target.push(startChunkForTag(tag));
       var innerHTML = tag = null, propKey;
       for (propKey in props)
@@ -6572,6 +6938,7 @@ var require_react_dom_server_node_production = __commonJS({
                 pushAttribute(target, propKey, propValue);
             }
         }
+      pushViewTransitionAttributes(target, formatContext);
       target.push(endOfStartTag);
       pushInnerHTML(target, innerHTML, tag);
       return "string" === typeof tag ? (target.push(escapeTextForBrowser(tag)), null) : tag;
@@ -6617,6 +6984,7 @@ var require_react_dom_server_node_production = __commonJS({
                     pushAttribute(target$jscomp$0, propKey, propValue);
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           pushInnerHTML(target$jscomp$0, innerHTML, children);
           if ("string" === typeof children) {
@@ -6653,6 +7021,7 @@ var require_react_dom_server_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$0, children$jscomp$0);
           return children$jscomp$0;
@@ -6729,6 +7098,7 @@ var require_react_dom_server_node_production = __commonJS({
                 }
             }
           null === value$jscomp$0 && null !== defaultValue && (value$jscomp$0 = defaultValue);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           if (null != children$jscomp$2) {
             if (null != value$jscomp$0)
@@ -6805,6 +7175,7 @@ var require_react_dom_server_node_production = __commonJS({
           );
           null !== checked ? pushBooleanAttribute(target$jscomp$0, "checked", checked) : null !== defaultChecked && pushBooleanAttribute(target$jscomp$0, "checked", defaultChecked);
           null !== value$jscomp$1 ? pushAttribute(target$jscomp$0, "value", value$jscomp$1) : null !== defaultValue$jscomp$0 && pushAttribute(target$jscomp$0, "value", defaultValue$jscomp$0);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTagSelfClosing);
           null != formData && formData.forEach(pushAdditionalFormField, target$jscomp$0);
           return null;
@@ -6855,6 +7226,7 @@ var require_react_dom_server_node_production = __commonJS({
             formTarget$jscomp$0,
             name$jscomp$0
           );
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           null != formData$jscomp$0 && formData$jscomp$0.forEach(pushAdditionalFormField, target$jscomp$0);
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$2, children$jscomp$3);
@@ -6915,6 +7287,7 @@ var require_react_dom_server_node_production = __commonJS({
           null != formEncType$jscomp$1 && pushAttribute(target$jscomp$0, "encType", formEncType$jscomp$1);
           null != formMethod$jscomp$1 && pushAttribute(target$jscomp$0, "method", formMethod$jscomp$1);
           null != formTarget$jscomp$1 && pushAttribute(target$jscomp$0, "target", formTarget$jscomp$1);
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           null !== formActionName && (target$jscomp$0.push(startHiddenInputChunk), pushStringAttribute(target$jscomp$0, "name", formActionName), target$jscomp$0.push(endOfStartTagSelfClosing), null != formData$jscomp$1 && formData$jscomp$1.forEach(pushAdditionalFormField, target$jscomp$0));
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$3, children$jscomp$4);
@@ -6943,6 +7316,7 @@ var require_react_dom_server_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           return null;
         case "object":
@@ -6978,6 +7352,7 @@ var require_react_dom_server_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           pushInnerHTML(target$jscomp$0, innerHTML$jscomp$4, children$jscomp$5);
           if ("string" === typeof children$jscomp$5) {
@@ -7148,10 +7523,26 @@ var require_react_dom_server_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$7 = pushSelfClosing(
               target$jscomp$0,
               props,
-              "meta"
+              "meta",
+              formatContext
             );
           else
-            textEmbedded && target$jscomp$0.push(textSeparator), JSCompiler_inline_result$jscomp$7 = isFallback$jscomp$1 ? null : "string" === typeof props.charSet ? pushSelfClosing(renderState.charsetChunks, props, "meta") : "viewport" === props.name ? pushSelfClosing(renderState.viewportChunks, props, "meta") : pushSelfClosing(renderState.hoistableChunks, props, "meta");
+            textEmbedded && target$jscomp$0.push(textSeparator), JSCompiler_inline_result$jscomp$7 = isFallback$jscomp$1 ? null : "string" === typeof props.charSet ? pushSelfClosing(
+              renderState.charsetChunks,
+              props,
+              "meta",
+              formatContext
+            ) : "viewport" === props.name ? pushSelfClosing(
+              renderState.viewportChunks,
+              props,
+              "meta",
+              formatContext
+            ) : pushSelfClosing(
+              renderState.hoistableChunks,
+              props,
+              "meta",
+              formatContext
+            );
           return JSCompiler_inline_result$jscomp$7;
         case "listing":
         case "pre":
@@ -7176,6 +7567,7 @@ var require_react_dom_server_node_production = __commonJS({
                     );
                 }
             }
+          pushViewTransitionAttributes(target$jscomp$0, formatContext);
           target$jscomp$0.push(endOfStartTag);
           if (null != innerHTML$jscomp$7) {
             if (null != children$jscomp$8)
@@ -7212,7 +7604,7 @@ var require_react_dom_server_node_production = __commonJS({
                 nonce: props.nonce,
                 type: props.type,
                 fetchPriority: props.fetchPriority,
-                referrerPolicy: props.refererPolicy
+                referrerPolicy: props.referrerPolicy
               }), 0 <= (headers.remainingCapacity -= header.length + 2)) ? (renderState.resets.image[key$jscomp$0] = PRELOAD_NO_CREDS, headers.highImagePreloads && (headers.highImagePreloads += ", "), headers.highImagePreloads += header) : (resource$jscomp$1 = [], pushLinkImpl(resource$jscomp$1, {
                 rel: "preload",
                 as: "image",
@@ -7227,7 +7619,7 @@ var require_react_dom_server_node_production = __commonJS({
               }), "high" === props.fetchPriority || 10 > renderState.highImagePreloads.size ? renderState.highImagePreloads.add(resource$jscomp$1) : (renderState.bulkPreloads.add(resource$jscomp$1), promotablePreloads.set(key$jscomp$0, resource$jscomp$1)));
             }
           }
-          return pushSelfClosing(target$jscomp$0, props, "img");
+          return pushSelfClosing(target$jscomp$0, props, "img", formatContext);
         case "base":
         case "area":
         case "br":
@@ -7239,7 +7631,7 @@ var require_react_dom_server_node_production = __commonJS({
         case "source":
         case "track":
         case "wbr":
-          return pushSelfClosing(target$jscomp$0, props, type);
+          return pushSelfClosing(target$jscomp$0, props, type, formatContext);
         case "annotation-xml":
         case "color-profile":
         case "font-face":
@@ -7259,13 +7651,15 @@ var require_react_dom_server_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$9 = pushStartSingletonElement(
               preamble.headChunks,
               props,
-              "head"
+              "head",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$9 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "head"
+              "head",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$9;
         case "body":
@@ -7278,13 +7672,15 @@ var require_react_dom_server_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$10 = pushStartSingletonElement(
               preamble$jscomp$0.bodyChunks,
               props,
-              "body"
+              "body",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$10 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "body"
+              "body",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$10;
         case "html":
@@ -7297,13 +7693,15 @@ var require_react_dom_server_node_production = __commonJS({
             var JSCompiler_inline_result$jscomp$11 = pushStartSingletonElement(
               preamble$jscomp$1.htmlChunks,
               props,
-              "html"
+              "html",
+              formatContext
             );
           } else
             JSCompiler_inline_result$jscomp$11 = pushStartGenericElement(
               target$jscomp$0,
               props,
-              "html"
+              "html",
+              formatContext
             );
           return JSCompiler_inline_result$jscomp$11;
         default:
@@ -7346,12 +7744,13 @@ var require_react_dom_server_node_production = __commonJS({
                   }
                 }
               }
+            pushViewTransitionAttributes(target$jscomp$0, formatContext);
             target$jscomp$0.push(endOfStartTag);
             pushInnerHTML(target$jscomp$0, innerHTML$jscomp$8, children$jscomp$9);
             return children$jscomp$9;
           }
       }
-      return pushStartGenericElement(target$jscomp$0, props, type);
+      return pushStartGenericElement(target$jscomp$0, props, type, formatContext);
     }
     var endTagCache = /* @__PURE__ */ new Map();
     function endChunkForTag(tag) {
@@ -7500,14 +7899,15 @@ var require_react_dom_server_node_production = __commonJS({
     stringToPrecomputedChunk('" data-sid="');
     stringToPrecomputedChunk('" data-sty="');
     var clientRenderScriptFunctionOnly = stringToPrecomputedChunk(
-      '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};'
+      '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,null!=c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};'
     );
     var clientRenderScript1Full = stringToPrecomputedChunk(
-      '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};;$RX("'
+      '$RX=function(b,c,d,e,f){var a=document.getElementById(b);a&&(b=a.previousSibling,b.data="$!",a=a.dataset,null!=c&&(a.dgst=c),d&&(a.msg=d),e&&(a.stck=e),f&&(a.cstck=f),b._reactRetry&&b._reactRetry())};;$RX("'
     );
     var clientRenderScript1Partial = stringToPrecomputedChunk('$RX("');
     var clientRenderScript1A = stringToPrecomputedChunk('"');
     var clientRenderErrorScriptArgInterstitial = stringToPrecomputedChunk(",");
+    var clientRenderErrorScriptNull = stringToPrecomputedChunk("null");
     var clientRenderScriptEnd = stringToPrecomputedChunk(")</script>");
     stringToPrecomputedChunk('<template data-rxi="" data-bid="');
     stringToPrecomputedChunk('" data-dgst="');
@@ -7906,7 +8306,7 @@ var require_react_dom_server_node_production = __commonJS({
               break;
             default:
               if (resumableState.moduleUnknownResources.hasOwnProperty(as)) {
-                var resources = resumableState.unknownResources[as];
+                var resources = resumableState.moduleUnknownResources[as];
                 if (resources.hasOwnProperty(href)) return;
               } else
                 resources = {}, resumableState.moduleUnknownResources[as] = resources;
@@ -8033,8 +8433,8 @@ var require_react_dom_server_node_production = __commonJS({
       childState.stylesheets.forEach(hoistStylesheetDependency, parentState);
       childState.suspenseyImages && (parentState.suspenseyImages = true);
     }
-    function hasSuspenseyContent(hoistableState) {
-      return 0 < hoistableState.stylesheets.size || hoistableState.suspenseyImages;
+    function hasSuspenseyContent(hoistableState, flushingInShell) {
+      return flushingInShell ? hoistableState.suspenseyImages : 0 < hoistableState.stylesheets.size || hoistableState.suspenseyImages;
     }
     var bind = Function.prototype.bind;
     var requestStorage = new async_hooks.AsyncLocalStorage();
@@ -8057,6 +8457,8 @@ var require_react_dom_server_node_production = __commonJS({
           return "SuspenseList";
         case REACT_ACTIVITY_TYPE:
           return "Activity";
+        case REACT_VIEW_TRANSITION_TYPE:
+          return "ViewTransition";
       }
       if ("object" === typeof type)
         switch (type.$$typeof) {
@@ -8151,6 +8553,11 @@ var require_react_dom_server_node_production = __commonJS({
       }
     };
     var emptyTreeContext = { id: 1, overflow: "" };
+    function getTreeId(context) {
+      var overflow = context.overflow;
+      context = context.id;
+      return (context & ~(1 << 32 - clz32(context) - 1)).toString(32) + overflow;
+    }
     function pushTreeContext(baseContext, totalChildren, index) {
       var baseIdWithLeadingBit = baseContext.id;
       baseContext = baseContext.overflow;
@@ -8192,7 +8599,12 @@ var require_react_dom_server_node_production = __commonJS({
         case "fulfilled":
           return thenable.value;
         case "rejected":
-          throw thenable.reason;
+          thenableState2 = thenable.reason;
+          if (void 0 === thenableState2 && !("reason" in thenable))
+            throw Error(
+              "A rejected Promise was passed to React without a `reason` property. React threw a generic error from where the Promise was used to assist in identifying the problematic Promise. Make sure that instrumented Promises correctly set the `reason` property when setting `status` to `'rejected'`."
+            );
+          throw thenableState2;
         default:
           "string" === typeof thenable.status ? thenable.then(noop, noop) : (thenableState2 = thenable, thenableState2.status = "pending", thenableState2.then(
             function(fulfilledValue) {
@@ -8247,6 +8659,39 @@ var require_react_dom_server_node_production = __commonJS({
     var actionStateMatchingIndex = -1;
     var thenableIndexCounter = 0;
     var thenableState = null;
+    function createRecoverableError(recoverable) {
+      recoverable = recoverable._reason;
+      if ("function" === typeof recoverable)
+        try {
+          var initializedReason = recoverable();
+        } catch ($jscomp$unused$catch) {
+          initializedReason = "The reason for browser-only rendering could not be determined because its initializer threw.";
+        }
+      else initializedReason = recoverable;
+      initializedReason = Error(
+        "Browser-only rendering was requested by `browser()`.",
+        void 0 === recoverable ? void 0 : { cause: initializedReason }
+      );
+      Object.defineProperty(initializedReason, REACT_RECOVERABLE_TYPE, {
+        value: true
+      });
+      return initializedReason;
+    }
+    function isRecoverableError(error) {
+      return "object" !== typeof error || null === error ? false : true === error[REACT_RECOVERABLE_TYPE];
+    }
+    function cloneRecoverableErrorAsFatal(recoverableError) {
+      var fatalRecoverableError = Error(
+        "The server render could not complete because client rendering was requested outside a Suspense boundary. See this error's cause for additional details.",
+        hasOwnProperty.call(recoverableError, "cause") ? { cause: recoverableError.cause } : void 0
+      );
+      recoverableError = recoverableError.stack;
+      if (void 0 !== recoverableError) {
+        var frameStart = recoverableError.indexOf("\n");
+        fatalRecoverableError.stack = fatalRecoverableError.name + ": " + fatalRecoverableError.message + (-1 === frameStart ? "" : recoverableError.slice(frameStart));
+      } else fatalRecoverableError.stack = void 0;
+      return fatalRecoverableError;
+    }
     var renderPhaseUpdates = null;
     var numberOfReRenders = 0;
     function resolveCurrentlyRenderingComponent() {
@@ -8358,7 +8803,7 @@ var require_react_dom_server_node_production = __commonJS({
     function createPostbackActionStateKey(permalink, componentKeyPath, hookIndex) {
       if (void 0 !== permalink) return "p" + permalink;
       permalink = JSON.stringify([componentKeyPath, null, hookIndex]);
-      componentKeyPath = crypto.createHash("md5");
+      componentKeyPath = crypto2.createHash("md5");
       componentKeyPath.update(permalink);
       return "k" + componentKeyPath.digest("hex");
     }
@@ -8419,6 +8864,8 @@ var require_react_dom_server_node_production = __commonJS({
       use: function(usable) {
         if (null !== usable && "object" === typeof usable) {
           if ("function" === typeof usable.then) return unwrapThenable(usable);
+          if (usable.$$typeof === REACT_RECOVERABLE_TYPE)
+            throw createRecoverableError(usable);
           if (usable.$$typeof === REACT_CONTEXT_TYPE) return usable._currentValue;
         }
         throw Error("An unsupported type was passed to use(): " + String(usable));
@@ -8457,19 +8904,13 @@ var require_react_dom_server_node_production = __commonJS({
         return [false, unsupportedStartTransition];
       },
       useId: function() {
-        var JSCompiler_inline_result = currentlyRenderingTask.treeContext;
-        var overflow = JSCompiler_inline_result.overflow;
-        JSCompiler_inline_result = JSCompiler_inline_result.id;
-        JSCompiler_inline_result = (JSCompiler_inline_result & ~(1 << 32 - clz32(JSCompiler_inline_result) - 1)).toString(32) + overflow;
-        var resumableState = currentResumableState;
+        var treeId = getTreeId(currentlyRenderingTask.treeContext), resumableState = currentResumableState;
         if (null === resumableState)
           throw Error(
             "Invalid hook call. Hooks can only be called inside of the body of a function component."
           );
-        overflow = localIdCounter++;
-        JSCompiler_inline_result = "_" + resumableState.idPrefix + "R_" + JSCompiler_inline_result;
-        0 < overflow && (JSCompiler_inline_result += "H" + overflow.toString(32));
-        return JSCompiler_inline_result + "_";
+        var localId = localIdCounter++;
+        return makeId(resumableState, treeId, localId);
       },
       useSyncExternalStore: function(subscribe, getSnapshot, getServerSnapshot) {
         if (void 0 === getServerSnapshot)
@@ -8560,7 +9001,23 @@ var require_react_dom_server_node_production = __commonJS({
                   } catch (x$24) {
                     control = x$24;
                   }
-                  fn.call(Fake.prototype);
+                  Fake = false;
+                  try {
+                    var prevProps = Object.getOwnPropertyDescriptor(
+                      fn.prototype,
+                      "props"
+                    );
+                    Object.defineProperty(fn.prototype, "props", {
+                      configurable: true,
+                      set: function() {
+                        throw Error();
+                      }
+                    });
+                    Fake = true;
+                    new fn();
+                  } finally {
+                    Fake && (void 0 !== prevProps ? Object.defineProperty(fn.prototype, "props", prevProps) : delete fn.prototype.props);
+                  }
                 }
               } else {
                 try {
@@ -8660,11 +9117,18 @@ var require_react_dom_server_node_production = __commonJS({
           return describeBuiltInComponentFrame("SuspenseList");
         case REACT_SUSPENSE_TYPE:
           return describeBuiltInComponentFrame("Suspense");
+        case REACT_VIEW_TRANSITION_TYPE:
+          return describeBuiltInComponentFrame("ViewTransition");
       }
       return "";
     }
+    function getViewTransitionClassName(defaultClass, eventClass) {
+      defaultClass = null == defaultClass || "string" === typeof defaultClass ? defaultClass : defaultClass.default;
+      eventClass = null == eventClass || "string" === typeof eventClass ? eventClass : eventClass.default;
+      return null == eventClass ? "auto" === defaultClass ? null : defaultClass : "auto" === eventClass ? null : eventClass;
+    }
     function isEligibleForOutlining(request, boundary) {
-      return (500 < boundary.byteSize || hasSuspenseyContent(boundary.contentState)) && null === boundary.contentPreamble;
+      return (500 < boundary.byteSize || hasSuspenseyContent(boundary.contentState, false) || boundary.defer) && null === boundary.preamble;
     }
     function defaultErrorHandler(error) {
       if ("object" === typeof error && null !== error && "string" === typeof error.environmentName) {
@@ -8691,7 +9155,7 @@ var require_react_dom_server_node_production = __commonJS({
       } else console.error(error);
       return null;
     }
-    function RequestInstance(resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onAllReady, onShellReady, onShellError, onFatalError, onPostpone, formState) {
+    function RequestInstance(resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError, formState) {
       var abortSet = /* @__PURE__ */ new Set();
       this.destination = null;
       this.flushScheduled = false;
@@ -8701,35 +9165,38 @@ var require_react_dom_server_node_production = __commonJS({
       this.progressiveChunkSize = void 0 === progressiveChunkSize ? 12800 : progressiveChunkSize;
       this.status = 10;
       this.fatalError = null;
+      this.aborted = false;
       this.pendingRootTasks = this.allPendingTasks = this.nextSegmentId = 0;
       this.completedPreambleSegments = this.completedRootSegment = null;
       this.byteSize = 0;
       this.abortableTasks = abortSet;
       this.pingedTasks = [];
+      this.currentTask = null;
       this.clientRenderedBoundaries = [];
       this.completedBoundaries = [];
       this.partialBoundaries = [];
-      this.trackedPostpones = null;
+      this.postponedState = this.trackedPostpones = null;
       this.onError = void 0 === onError ? defaultErrorHandler : onError;
-      this.onPostpone = void 0 === onPostpone ? noop : onPostpone;
+      this.onBrowserBailout = void 0 === onBrowserBailout ? noop : onBrowserBailout;
       this.onAllReady = void 0 === onAllReady ? noop : onAllReady;
       this.onShellReady = void 0 === onShellReady ? noop : onShellReady;
       this.onShellError = void 0 === onShellError ? noop : onShellError;
       this.onFatalError = void 0 === onFatalError ? noop : onFatalError;
+      this.renderLifetimeController = null;
       this.formState = void 0 === formState ? null : formState;
     }
-    function createRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onAllReady, onShellReady, onShellError, onFatalError, onPostpone, formState) {
+    function createRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError, formState) {
       resumableState = new RequestInstance(
         resumableState,
         renderState,
         rootFormatContext,
         progressiveChunkSize,
         onError,
+        onBrowserBailout,
         onAllReady,
         onShellReady,
         onShellError,
         onFatalError,
-        onPostpone,
         formState
       );
       renderState = createPendingSegment(
@@ -8762,7 +9229,7 @@ var require_react_dom_server_node_production = __commonJS({
       resumableState.pingedTasks.push(children);
       return resumableState;
     }
-    function createPrerenderRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onAllReady, onShellReady, onShellError, onFatalError, onPostpone) {
+    function createPrerenderRequest(children, resumableState, renderState, rootFormatContext, progressiveChunkSize, onError, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError) {
       children = createRequest(
         children,
         resumableState,
@@ -8770,11 +9237,11 @@ var require_react_dom_server_node_production = __commonJS({
         rootFormatContext,
         progressiveChunkSize,
         onError,
+        onBrowserBailout,
         onAllReady,
         onShellReady,
         onShellError,
         onFatalError,
-        onPostpone,
         void 0
       );
       children.trackedPostpones = {
@@ -8784,18 +9251,18 @@ var require_react_dom_server_node_production = __commonJS({
       };
       return children;
     }
-    function resumeRequest(children, postponedState, renderState, onError, onAllReady, onShellReady, onShellError, onFatalError, onPostpone) {
+    function resumeRequest(children, postponedState, renderState, onError, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError) {
       renderState = new RequestInstance(
         postponedState.resumableState,
         renderState,
         postponedState.rootFormatContext,
         postponedState.progressiveChunkSize,
         onError,
+        onBrowserBailout,
         onAllReady,
         onShellReady,
         onShellError,
         onFatalError,
-        onPostpone,
         null
       );
       renderState.nextSegmentId = postponedState.nextSegmentId;
@@ -8848,17 +9315,17 @@ var require_react_dom_server_node_production = __commonJS({
       renderState.pingedTasks.push(children);
       return renderState;
     }
-    function resumeAndPrerenderRequest(children, postponedState, renderState, onError, onAllReady, onShellReady, onShellError, onFatalError, onPostpone) {
+    function resumeAndPrerenderRequest(children, postponedState, renderState, onError, onBrowserBailout, onAllReady, onShellReady, onShellError, onFatalError) {
       children = resumeRequest(
         children,
         postponedState,
         renderState,
         onError,
+        onBrowserBailout,
         onAllReady,
         onShellReady,
         onShellError,
-        onFatalError,
-        onPostpone
+        onFatalError
       );
       children.trackedPostpones = {
         workingMap: /* @__PURE__ */ new Map(),
@@ -8881,7 +9348,7 @@ var require_react_dom_server_node_production = __commonJS({
         return performWork(request);
       }));
     }
-    function createSuspenseBoundary(request, row, fallbackAbortableTasks, contentPreamble, fallbackPreamble) {
+    function createSuspenseBoundary(request, row, fallbackAbortableTasks, preamble, defer) {
       fallbackAbortableTasks = {
         status: 0,
         rootSegmentID: -1,
@@ -8890,16 +9357,15 @@ var require_react_dom_server_node_production = __commonJS({
         row,
         completedSegments: [],
         byteSize: 0,
+        defer,
         fallbackAbortableTasks,
         errorDigest: null,
         contentState: createHoistableState(),
         fallbackState: createHoistableState(),
-        contentPreamble,
-        fallbackPreamble,
-        trackedContentKeyPath: null,
-        trackedFallbackNode: null
+        preamble,
+        tracked: null
       };
-      null !== row && (row.pendingTasks++, contentPreamble = row.boundaries, null !== contentPreamble && (request.allPendingTasks++, fallbackAbortableTasks.pendingTasks++, contentPreamble.push(fallbackAbortableTasks)), request = row.inheritedHoistables, null !== request && hoistHoistables(fallbackAbortableTasks.contentState, request));
+      null !== row && (row.pendingTasks++, preamble = row.boundaries, null !== preamble && (request.allPendingTasks++, fallbackAbortableTasks.pendingTasks++, preamble.push(fallbackAbortableTasks)), request = row.inheritedHoistables, null !== request && hoistHoistables(fallbackAbortableTasks.contentState, request));
       return fallbackAbortableTasks;
     }
     function createRenderTask(request, thenableState2, node, childIndex, blockedBoundary, blockedSegment, blockedPreamble, hoistableState, abortSet, keyPath, formatContext, context, treeContext, row, componentStack) {
@@ -8910,8 +9376,13 @@ var require_react_dom_server_node_production = __commonJS({
         replay: null,
         node,
         childIndex,
-        ping: function() {
-          return pingTask(request, task);
+        ping: {
+          resolve: function() {
+            return pingTask(request, task);
+          },
+          reject: function(error) {
+            request.aborted ? task.abortSet.delete(task) && finishAbortedTask(task, request, error) : pingTask(request, task);
+          }
         },
         blockedBoundary,
         blockedSegment,
@@ -8938,8 +9409,13 @@ var require_react_dom_server_node_production = __commonJS({
         replay,
         node,
         childIndex,
-        ping: function() {
-          return pingTask(request, task);
+        ping: {
+          resolve: function() {
+            return pingTask(request, task);
+          },
+          reject: function(error) {
+            request.aborted ? task.abortSet.delete(task) && finishAbortedTask(task, request, error) : pingTask(request, task);
+          }
         },
         blockedBoundary,
         blockedSegment: null,
@@ -9007,15 +9483,19 @@ var require_react_dom_server_node_production = __commonJS({
       return errorInfo;
     }
     function logRecoverableError(request, error, errorInfo) {
+      if (isRecoverableError(error))
+        return request = request.onBrowserBailout, request(error, errorInfo), "";
       request = request.onError;
       error = request(error, errorInfo);
-      if (null == error || "string" === typeof error) return error;
+      if (null == error || "string" === typeof error)
+        return "" === error ? void 0 : error;
     }
     function fatalError(request, error) {
       var onShellError = request.onShellError, onFatalError = request.onFatalError;
-      onShellError(error);
+      0 !== request.pendingRootTasks && onShellError(error);
       onFatalError(error);
-      null !== request.destination ? (request.status = 14, request.destination.destroy(error)) : (request.status = 13, request.fatalError = error);
+      endRenderLifetime(request);
+      null !== request.destination ? (request.status = 13, request.destination.destroy(error)) : (request.status = 12, request.aborted || (request.fatalError = error));
     }
     function finishSuspenseListRow(request, row) {
       unblockSuspenseListRow(request, row.next, row.hoistables);
@@ -9092,33 +9572,38 @@ var require_react_dom_server_node_production = __commonJS({
             revealOrder
           ), renderNode(request, task, resumeSlots, revealOrder), 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
       else {
-        revealOrder = task.blockedSegment;
-        resumeSlots = revealOrder.children.length;
-        n = revealOrder.chunks.length;
-        for (i = keyPath - 1; 0 <= i; i--) {
-          node = rows[i];
+        resumeSlots = task.blockedSegment;
+        n = resumeSlots.children.length;
+        i = resumeSlots.chunks.length;
+        for (node = 0; node < keyPath; node++) {
+          resumeSegmentID = "unstable_legacy-backwards" === revealOrder ? keyPath - 1 - node : node;
+          var node$40 = rows[resumeSegmentID];
           task.row = previousSuspenseListRow = createSuspenseListRow(
             previousSuspenseListRow
           );
-          task.treeContext = pushTreeContext(prevTreeContext, keyPath, i);
-          resumeSegmentID = createPendingSegment(
+          task.treeContext = pushTreeContext(
+            prevTreeContext,
+            keyPath,
+            resumeSegmentID
+          );
+          var newSegment = createPendingSegment(
             request,
-            n,
+            i,
             null,
             task.formatContext,
-            0 === i ? revealOrder.lastPushedText : true,
+            0 === resumeSegmentID ? resumeSlots.lastPushedText : true,
             true
           );
-          revealOrder.children.splice(resumeSlots, 0, resumeSegmentID);
-          task.blockedSegment = resumeSegmentID;
+          resumeSlots.children.splice(n, 0, newSegment);
+          task.blockedSegment = newSegment;
           try {
-            renderNode(request, task, node, i), resumeSegmentID.lastPushedText && resumeSegmentID.textEmbedded && resumeSegmentID.chunks.push(textSeparator), resumeSegmentID.status = 1, finishedSegment(request, task.blockedBoundary, resumeSegmentID), 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
+            renderNode(request, task, node$40, resumeSegmentID), newSegment.lastPushedText && newSegment.textEmbedded && newSegment.chunks.push(textSeparator), newSegment.status = 1, finishedSegment(request, task.blockedBoundary, newSegment), 0 === --previousSuspenseListRow.pendingTasks && finishSuspenseListRow(request, previousSuspenseListRow);
           } catch (thrownValue) {
-            throw resumeSegmentID.status = 12 === request.status ? 3 : 4, thrownValue;
+            throw newSegment.status = request.aborted ? 3 : 4, thrownValue;
           }
         }
-        task.blockedSegment = revealOrder;
-        revealOrder.lastPushedText = false;
+        task.blockedSegment = resumeSlots;
+        resumeSlots.lastPushedText = false;
       }
       null !== prevRow && null !== previousSuspenseListRow && 0 < previousSuspenseListRow.pendingTasks && (prevRow.pendingTasks++, previousSuspenseListRow.next = prevRow);
       task.treeContext = prevTreeContext;
@@ -9169,65 +9654,93 @@ var require_react_dom_server_node_production = __commonJS({
           var defaultProps = type.defaultProps;
           if (defaultProps) {
             newProps === props && (newProps = assign({}, newProps, props));
-            for (var propName$44 in defaultProps)
-              void 0 === newProps[propName$44] && (newProps[propName$44] = defaultProps[propName$44]);
+            for (var propName$45 in defaultProps)
+              void 0 === newProps[propName$45] && (newProps[propName$45] = defaultProps[propName$45]);
           }
-          props = newProps;
-          newProps = emptyContextObject;
-          defaultProps = type.contextType;
-          "object" === typeof defaultProps && null !== defaultProps && (newProps = defaultProps._currentValue);
-          newProps = new type(props, newProps);
-          var initialState = void 0 !== newProps.state ? newProps.state : null;
-          newProps.updater = classComponentUpdater;
-          newProps.props = props;
-          newProps.state = initialState;
-          defaultProps = { queue: [], replace: false };
-          newProps._reactInternals = defaultProps;
-          ref = type.contextType;
-          newProps.context = "object" === typeof ref && null !== ref ? ref._currentValue : emptyContextObject;
-          ref = type.getDerivedStateFromProps;
-          "function" === typeof ref && (ref = ref(props, initialState), initialState = null === ref || void 0 === ref ? initialState : assign({}, initialState, ref), newProps.state = initialState);
-          if ("function" !== typeof type.getDerivedStateFromProps && "function" !== typeof newProps.getSnapshotBeforeUpdate && ("function" === typeof newProps.UNSAFE_componentWillMount || "function" === typeof newProps.componentWillMount))
-            if (type = newProps.state, "function" === typeof newProps.componentWillMount && newProps.componentWillMount(), "function" === typeof newProps.UNSAFE_componentWillMount && newProps.UNSAFE_componentWillMount(), type !== newProps.state && classComponentUpdater.enqueueReplaceState(
-              newProps,
-              newProps.state,
+          var JSCompiler_inline_result = newProps;
+          var context = emptyContextObject, contextType = type.contextType;
+          "object" === typeof contextType && null !== contextType && (context = contextType._currentValue);
+          var JSCompiler_inline_result$jscomp$0 = new type(
+            JSCompiler_inline_result,
+            context
+          );
+          var initialState = void 0 !== JSCompiler_inline_result$jscomp$0.state ? JSCompiler_inline_result$jscomp$0.state : null;
+          JSCompiler_inline_result$jscomp$0.updater = classComponentUpdater;
+          JSCompiler_inline_result$jscomp$0.props = JSCompiler_inline_result;
+          JSCompiler_inline_result$jscomp$0.state = initialState;
+          var internalInstance = { queue: [], replace: false };
+          JSCompiler_inline_result$jscomp$0._reactInternals = internalInstance;
+          var contextType$jscomp$0 = type.contextType;
+          JSCompiler_inline_result$jscomp$0.context = "object" === typeof contextType$jscomp$0 && null !== contextType$jscomp$0 ? contextType$jscomp$0._currentValue : emptyContextObject;
+          var getDerivedStateFromProps = type.getDerivedStateFromProps;
+          if ("function" === typeof getDerivedStateFromProps) {
+            var partialState = getDerivedStateFromProps(
+              JSCompiler_inline_result,
+              initialState
+            );
+            var JSCompiler_inline_result$jscomp$1 = null === partialState || void 0 === partialState ? initialState : assign({}, initialState, partialState);
+            JSCompiler_inline_result$jscomp$0.state = JSCompiler_inline_result$jscomp$1;
+          }
+          if ("function" !== typeof type.getDerivedStateFromProps && "function" !== typeof JSCompiler_inline_result$jscomp$0.getSnapshotBeforeUpdate && ("function" === typeof JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount || "function" === typeof JSCompiler_inline_result$jscomp$0.componentWillMount)) {
+            var oldState = JSCompiler_inline_result$jscomp$0.state;
+            "function" === typeof JSCompiler_inline_result$jscomp$0.componentWillMount && JSCompiler_inline_result$jscomp$0.componentWillMount();
+            "function" === typeof JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount && JSCompiler_inline_result$jscomp$0.UNSAFE_componentWillMount();
+            oldState !== JSCompiler_inline_result$jscomp$0.state && classComponentUpdater.enqueueReplaceState(
+              JSCompiler_inline_result$jscomp$0,
+              JSCompiler_inline_result$jscomp$0.state,
               null
-            ), null !== defaultProps.queue && 0 < defaultProps.queue.length)
-              if (type = defaultProps.queue, ref = defaultProps.replace, defaultProps.queue = null, defaultProps.replace = false, ref && 1 === type.length)
-                newProps.state = type[0];
+            );
+            if (null !== internalInstance.queue && 0 < internalInstance.queue.length) {
+              var oldQueue = internalInstance.queue, oldReplace = internalInstance.replace;
+              internalInstance.queue = null;
+              internalInstance.replace = false;
+              if (oldReplace && 1 === oldQueue.length)
+                JSCompiler_inline_result$jscomp$0.state = oldQueue[0];
               else {
-                defaultProps = ref ? type[0] : newProps.state;
-                initialState = true;
-                for (ref = ref ? 1 : 0; ref < type.length; ref++)
-                  propName$44 = type[ref], propName$44 = "function" === typeof propName$44 ? propName$44.call(newProps, defaultProps, props, void 0) : propName$44, null != propName$44 && (initialState ? (initialState = false, defaultProps = assign({}, defaultProps, propName$44)) : assign(defaultProps, propName$44));
-                newProps.state = defaultProps;
+                for (var nextState = oldReplace ? oldQueue[0] : JSCompiler_inline_result$jscomp$0.state, dontMutate = true, i = oldReplace ? 1 : 0; i < oldQueue.length; i++) {
+                  var partial = oldQueue[i], partialState$jscomp$0 = "function" === typeof partial ? partial.call(
+                    JSCompiler_inline_result$jscomp$0,
+                    nextState,
+                    JSCompiler_inline_result,
+                    void 0
+                  ) : partial;
+                  null != partialState$jscomp$0 && (dontMutate ? (dontMutate = false, nextState = assign({}, nextState, partialState$jscomp$0)) : assign(nextState, partialState$jscomp$0));
+                }
+                JSCompiler_inline_result$jscomp$0.state = nextState;
               }
-            else defaultProps.queue = null;
-          type = newProps.render();
-          if (12 === request.status) throw null;
-          props = task.keyPath;
+            } else internalInstance.queue = null;
+          }
+          var nextChildren = JSCompiler_inline_result$jscomp$0.render();
+          if (request.aborted) throw null;
+          var prevKeyPath = task.keyPath;
           task.keyPath = keyPath;
-          renderNodeDestructive(request, task, type, -1);
-          task.keyPath = props;
+          renderNodeDestructive(request, task, nextChildren, -1);
+          task.keyPath = prevKeyPath;
         } else {
-          type = renderWithHooks(request, task, keyPath, type, props, void 0);
-          if (12 === request.status) throw null;
+          var value = renderWithHooks(request, task, keyPath, type, props, void 0);
+          if (request.aborted) throw null;
           finishFunctionComponent(
             request,
             task,
             keyPath,
-            type,
+            value,
             0 !== localIdCounter,
             actionStateCounter,
             actionStateMatchingIndex
           );
         }
-      else if ("string" === typeof type)
-        if (newProps = task.blockedSegment, null === newProps)
-          newProps = props.children, defaultProps = task.formatContext, initialState = task.keyPath, task.formatContext = getChildFormatContext(defaultProps, type, props), task.keyPath = keyPath, renderNode(request, task, newProps, -1), task.formatContext = defaultProps, task.keyPath = initialState;
-        else {
-          initialState = pushStartInstance(
-            newProps.chunks,
+      else if ("string" === typeof type) {
+        var segment = task.blockedSegment;
+        if (null === segment) {
+          var children = props.children, prevContext = task.formatContext, prevKeyPath$jscomp$0 = task.keyPath;
+          task.formatContext = getChildFormatContext(prevContext, type, props);
+          task.keyPath = keyPath;
+          renderNode(request, task, children, -1);
+          task.formatContext = prevContext;
+          task.keyPath = prevKeyPath$jscomp$0;
+        } else {
+          var children$42 = pushStartInstance(
+            segment.chunks,
             type,
             props,
             request.resumableState,
@@ -9235,14 +9748,17 @@ var require_react_dom_server_node_production = __commonJS({
             task.blockedPreamble,
             task.hoistableState,
             task.formatContext,
-            newProps.lastPushedText
+            segment.lastPushedText
           );
-          newProps.lastPushedText = false;
-          defaultProps = task.formatContext;
-          ref = task.keyPath;
+          segment.lastPushedText = false;
+          var prevContext$43 = task.formatContext, prevKeyPath$44 = task.keyPath;
           task.keyPath = keyPath;
-          if (3 === (task.formatContext = getChildFormatContext(defaultProps, type, props)).insertionMode) {
-            keyPath = createPendingSegment(
+          if (3 === (task.formatContext = getChildFormatContext(
+            prevContext$43,
+            type,
+            props
+          )).insertionMode) {
+            var preambleSegment = createPendingSegment(
               request,
               0,
               null,
@@ -9250,19 +9766,18 @@ var require_react_dom_server_node_production = __commonJS({
               false,
               false
             );
-            newProps.preambleChildren.push(keyPath);
-            task.blockedSegment = keyPath;
+            segment.preambleChildren.push(preambleSegment);
+            task.blockedSegment = preambleSegment;
             try {
-              keyPath.status = 6, renderNode(request, task, initialState, -1), keyPath.lastPushedText && keyPath.textEmbedded && keyPath.chunks.push(textSeparator), keyPath.status = 1, finishedSegment(request, task.blockedBoundary, keyPath);
+              renderNode(request, task, children$42, -1), preambleSegment.lastPushedText && preambleSegment.textEmbedded && preambleSegment.chunks.push(textSeparator), preambleSegment.status = 1, finishedSegment(request, task.blockedBoundary, preambleSegment);
             } finally {
-              task.blockedSegment = newProps;
+              task.blockedSegment = segment;
             }
-          } else renderNode(request, task, initialState, -1);
-          task.formatContext = defaultProps;
-          task.keyPath = ref;
+          } else renderNode(request, task, children$42, -1);
+          task.formatContext = prevContext$43;
+          task.keyPath = prevKeyPath$44;
           a: {
-            task = newProps.chunks;
-            request = request.resumableState;
+            var target = segment.chunks, resumableState = request.resumableState;
             switch (type) {
               case "title":
               case "style":
@@ -9284,108 +9799,192 @@ var require_react_dom_server_node_production = __commonJS({
               case "wbr":
                 break a;
               case "body":
-                if (1 >= defaultProps.insertionMode) {
-                  request.hasBody = true;
+                if (1 >= prevContext$43.insertionMode) {
+                  resumableState.hasBody = true;
                   break a;
                 }
                 break;
               case "html":
-                if (0 === defaultProps.insertionMode) {
-                  request.hasHtml = true;
+                if (0 === prevContext$43.insertionMode) {
+                  resumableState.hasHtml = true;
                   break a;
                 }
                 break;
               case "head":
-                if (1 >= defaultProps.insertionMode) break a;
+                if (1 >= prevContext$43.insertionMode) break a;
             }
-            task.push(endChunkForTag(type));
+            target.push(endChunkForTag(type));
           }
-          newProps.lastPushedText = false;
+          segment.lastPushedText = false;
         }
-      else {
+      } else {
         switch (type) {
           case REACT_LEGACY_HIDDEN_TYPE:
           case REACT_STRICT_MODE_TYPE:
           case REACT_PROFILER_TYPE:
           case REACT_FRAGMENT_TYPE:
-            type = task.keyPath;
+            var prevKeyPath$jscomp$1 = task.keyPath;
             task.keyPath = keyPath;
             renderNodeDestructive(request, task, props.children, -1);
-            task.keyPath = type;
+            task.keyPath = prevKeyPath$jscomp$1;
             return;
           case REACT_ACTIVITY_TYPE:
-            type = task.blockedSegment;
-            null === type ? "hidden" !== props.mode && (type = task.keyPath, task.keyPath = keyPath, renderNode(request, task, props.children, -1), task.keyPath = type) : "hidden" !== props.mode && (type.chunks.push(startActivityBoundary), type.lastPushedText = false, newProps = task.keyPath, task.keyPath = keyPath, renderNode(request, task, props.children, -1), task.keyPath = newProps, type.chunks.push(endActivityBoundary), type.lastPushedText = false);
+            var segment$jscomp$0 = task.blockedSegment;
+            if (null === segment$jscomp$0) {
+              if ("hidden" !== props.mode) {
+                var prevKeyPath$jscomp$2 = task.keyPath;
+                task.keyPath = keyPath;
+                renderNode(request, task, props.children, -1);
+                task.keyPath = prevKeyPath$jscomp$2;
+              }
+            } else if ("hidden" !== props.mode) {
+              segment$jscomp$0.chunks.push(startActivityBoundary);
+              segment$jscomp$0.lastPushedText = false;
+              var prevKeyPath$47 = task.keyPath;
+              task.keyPath = keyPath;
+              renderNode(request, task, props.children, -1);
+              task.keyPath = prevKeyPath$47;
+              segment$jscomp$0.chunks.push(endActivityBoundary);
+              segment$jscomp$0.lastPushedText = false;
+            }
             return;
           case REACT_SUSPENSE_LIST_TYPE:
             a: {
-              type = props.children;
-              props = props.revealOrder;
-              if ("forwards" === props || "backwards" === props || "unstable_legacy-backwards" === props) {
-                if (isArrayImpl(type)) {
-                  renderSuspenseListRows(request, task, keyPath, type, props);
+              var children$jscomp$0 = props.children, revealOrder = props.revealOrder;
+              if ("independent" !== revealOrder && "together" !== revealOrder) {
+                if (isArrayImpl(children$jscomp$0)) {
+                  renderSuspenseListRows(
+                    request,
+                    task,
+                    keyPath,
+                    children$jscomp$0,
+                    revealOrder
+                  );
                   break a;
                 }
-                if (newProps = getIteratorFn(type)) {
-                  if (newProps = newProps.call(type)) {
-                    defaultProps = newProps.next();
-                    if (!defaultProps.done) {
+                var iteratorFn = getIteratorFn(children$jscomp$0);
+                if (iteratorFn) {
+                  var iterator = iteratorFn.call(children$jscomp$0);
+                  if (iterator) {
+                    var step = iterator.next();
+                    if (!step.done) {
                       do
-                        defaultProps = newProps.next();
-                      while (!defaultProps.done);
-                      renderSuspenseListRows(request, task, keyPath, type, props);
+                        step = iterator.next();
+                      while (!step.done);
+                      renderSuspenseListRows(
+                        request,
+                        task,
+                        keyPath,
+                        children$jscomp$0,
+                        revealOrder
+                      );
                     }
                     break a;
                   }
                 }
               }
-              "together" === props ? (props = task.keyPath, newProps = task.row, defaultProps = task.row = createSuspenseListRow(null), defaultProps.boundaries = [], defaultProps.together = true, task.keyPath = keyPath, renderNodeDestructive(request, task, type, -1), 0 === --defaultProps.pendingTasks && finishSuspenseListRow(request, defaultProps), task.keyPath = props, task.row = newProps, null !== newProps && 0 < defaultProps.pendingTasks && (newProps.pendingTasks++, defaultProps.next = newProps)) : (props = task.keyPath, task.keyPath = keyPath, renderNodeDestructive(request, task, type, -1), task.keyPath = props);
+              if ("together" === revealOrder) {
+                var prevKeyPath$41 = task.keyPath, prevRow = task.row, newRow = task.row = createSuspenseListRow(null);
+                newRow.boundaries = [];
+                newRow.together = true;
+                task.keyPath = keyPath;
+                renderNodeDestructive(request, task, children$jscomp$0, -1);
+                0 === --newRow.pendingTasks && finishSuspenseListRow(request, newRow);
+                task.keyPath = prevKeyPath$41;
+                task.row = prevRow;
+                null !== prevRow && 0 < newRow.pendingTasks && (prevRow.pendingTasks++, newRow.next = prevRow);
+              } else {
+                var prevKeyPath$jscomp$3 = task.keyPath;
+                task.keyPath = keyPath;
+                renderNodeDestructive(request, task, children$jscomp$0, -1);
+                task.keyPath = prevKeyPath$jscomp$3;
+              }
             }
             return;
           case REACT_VIEW_TRANSITION_TYPE:
+            var prevContext$jscomp$0 = task.formatContext, prevKeyPath$jscomp$4 = task.keyPath;
+            var resumableState$jscomp$0 = request.resumableState;
+            if (null != props.name && "auto" !== props.name)
+              var JSCompiler_inline_result$jscomp$2 = props.name;
+            else {
+              var treeId = getTreeId(task.treeContext);
+              JSCompiler_inline_result$jscomp$2 = makeId(
+                resumableState$jscomp$0,
+                treeId,
+                0
+              );
+            }
+            var autoName = JSCompiler_inline_result$jscomp$2, resumableState$jscomp$1 = request.resumableState, update = getViewTransitionClassName(props.default, props.update), enter = getViewTransitionClassName(props.default, props.enter), exit = getViewTransitionClassName(props.default, props.exit), share = getViewTransitionClassName(props.default, props.share), name = props.name;
+            null == update && (update = "auto");
+            null == enter && (enter = "auto");
+            null == exit && (exit = "auto");
+            if (null == name) {
+              var parentViewTransition = prevContext$jscomp$0.viewTransition;
+              null !== parentViewTransition ? (name = parentViewTransition.name, share = parentViewTransition.share) : (name = "auto", share = "none");
+            } else
+              null == share && (share = "auto"), prevContext$jscomp$0.tagScope & 4 && (resumableState$jscomp$1.instructions |= 128);
+            prevContext$jscomp$0.tagScope & 8 ? resumableState$jscomp$1.instructions |= 128 : exit = "none";
+            prevContext$jscomp$0.tagScope & 16 ? resumableState$jscomp$1.instructions |= 128 : enter = "none";
+            var viewTransition = {
+              update,
+              enter,
+              exit,
+              share,
+              parentEnter: "none",
+              parentExit: "none",
+              name,
+              autoName,
+              nameIdx: 0
+            }, subtreeScope = prevContext$jscomp$0.tagScope & -25;
+            subtreeScope = "none" !== update ? subtreeScope | 32 : subtreeScope & -33;
+            "none" !== enter && (subtreeScope |= 64);
+            var JSCompiler_inline_result$jscomp$3 = createFormatContext(
+              prevContext$jscomp$0.insertionMode,
+              prevContext$jscomp$0.selectedValue,
+              subtreeScope,
+              viewTransition
+            );
+            task.formatContext = JSCompiler_inline_result$jscomp$3;
+            task.keyPath = keyPath;
+            if (null != props.name && "auto" !== props.name)
+              renderNodeDestructive(request, task, props.children, -1);
+            else {
+              var prevTreeContext = task.treeContext;
+              task.treeContext = pushTreeContext(prevTreeContext, 1, 0);
+              renderNode(request, task, props.children, -1);
+              task.treeContext = prevTreeContext;
+            }
+            task.formatContext = prevContext$jscomp$0;
+            task.keyPath = prevKeyPath$jscomp$4;
+            return;
           case REACT_SCOPE_TYPE:
             throw Error("ReactDOMServer does not yet support scope components.");
           case REACT_SUSPENSE_TYPE:
             a: if (null !== task.replay) {
-              type = task.keyPath;
-              newProps = task.formatContext;
-              defaultProps = task.row;
+              var prevKeyPath$27 = task.keyPath, prevContext$28 = task.formatContext, prevRow$29 = task.row;
               task.keyPath = keyPath;
               task.formatContext = getSuspenseContentFormatContext(
                 request.resumableState,
-                newProps
+                prevContext$28
               );
               task.row = null;
-              keyPath = props.children;
+              var content$30 = props.children;
               try {
-                renderNode(request, task, keyPath, -1);
+                renderNode(request, task, content$30, -1);
               } finally {
-                task.keyPath = type, task.formatContext = newProps, task.row = defaultProps;
+                task.keyPath = prevKeyPath$27, task.formatContext = prevContext$28, task.row = prevRow$29;
               }
             } else {
-              type = task.keyPath;
-              ref = task.formatContext;
-              var prevRow = task.row;
-              propName$44 = task.blockedBoundary;
-              propName = task.blockedPreamble;
-              var parentHoistableState = task.hoistableState, parentSegment = task.blockedSegment, fallback = props.fallback;
-              props = props.children;
-              var fallbackAbortSet = /* @__PURE__ */ new Set();
-              var newBoundary = 2 > task.formatContext.insertionMode ? createSuspenseBoundary(
+              var prevKeyPath$jscomp$5 = task.keyPath, prevContext$jscomp$1 = task.formatContext, prevRow$jscomp$0 = task.row, parentBoundary = task.blockedBoundary, parentPreamble = task.blockedPreamble, parentHoistableState = task.hoistableState, parentSegment = task.blockedSegment, fallback = props.fallback, content = props.children, fallbackAbortSet = /* @__PURE__ */ new Set(), newBoundary = createSuspenseBoundary(
                 request,
                 task.row,
                 fallbackAbortSet,
-                createPreambleState(),
-                createPreambleState()
-              ) : createSuspenseBoundary(
-                request,
-                task.row,
-                fallbackAbortSet,
-                null,
-                null
-              );
-              null !== request.trackedPostpones && (newBoundary.trackedContentKeyPath = keyPath);
-              var boundarySegment = createPendingSegment(
+                2 > task.formatContext.insertionMode ? {
+                  content: createPreambleState(),
+                  fallback: createPreambleState()
+                } : null,
+                false
+              ), boundarySegment = createPendingSegment(
                 request,
                 parentSegment.chunks.length,
                 newBoundary,
@@ -9404,36 +10003,50 @@ var require_react_dom_server_node_production = __commonJS({
                 false
               );
               contentRootSegment.parentFlushed = true;
-              if (null !== request.trackedPostpones) {
-                newProps = task.componentStack;
-                defaultProps = [keyPath[0], "Suspense Fallback", keyPath[2]];
-                initialState = [defaultProps[1], defaultProps[2], [], null];
-                request.trackedPostpones.workingMap.set(defaultProps, initialState);
-                newBoundary.trackedFallbackNode = initialState;
+              var trackedPostpones = request.trackedPostpones;
+              if (null !== trackedPostpones) {
+                var suspenseComponentStack = task.componentStack, fallbackKeyPath = [keyPath[0], "Suspense Fallback", keyPath[2]];
+                if (null !== trackedPostpones) {
+                  var fallbackReplayNode = [
+                    fallbackKeyPath[1],
+                    fallbackKeyPath[2],
+                    [],
+                    null
+                  ];
+                  trackedPostpones.workingMap.set(
+                    fallbackKeyPath,
+                    fallbackReplayNode
+                  );
+                  newBoundary.tracked = {
+                    contentKeyPath: keyPath,
+                    fallbackNode: fallbackReplayNode
+                  };
+                }
                 task.blockedSegment = boundarySegment;
-                task.blockedPreamble = newBoundary.fallbackPreamble;
-                task.keyPath = defaultProps;
+                task.blockedPreamble = null === newBoundary.preamble ? null : newBoundary.preamble.fallback;
+                task.keyPath = fallbackKeyPath;
                 task.formatContext = getSuspenseFallbackFormatContext(
                   request.resumableState,
-                  ref
+                  prevContext$jscomp$1
                 );
-                task.componentStack = replaceSuspenseComponentStackWithSuspenseFallbackStack(newProps);
-                boundarySegment.status = 6;
+                task.componentStack = replaceSuspenseComponentStackWithSuspenseFallbackStack(
+                  suspenseComponentStack
+                );
                 try {
-                  renderNode(request, task, fallback, -1), boundarySegment.lastPushedText && boundarySegment.textEmbedded && boundarySegment.chunks.push(textSeparator), boundarySegment.status = 1, finishedSegment(request, propName$44, boundarySegment);
+                  renderNode(request, task, fallback, -1), boundarySegment.lastPushedText && boundarySegment.textEmbedded && boundarySegment.chunks.push(textSeparator), boundarySegment.status = 1, finishedSegment(request, parentBoundary, boundarySegment);
                 } catch (thrownValue) {
-                  throw boundarySegment.status = 12 === request.status ? 3 : 4, thrownValue;
+                  throw boundarySegment.status = request.aborted ? 3 : 4, thrownValue;
                 } finally {
-                  task.blockedSegment = parentSegment, task.blockedPreamble = propName, task.keyPath = type, task.formatContext = ref;
+                  task.blockedSegment = parentSegment, task.blockedPreamble = parentPreamble, task.keyPath = prevKeyPath$jscomp$5, task.formatContext = prevContext$jscomp$1;
                 }
-                task = createRenderTask(
+                var suspendedPrimaryTask = createRenderTask(
                   request,
                   null,
-                  props,
+                  content,
                   -1,
                   newBoundary,
                   contentRootSegment,
-                  newBoundary.contentPreamble,
+                  null === newBoundary.preamble ? null : newBoundary.preamble.content,
                   newBoundary.contentState,
                   task.abortSet,
                   keyPath,
@@ -9444,48 +10057,50 @@ var require_react_dom_server_node_production = __commonJS({
                   task.context,
                   task.treeContext,
                   null,
-                  newProps
+                  suspenseComponentStack
                 );
-                pushComponentStack(task);
-                request.pingedTasks.push(task);
+                pushComponentStack(suspendedPrimaryTask);
+                request.pingedTasks.push(suspendedPrimaryTask);
               } else {
                 task.blockedBoundary = newBoundary;
-                task.blockedPreamble = newBoundary.contentPreamble;
+                task.blockedPreamble = null === newBoundary.preamble ? null : newBoundary.preamble.content;
                 task.hoistableState = newBoundary.contentState;
                 task.blockedSegment = contentRootSegment;
                 task.keyPath = keyPath;
                 task.formatContext = getSuspenseContentFormatContext(
                   request.resumableState,
-                  ref
+                  prevContext$jscomp$1
                 );
                 task.row = null;
-                contentRootSegment.status = 6;
                 try {
-                  if (renderNode(request, task, props, -1), contentRootSegment.lastPushedText && contentRootSegment.textEmbedded && contentRootSegment.chunks.push(textSeparator), contentRootSegment.status = 1, finishedSegment(request, newBoundary, contentRootSegment), queueCompletedSegment(newBoundary, contentRootSegment), 0 === newBoundary.pendingTasks && 0 === newBoundary.status) {
+                  if (renderNode(request, task, content, -1), contentRootSegment.lastPushedText && contentRootSegment.textEmbedded && contentRootSegment.chunks.push(textSeparator), contentRootSegment.status = 1, finishedSegment(request, newBoundary, contentRootSegment), queueCompletedSegment(newBoundary, contentRootSegment), 0 === newBoundary.pendingTasks && 0 === newBoundary.status) {
                     if (newBoundary.status = 1, !isEligibleForOutlining(request, newBoundary)) {
-                      null !== prevRow && 0 === --prevRow.pendingTasks && finishSuspenseListRow(request, prevRow);
+                      null !== prevRow$jscomp$0 && 0 === --prevRow$jscomp$0.pendingTasks && finishSuspenseListRow(request, prevRow$jscomp$0);
                       0 === request.pendingRootTasks && task.blockedPreamble && preparePreamble(request);
                       break a;
                     }
                   } else
-                    null !== prevRow && prevRow.together && tryToResolveTogetherRow(request, prevRow);
+                    null !== prevRow$jscomp$0 && prevRow$jscomp$0.together && tryToResolveTogetherRow(request, prevRow$jscomp$0);
                 } catch (thrownValue$31) {
-                  newBoundary.status = 4, 12 === request.status ? (contentRootSegment.status = 3, newProps = request.fatalError) : (contentRootSegment.status = 4, newProps = thrownValue$31), defaultProps = getThrownInfo(task.componentStack), initialState = logRecoverableError(
-                    request,
-                    newProps,
-                    defaultProps
-                  ), newBoundary.errorDigest = initialState, untrackBoundary(request, newBoundary);
+                  newBoundary.status = 4;
+                  if (request.aborted) {
+                    contentRootSegment.status = 3;
+                    var error = request.fatalError;
+                  } else contentRootSegment.status = 4, error = thrownValue$31;
+                  var thrownInfo = getThrownInfo(task.componentStack), errorDigest = logRecoverableError(request, error, thrownInfo);
+                  newBoundary.errorDigest = errorDigest;
+                  untrackBoundary(request, newBoundary);
                 } finally {
-                  task.blockedBoundary = propName$44, task.blockedPreamble = propName, task.hoistableState = parentHoistableState, task.blockedSegment = parentSegment, task.keyPath = type, task.formatContext = ref, task.row = prevRow;
+                  task.blockedBoundary = parentBoundary, task.blockedPreamble = parentPreamble, task.hoistableState = parentHoistableState, task.blockedSegment = parentSegment, task.keyPath = prevKeyPath$jscomp$5, task.formatContext = prevContext$jscomp$1, task.row = prevRow$jscomp$0;
                 }
-                task = createRenderTask(
+                var suspendedFallbackTask = createRenderTask(
                   request,
                   null,
                   fallback,
                   -1,
-                  propName$44,
+                  parentBoundary,
                   boundarySegment,
-                  newBoundary.fallbackPreamble,
+                  null === newBoundary.preamble ? null : newBoundary.preamble.fallback,
                   newBoundary.fallbackState,
                   fallbackAbortSet,
                   [keyPath[0], "Suspense Fallback", keyPath[2]],
@@ -9500,8 +10115,8 @@ var require_react_dom_server_node_production = __commonJS({
                     task.componentStack
                   )
                 );
-                pushComponentStack(task);
-                request.pingedTasks.push(task);
+                pushComponentStack(suspendedFallbackTask);
+                request.pingedTasks.push(suspendedFallbackTask);
               }
             }
             return;
@@ -9509,23 +10124,24 @@ var require_react_dom_server_node_production = __commonJS({
         if ("object" === typeof type && null !== type)
           switch (type.$$typeof) {
             case REACT_FORWARD_REF_TYPE:
-              if ("ref" in props)
-                for (parentSegment in newProps = {}, props)
-                  "ref" !== parentSegment && (newProps[parentSegment] = props[parentSegment]);
-              else newProps = props;
-              type = renderWithHooks(
+              if ("ref" in props) {
+                var propsWithoutRef = {};
+                for (var key in props)
+                  "ref" !== key && (propsWithoutRef[key] = props[key]);
+              } else propsWithoutRef = props;
+              var children$jscomp$1 = renderWithHooks(
                 request,
                 task,
                 keyPath,
                 type.render,
-                newProps,
+                propsWithoutRef,
                 ref
               );
               finishFunctionComponent(
                 request,
                 task,
                 keyPath,
-                type,
+                children$jscomp$1,
                 0 !== localIdCounter,
                 actionStateCounter,
                 actionStateMatchingIndex
@@ -9535,45 +10151,41 @@ var require_react_dom_server_node_production = __commonJS({
               renderElement(request, task, keyPath, type.type, props, ref);
               return;
             case REACT_CONTEXT_TYPE:
-              defaultProps = props.children;
-              newProps = task.keyPath;
-              props = props.value;
-              initialState = type._currentValue;
-              type._currentValue = props;
-              ref = currentActiveSnapshot;
-              currentActiveSnapshot = type = {
-                parent: ref,
-                depth: null === ref ? 0 : ref.depth + 1,
+              var children$jscomp$2 = props.children, prevKeyPath$jscomp$6 = task.keyPath, nextValue = props.value;
+              var prevValue = type._currentValue;
+              type._currentValue = nextValue;
+              var prevNode = currentActiveSnapshot, newNode = {
+                parent: prevNode,
+                depth: null === prevNode ? 0 : prevNode.depth + 1,
                 context: type,
-                parentValue: initialState,
-                value: props
+                parentValue: prevValue,
+                value: nextValue
               };
-              task.context = type;
+              currentActiveSnapshot = newNode;
+              task.context = newNode;
               task.keyPath = keyPath;
-              renderNodeDestructive(request, task, defaultProps, -1);
-              request = currentActiveSnapshot;
-              if (null === request)
+              renderNodeDestructive(request, task, children$jscomp$2, -1);
+              var prevSnapshot = currentActiveSnapshot;
+              if (null === prevSnapshot)
                 throw Error(
                   "Tried to pop a Context at the root of the app. This is a bug in React."
                 );
-              request.context._currentValue = request.parentValue;
-              request = currentActiveSnapshot = request.parent;
-              task.context = request;
-              task.keyPath = newProps;
+              prevSnapshot.context._currentValue = prevSnapshot.parentValue;
+              var JSCompiler_inline_result$jscomp$4 = currentActiveSnapshot = prevSnapshot.parent;
+              task.context = JSCompiler_inline_result$jscomp$4;
+              task.keyPath = prevKeyPath$jscomp$6;
               return;
             case REACT_CONSUMER_TYPE:
-              props = props.children;
-              type = props(type._context._currentValue);
-              props = task.keyPath;
+              var render2 = props.children, newChildren = render2(type._context._currentValue), prevKeyPath$jscomp$7 = task.keyPath;
               task.keyPath = keyPath;
-              renderNodeDestructive(request, task, type, -1);
-              task.keyPath = props;
+              renderNodeDestructive(request, task, newChildren, -1);
+              task.keyPath = prevKeyPath$jscomp$7;
               return;
             case REACT_LAZY_TYPE:
-              newProps = type._init;
-              type = newProps(type._payload);
-              if (12 === request.status) throw null;
-              renderElement(request, task, keyPath, type, props, ref);
+              var init = type._init;
+              var Component = init(type._payload);
+              if (request.aborted) throw null;
+              renderElement(request, task, keyPath, Component, props, ref);
               return;
           }
         throw Error(
@@ -9609,7 +10221,7 @@ var require_react_dom_server_node_production = __commonJS({
             case REACT_ELEMENT_TYPE:
               var type = node.type, key = node.key, props = node.props;
               node = props.ref;
-              var ref = void 0 !== node ? node : null, name = getComponentNameFromType(type), keyOrIndex = null == key ? -1 === childIndex ? 0 : childIndex : key;
+              var ref = void 0 !== node ? node : null, name = getComponentNameFromType(type), keyOrIndex = null == key || key === REACT_OPTIMISTIC_KEY ? -1 === childIndex ? 0 : childIndex : key;
               key = [task.keyPath, name, keyOrIndex];
               if (null !== task.replay)
                 a: {
@@ -9623,12 +10235,10 @@ var require_react_dom_server_node_production = __commonJS({
                           throw Error(
                             "Expected the resume to render <" + node$jscomp$0[0] + "> in this slot but instead it rendered <" + name + ">. The tree doesn't match so React will fallback to client rendering."
                           );
-                        var childNodes = node$jscomp$0[2];
-                        name = node$jscomp$0[3];
-                        keyOrIndex = task.node;
+                        var childNodes = node$jscomp$0[2], childSlots = node$jscomp$0[3], currentNode = task.node;
                         task.replay = {
                           nodes: childNodes,
-                          slots: name,
+                          slots: childSlots,
                           pendingTasks: 1
                         };
                         try {
@@ -9639,21 +10249,21 @@ var require_react_dom_server_node_production = __commonJS({
                             );
                           task.replay.pendingTasks--;
                         } catch (x) {
-                          if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then))
-                            throw task.node === keyOrIndex ? task.replay = replay : childIndex.splice(node, 1), x;
+                          if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then || "Maximum call stack size exceeded" === x.message))
+                            throw task.node === currentNode ? task.replay = replay : childIndex.splice(node, 1), x;
                           task.replay.pendingTasks--;
-                          props = getThrownInfo(task.componentStack);
-                          key = request;
-                          request = task.blockedBoundary;
-                          type = x;
-                          props = logRecoverableError(key, type, props);
+                          key = getThrownInfo(task.componentStack);
+                          currentNode = request;
+                          props = task.blockedBoundary;
+                          request = request.aborted ? request.fatalError : x;
+                          key = logRecoverableError(currentNode, request, key);
                           abortRemainingReplayNodes(
-                            key,
-                            request,
+                            currentNode,
+                            props,
                             childNodes,
-                            name,
-                            type,
-                            props
+                            childSlots,
+                            request,
+                            key
                           );
                         }
                         task.replay = replay;
@@ -9663,30 +10273,28 @@ var require_react_dom_server_node_production = __commonJS({
                             "Expected the resume to render <Suspense> in this slot but instead it rendered <" + (getComponentNameFromType(type) || "Unknown") + ">. The tree doesn't match so React will fallback to client rendering."
                           );
                         b: {
-                          replay = void 0;
-                          type = node$jscomp$0[5];
-                          ref = node$jscomp$0[2];
-                          name = node$jscomp$0[3];
-                          keyOrIndex = null === node$jscomp$0[4] ? [] : node$jscomp$0[4][2];
+                          replay = node$jscomp$0[5];
+                          type = node$jscomp$0[2];
+                          ref = node$jscomp$0[3];
+                          name = null === node$jscomp$0[4] ? [] : node$jscomp$0[4][2];
                           node$jscomp$0 = null === node$jscomp$0[4] ? null : node$jscomp$0[4][3];
-                          var prevKeyPath = task.keyPath, prevContext = task.formatContext, prevRow = task.row, previousReplaySet = task.replay, parentBoundary = task.blockedBoundary, parentHoistableState = task.hoistableState, content = props.children, fallback = props.fallback, fallbackAbortSet = /* @__PURE__ */ new Set();
-                          props = 2 > task.formatContext.insertionMode ? createSuspenseBoundary(
+                          keyOrIndex = task.keyPath;
+                          var prevContext = task.formatContext, prevRow = task.row, previousReplaySet = task.replay, parentBoundary = task.blockedBoundary, parentHoistableState = task.hoistableState, content = props.children;
+                          props = props.fallback;
+                          var fallbackAbortSet = /* @__PURE__ */ new Set(), resumedBoundary = createSuspenseBoundary(
                             request,
                             task.row,
                             fallbackAbortSet,
-                            createPreambleState(),
-                            createPreambleState()
-                          ) : createSuspenseBoundary(
-                            request,
-                            task.row,
-                            fallbackAbortSet,
-                            null,
-                            null
+                            2 > task.formatContext.insertionMode ? {
+                              content: createPreambleState(),
+                              fallback: createPreambleState()
+                            } : null,
+                            false
                           );
-                          props.parentFlushed = true;
-                          props.rootSegmentID = type;
-                          task.blockedBoundary = props;
-                          task.hoistableState = props.contentState;
+                          resumedBoundary.parentFlushed = true;
+                          resumedBoundary.rootSegmentID = replay;
+                          task.blockedBoundary = resumedBoundary;
+                          task.hoistableState = resumedBoundary.contentState;
                           task.keyPath = key;
                           task.formatContext = getSuspenseContentFormatContext(
                             request.resumableState,
@@ -9694,8 +10302,8 @@ var require_react_dom_server_node_production = __commonJS({
                           );
                           task.row = null;
                           task.replay = {
-                            nodes: ref,
-                            slots: name,
+                            nodes: type,
+                            slots: ref,
                             pendingTasks: 1
                           };
                           try {
@@ -9705,32 +10313,30 @@ var require_react_dom_server_node_production = __commonJS({
                                 "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
                               );
                             task.replay.pendingTasks--;
-                            if (0 === props.pendingTasks && 0 === props.status) {
-                              props.status = 1;
-                              request.completedBoundaries.push(props);
+                            if (0 === resumedBoundary.pendingTasks && 0 === resumedBoundary.status) {
+                              resumedBoundary.status = 1;
+                              request.completedBoundaries.push(resumedBoundary);
                               break b;
                             }
-                          } catch (error) {
-                            props.status = 4, childNodes = getThrownInfo(task.componentStack), replay = logRecoverableError(
+                          } catch (thrownValue) {
+                            resumedBoundary.status = 4, childNodes = request.aborted ? request.fatalError : thrownValue, childSlots = getThrownInfo(task.componentStack), currentNode = logRecoverableError(
                               request,
-                              error,
-                              childNodes
-                            ), props.errorDigest = replay, task.replay.pendingTasks--, request.clientRenderedBoundaries.push(props);
+                              childNodes,
+                              childSlots
+                            ), resumedBoundary.errorDigest = currentNode, task.replay.pendingTasks--, request.clientRenderedBoundaries.push(
+                              resumedBoundary
+                            );
                           } finally {
-                            task.blockedBoundary = parentBoundary, task.hoistableState = parentHoistableState, task.replay = previousReplaySet, task.keyPath = prevKeyPath, task.formatContext = prevContext, task.row = prevRow;
+                            task.blockedBoundary = parentBoundary, task.hoistableState = parentHoistableState, task.replay = previousReplaySet, task.keyPath = keyOrIndex, task.formatContext = prevContext, task.row = prevRow;
                           }
                           childNodes = createReplayTask(
                             request,
                             null,
-                            {
-                              nodes: keyOrIndex,
-                              slots: node$jscomp$0,
-                              pendingTasks: 0
-                            },
-                            fallback,
+                            { nodes: name, slots: node$jscomp$0, pendingTasks: 0 },
+                            props,
                             -1,
                             parentBoundary,
-                            props.fallbackState,
+                            resumedBoundary.fallbackState,
                             fallbackAbortSet,
                             [key[0], "Suspense Fallback", key[2]],
                             getSuspenseFallbackFormatContext(
@@ -9762,7 +10368,7 @@ var require_react_dom_server_node_production = __commonJS({
             case REACT_LAZY_TYPE:
               childNodes = node._init;
               node = childNodes(node._payload);
-              if (12 === request.status) throw null;
+              if (request.aborted) throw null;
               renderNodeDestructive(request, task, node, childIndex);
               return;
           }
@@ -9774,11 +10380,11 @@ var require_react_dom_server_node_production = __commonJS({
             if (childNodes = childNodes.call(node)) {
               node = childNodes.next();
               if (!node.done) {
-                props = [];
+                childSlots = [];
                 do
-                  props.push(node.value), node = childNodes.next();
+                  childSlots.push(node.value), node = childNodes.next();
                 while (!node.done);
-                renderChildrenArray(request, task, props, childIndex);
+                renderChildrenArray(request, task, childSlots, childIndex);
               }
               return;
             }
@@ -9833,16 +10439,18 @@ var require_react_dom_server_node_production = __commonJS({
               if ("object" === typeof x && null !== x && (x === SuspenseException || "function" === typeof x.then))
                 throw x;
               task.replay.pendingTasks--;
-              children = getThrownInfo(task.componentStack);
-              var boundary = task.blockedBoundary, error = x;
-              children = logRecoverableError(request, error, children);
+              var thrownInfo = getThrownInfo(task.componentStack);
+              children = request;
+              var boundary = task.blockedBoundary;
+              request = request.aborted ? request.fatalError : x;
+              thrownInfo = logRecoverableError(children, request, thrownInfo);
               abortRemainingReplayNodes(
-                request,
+                children,
                 boundary,
                 childIndex,
                 node,
-                error,
-                children
+                request,
+                thrownInfo
               );
             }
             task.replay = replay;
@@ -9870,22 +10478,28 @@ var require_react_dom_server_node_production = __commonJS({
     function trackPostponedBoundary(request, trackedPostpones, boundary) {
       boundary.status = 5;
       boundary.rootSegmentID = request.nextSegmentId++;
-      request = boundary.trackedContentKeyPath;
+      var tracked = boundary.tracked;
+      if (null === tracked)
+        throw Error(
+          "It should not be possible to postpone at the root. This is a bug in React."
+        );
+      request = tracked.contentKeyPath;
       if (null === request)
         throw Error(
           "It should not be possible to postpone at the root. This is a bug in React."
         );
-      var fallbackReplayNode = boundary.trackedFallbackNode, children = [], boundaryNode = trackedPostpones.workingMap.get(request);
+      tracked = tracked.fallbackNode;
+      var children = [], boundaryNode = trackedPostpones.workingMap.get(request);
       if (void 0 === boundaryNode)
         return boundary = [
           request[1],
           request[2],
           children,
           null,
-          fallbackReplayNode,
+          tracked,
           boundary.rootSegmentID
         ], trackedPostpones.workingMap.set(request, boundary), addToReplayParent(boundary, request[0], trackedPostpones), boundary;
-      boundaryNode[4] = fallbackReplayNode;
+      boundaryNode[4] = tracked;
       boundaryNode[5] = boundary.rootSegmentID;
       return boundaryNode;
     }
@@ -9901,7 +10515,7 @@ var require_react_dom_server_node_production = __commonJS({
             trackedPostpones,
             boundary
           );
-          if (boundary.trackedContentKeyPath === keyPath && -1 === task.childIndex) {
+          if (null !== boundary.tracked && boundary.tracked.contentKeyPath === keyPath && -1 === task.childIndex) {
             -1 === segment.id && (segment.id = segment.parentFlushed ? boundary.rootSegmentID : request.nextSegmentId++);
             boundaryNode[3] = segment.id;
             return;
@@ -9934,7 +10548,7 @@ var require_react_dom_server_node_production = __commonJS({
     }
     function untrackBoundary(request, boundary) {
       request = request.trackedPostpones;
-      null !== request && (boundary = boundary.trackedContentKeyPath, null !== boundary && (boundary = request.workingMap.get(boundary), void 0 !== boundary && (boundary.length = 4, boundary[2] = [], boundary[3] = null)));
+      null !== request && (boundary = boundary.tracked, null !== boundary && (boundary = boundary.contentKeyPath, null !== boundary && (request = request.workingMap.get(boundary), void 0 !== request && (request.length = 4, request[2] = [], request[3] = null))));
     }
     function spawnNewSuspendedReplayTask(request, task, thenableState2) {
       return createReplayTask(
@@ -9990,11 +10604,11 @@ var require_react_dom_server_node_production = __commonJS({
         try {
           return renderNodeDestructive(request, task, node, childIndex);
         } catch (thrownValue) {
-          if (resetHooksState(), node = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue, 12 !== request.status && "object" === typeof node && null !== node) {
+          if (resetHooksState(), node = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue, !request.aborted && "object" === typeof node && null !== node) {
             if ("function" === typeof node.then) {
               childIndex = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
               request = spawnNewSuspendedReplayTask(request, task, childIndex).ping;
-              node.then(request, request);
+              node.then(request.resolve, request.reject);
               task.formatContext = previousFormatContext;
               task.context = previousContext;
               task.keyPath = previousKeyPath;
@@ -10023,13 +10637,13 @@ var require_react_dom_server_node_production = __commonJS({
         var childrenLength = segment.children.length, chunkLength = segment.chunks.length;
         try {
           return renderNodeDestructive(request, task, node, childIndex);
-        } catch (thrownValue$63) {
-          if (resetHooksState(), segment.children.length = childrenLength, segment.chunks.length = chunkLength, node = thrownValue$63 === SuspenseException ? getSuspendedThenable() : thrownValue$63, 12 !== request.status && "object" === typeof node && null !== node) {
+        } catch (thrownValue$64) {
+          if (resetHooksState(), segment.children.length = childrenLength, segment.chunks.length = chunkLength, node = thrownValue$64 === SuspenseException ? getSuspendedThenable() : thrownValue$64, !request.aborted && "object" === typeof node && null !== node) {
             if ("function" === typeof node.then) {
               segment = node;
-              node = thrownValue$63 === SuspenseException ? getThenableStateAfterSuspending() : null;
+              node = thrownValue$64 === SuspenseException ? getThenableStateAfterSuspending() : null;
               request = spawnNewSuspendedRenderTask(request, task, node).ping;
-              segment.then(request, request);
+              segment.then(request.resolve, request.reject);
               task.formatContext = previousFormatContext;
               task.context = previousContext;
               task.keyPath = previousKeyPath;
@@ -10039,7 +10653,7 @@ var require_react_dom_server_node_production = __commonJS({
               return;
             }
             if ("Maximum call stack size exceeded" === node.message) {
-              segment = thrownValue$63 === SuspenseException ? getThenableStateAfterSuspending() : null;
+              segment = thrownValue$64 === SuspenseException ? getThenableStateAfterSuspending() : null;
               segment = spawnNewSuspendedRenderTask(request, task, segment);
               request.pingedTasks.push(segment);
               task.formatContext = previousFormatContext;
@@ -10083,7 +10697,7 @@ var require_react_dom_server_node_production = __commonJS({
             null,
             /* @__PURE__ */ new Set(),
             null,
-            null
+            false
           );
           resumedBoundary.parentFlushed = true;
           resumedBoundary.rootSegmentID = node;
@@ -10102,58 +10716,62 @@ var require_react_dom_server_node_production = __commonJS({
         if ("object" === typeof slots) for (var index in slots) delete slots[index];
       }
     }
-    function abortTask(task, request, error) {
-      var boundary = task.blockedBoundary, segment = task.blockedSegment;
-      if (null !== segment) {
-        if (6 === segment.status) return;
-        segment.status = 3;
-      }
-      var errorInfo = getThrownInfo(task.componentStack);
-      if (null === boundary) {
-        if (13 !== request.status && 14 !== request.status) {
-          boundary = task.replay;
-          if (null === boundary) {
-            null !== request.trackedPostpones && null !== segment ? (boundary = request.trackedPostpones, logRecoverableError(request, error, errorInfo), trackPostpone(request, boundary, task, segment), finishedTask(request, null, task.row, segment)) : (logRecoverableError(request, error, errorInfo), fatalError(request, error));
-            return;
-          }
-          boundary.pendingTasks--;
-          0 === boundary.pendingTasks && 0 < boundary.nodes.length && (segment = logRecoverableError(request, error, errorInfo), abortRemainingReplayNodes(
-            request,
-            null,
-            boundary.nodes,
-            boundary.slots,
-            error,
-            segment
-          ));
-          request.pendingRootTasks--;
-          0 === request.pendingRootTasks && completeShell(request);
-        }
-      } else {
-        var trackedPostpones$64 = request.trackedPostpones;
-        if (4 !== boundary.status) {
-          if (null !== trackedPostpones$64 && null !== segment)
-            return logRecoverableError(request, error, errorInfo), trackPostpone(request, trackedPostpones$64, task, segment), boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
-              return abortTask(fallbackTask, request, error);
-            }), boundary.fallbackAbortableTasks.clear(), finishedTask(request, boundary, task.row, segment);
-          boundary.status = 4;
-          segment = logRecoverableError(request, error, errorInfo);
-          boundary.status = 4;
-          boundary.errorDigest = segment;
-          untrackBoundary(request, boundary);
-          boundary.parentFlushed && request.clientRenderedBoundaries.push(boundary);
-        }
-        boundary.pendingTasks--;
-        segment = boundary.row;
-        null !== segment && 0 === --segment.pendingTasks && finishSuspenseListRow(request, segment);
-        boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
-          return abortTask(fallbackTask, request, error);
+    function abortTask(task, request) {
+      if (task !== request.currentTask) {
+        var boundary = task.blockedBoundary;
+        task = task.blockedSegment;
+        null !== task && (task.status = 3);
+        null !== boundary && boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+          return abortTask(fallbackTask, request);
         });
-        boundary.fallbackAbortableTasks.clear();
       }
-      task = task.row;
-      null !== task && 0 === --task.pendingTasks && finishSuspenseListRow(request, task);
-      request.allPendingTasks--;
-      0 === request.allPendingTasks && completeAll(request);
+    }
+    function finishAbortedTask(task, request, error) {
+      if (task !== request.currentTask) {
+        var boundary = task.blockedBoundary, segment = task.blockedSegment;
+        if (null === segment || 3 === segment.status) {
+          var errorInfo = getThrownInfo(task.componentStack), isRecoverableReason = isRecoverableError(error);
+          if (null === boundary) {
+            boundary = task.replay;
+            if (null === boundary) {
+              isRecoverableReason || null === request.trackedPostpones || null === segment ? isRecoverableReason ? (task = cloneRecoverableErrorAsFatal(error), logRecoverableError(request, task, errorInfo), 12 !== request.status && 13 !== request.status && fatalError(request, task)) : (logRecoverableError(request, error, errorInfo), 12 !== request.status && 13 !== request.status && fatalError(request, error)) : (boundary = request.trackedPostpones, logRecoverableError(request, error, errorInfo), trackPostpone(request, boundary, task, segment), finishedTask(request, null, task.row, segment));
+              return;
+            }
+            12 !== request.status && 13 !== request.status && (boundary.pendingTasks--, 0 === boundary.pendingTasks && 0 < boundary.nodes.length && (errorInfo = logRecoverableError(request, error, errorInfo), abortRemainingReplayNodes(
+              request,
+              null,
+              boundary.nodes,
+              boundary.slots,
+              error,
+              errorInfo
+            )), request.pendingRootTasks--, 0 === request.pendingRootTasks && completeShell(request));
+          } else {
+            var trackedPostpones$65 = request.trackedPostpones;
+            if (4 !== boundary.status) {
+              if (!isRecoverableReason && null !== trackedPostpones$65 && null !== segment)
+                return logRecoverableError(request, error, errorInfo), trackPostpone(request, trackedPostpones$65, task, segment), boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+                  return finishAbortedTask(fallbackTask, request, error);
+                }), boundary.fallbackAbortableTasks.clear(), finishedTask(request, boundary, task.row, segment);
+              boundary.status = 4;
+              errorInfo = logRecoverableError(request, error, errorInfo);
+              boundary.errorDigest = errorInfo;
+              untrackBoundary(request, boundary);
+              boundary.parentFlushed && request.clientRenderedBoundaries.push(boundary);
+            }
+            boundary.pendingTasks--;
+            errorInfo = boundary.row;
+            null !== errorInfo && 0 === --errorInfo.pendingTasks && finishSuspenseListRow(request, errorInfo);
+            boundary.fallbackAbortableTasks.forEach(function(fallbackTask) {
+              return finishAbortedTask(fallbackTask, request, error);
+            });
+            boundary.fallbackAbortableTasks.clear();
+          }
+          task = task.row;
+          null !== task && 0 === --task.pendingTasks && finishSuspenseListRow(request, task);
+          request.allPendingTasks--;
+          0 === request.allPendingTasks && completeAll(request);
+        }
+      }
     }
     function safelyEmitEarlyPreloads(request, shellComplete) {
       try {
@@ -10193,7 +10811,6 @@ var require_react_dom_server_node_production = __commonJS({
     function completeShell(request) {
       null === request.trackedPostpones && safelyEmitEarlyPreloads(request, true);
       null === request.trackedPostpones && preparePreamble(request);
-      request.onShellError = noop;
       request = request.onShellReady;
       request();
     }
@@ -10238,7 +10855,7 @@ var require_react_dom_server_node_production = __commonJS({
       } else if (boundary.pendingTasks--, 4 !== boundary.status)
         if (0 === boundary.pendingTasks)
           if (0 === boundary.status && (boundary.status = 1), null !== segment && segment.parentFlushed && (1 === segment.status || 3 === segment.status) && queueCompletedSegment(boundary, segment), boundary.parentFlushed && request.completedBoundaries.push(boundary), 1 === boundary.status)
-            row = boundary.row, null !== row && hoistHoistables(row.hoistables, boundary.contentState), isEligibleForOutlining(request, boundary) || (boundary.fallbackAbortableTasks.forEach(abortTaskSoft, request), boundary.fallbackAbortableTasks.clear(), null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row)), 0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary.contentPreamble && preparePreamble(request);
+            row = boundary.row, null !== row && hoistHoistables(row.hoistables, boundary.contentState), isEligibleForOutlining(request, boundary) || (request.allPendingTasks++, boundary.fallbackAbortableTasks.forEach(abortTaskSoft, request), boundary.fallbackAbortableTasks.clear(), null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row), request.allPendingTasks--), 0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary.preamble && preparePreamble(request);
           else {
             if (5 === boundary.status && (boundary = boundary.row, null !== boundary)) {
               if (null !== request.trackedPostpones) {
@@ -10251,149 +10868,202 @@ var require_react_dom_server_node_production = __commonJS({
                     finishedTask(request, postponedBoundary, null, null);
                   }
               }
+              request.allPendingTasks++;
               0 === --boundary.pendingTasks && finishSuspenseListRow(request, boundary);
+              request.allPendingTasks--;
             }
           }
         else
           null === segment || !segment.parentFlushed || 1 !== segment.status && 3 !== segment.status || (queueCompletedSegment(boundary, segment), 1 === boundary.completedSegments.length && boundary.parentFlushed && request.partialBoundaries.push(boundary)), boundary = boundary.row, null !== boundary && boundary.together && tryToResolveTogetherRow(request, boundary);
       0 === request.allPendingTasks && completeAll(request);
     }
-    function performWork(request$jscomp$2) {
-      if (14 !== request$jscomp$2.status && 13 !== request$jscomp$2.status) {
+    function performWork(request$jscomp$1) {
+      if (!(request$jscomp$1.aborted || 11 < request$jscomp$1.status)) {
         var prevContext = currentActiveSnapshot, prevDispatcher = ReactSharedInternals.H;
         ReactSharedInternals.H = HooksDispatcher;
         var prevAsyncDispatcher = ReactSharedInternals.A;
         ReactSharedInternals.A = DefaultAsyncDispatcher;
         var prevRequest = currentRequest;
-        currentRequest = request$jscomp$2;
+        currentRequest = request$jscomp$1;
         var prevResumableState = currentResumableState;
-        currentResumableState = request$jscomp$2.resumableState;
+        currentResumableState = request$jscomp$1.resumableState;
         try {
-          var pingedTasks = request$jscomp$2.pingedTasks, i;
+          var pingedTasks = request$jscomp$1.pingedTasks, i;
           for (i = 0; i < pingedTasks.length; i++) {
-            var task = pingedTasks[i], request = request$jscomp$2, segment = task.blockedSegment;
-            if (null === segment) {
-              var request$jscomp$0 = request;
-              if (0 !== task.replay.pendingTasks) {
+            var task = pingedTasks[i], request = request$jscomp$1, segment = task.blockedSegment;
+            if (null === segment)
+              a: {
+                if (0 !== task.replay.pendingTasks) {
+                  var prevTask = request.currentTask;
+                  request.currentTask = task;
+                  switchContext(task.context);
+                  var startNode = task.node;
+                  try {
+                    "number" === typeof task.replay.slots ? resumeNode(
+                      request,
+                      task,
+                      task.replay.slots,
+                      task.node,
+                      task.childIndex
+                    ) : retryNode(request, task);
+                    if (1 === task.replay.pendingTasks && 0 < task.replay.nodes.length)
+                      throw Error(
+                        "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
+                      );
+                    task.replay.pendingTasks--;
+                    task.abortSet.delete(task);
+                    finishedTask(request, task.blockedBoundary, task.row, null);
+                  } catch (thrownValue) {
+                    resetHooksState();
+                    var x = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
+                    if (request.aborted) {
+                      thrownValue === SuspenseException && (task.thenableState = getThenableStateAfterSuspending());
+                      request.currentTask = prevTask;
+                      var request$jscomp$0 = request;
+                      abortTask(task, request$jscomp$0);
+                      task.abortSet.delete(task);
+                      finishAbortedTask(
+                        task,
+                        request$jscomp$0,
+                        request$jscomp$0.fatalError
+                      );
+                    } else {
+                      if ("object" === typeof x && null !== x) {
+                        if ("function" === typeof x.then) {
+                          var ping = task.ping;
+                          x.then(ping.resolve, ping.reject);
+                          task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
+                          break a;
+                        }
+                        if ("Maximum call stack size exceeded" === x.message && task.node !== startNode) {
+                          task.thenableState = null;
+                          request.pingedTasks.push(task);
+                          break a;
+                        }
+                      }
+                      task.replay.pendingTasks--;
+                      task.abortSet.delete(task);
+                      var errorInfo = getThrownInfo(task.componentStack);
+                      request$jscomp$0 = request;
+                      var boundary = task.blockedBoundary, error$jscomp$0 = request.aborted ? request.fatalError : x, replayNodes = task.replay.nodes, resumeSlots = task.replay.slots, errorDigest = logRecoverableError(
+                        request$jscomp$0,
+                        error$jscomp$0,
+                        errorInfo
+                      );
+                      abortRemainingReplayNodes(
+                        request$jscomp$0,
+                        boundary,
+                        replayNodes,
+                        resumeSlots,
+                        error$jscomp$0,
+                        errorDigest
+                      );
+                      request.pendingRootTasks--;
+                      0 === request.pendingRootTasks && completeShell(request);
+                      request.allPendingTasks--;
+                      0 === request.allPendingTasks && completeAll(request);
+                    }
+                  } finally {
+                    request.currentTask = prevTask;
+                  }
+                }
+              }
+            else
+              a: if (request$jscomp$0 = segment, 0 === request$jscomp$0.status) {
+                var prevTask$jscomp$0 = request.currentTask;
+                request.currentTask = task;
                 switchContext(task.context);
+                var childrenLength = request$jscomp$0.children.length, chunkLength = request$jscomp$0.chunks.length, startNode$jscomp$0 = task.node;
                 try {
-                  "number" === typeof task.replay.slots ? resumeNode(
-                    request$jscomp$0,
-                    task,
-                    task.replay.slots,
-                    task.node,
-                    task.childIndex
-                  ) : retryNode(request$jscomp$0, task);
-                  if (1 === task.replay.pendingTasks && 0 < task.replay.nodes.length)
-                    throw Error(
-                      "Couldn't find all resumable slots by key/index during replaying. The tree doesn't match so React will fallback to client rendering."
-                    );
-                  task.replay.pendingTasks--;
-                  task.abortSet.delete(task);
-                  finishedTask(
-                    request$jscomp$0,
+                  retryNode(request, task), request$jscomp$0.lastPushedText && request$jscomp$0.textEmbedded && request$jscomp$0.chunks.push(textSeparator), task.abortSet.delete(task), request$jscomp$0.status = 1, finishedSegment(
+                    request,
+                    task.blockedBoundary,
+                    request$jscomp$0
+                  ), finishedTask(
+                    request,
                     task.blockedBoundary,
                     task.row,
-                    null
+                    request$jscomp$0
                   );
                 } catch (thrownValue) {
                   resetHooksState();
-                  var x = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
-                  if ("object" === typeof x && null !== x && "function" === typeof x.then) {
-                    var ping = task.ping;
-                    x.then(ping, ping);
-                    task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
-                  } else {
-                    task.replay.pendingTasks--;
+                  request$jscomp$0.children.length = childrenLength;
+                  request$jscomp$0.chunks.length = chunkLength;
+                  var x$jscomp$0 = thrownValue === SuspenseException ? getSuspendedThenable() : thrownValue;
+                  if (request.aborted)
+                    thrownValue === SuspenseException && (task.thenableState = getThenableStateAfterSuspending()), request.currentTask = prevTask$jscomp$0, request$jscomp$0 = request, abortTask(task, request$jscomp$0), task.abortSet.delete(task), finishAbortedTask(
+                      task,
+                      request$jscomp$0,
+                      request$jscomp$0.fatalError
+                    );
+                  else {
+                    if ("object" === typeof x$jscomp$0 && null !== x$jscomp$0) {
+                      if ("function" === typeof x$jscomp$0.then) {
+                        request$jscomp$0.status = 0;
+                        task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
+                        var ping$jscomp$0 = task.ping;
+                        x$jscomp$0.then(
+                          ping$jscomp$0.resolve,
+                          ping$jscomp$0.reject
+                        );
+                        break a;
+                      }
+                      if ("Maximum call stack size exceeded" === x$jscomp$0.message && task.node !== startNode$jscomp$0) {
+                        request$jscomp$0.status = 0;
+                        task.thenableState = null;
+                        request.pingedTasks.push(task);
+                        break a;
+                      }
+                    }
+                    var errorInfo$jscomp$0 = getThrownInfo(task.componentStack);
                     task.abortSet.delete(task);
-                    var errorInfo = getThrownInfo(task.componentStack);
-                    request = void 0;
-                    var request$jscomp$1 = request$jscomp$0, boundary = task.blockedBoundary, error$jscomp$0 = 12 === request$jscomp$0.status ? request$jscomp$0.fatalError : x, replayNodes = task.replay.nodes, resumeSlots = task.replay.slots;
-                    request = logRecoverableError(
-                      request$jscomp$1,
-                      error$jscomp$0,
-                      errorInfo
-                    );
-                    abortRemainingReplayNodes(
-                      request$jscomp$1,
-                      boundary,
-                      replayNodes,
-                      resumeSlots,
-                      error$jscomp$0,
-                      request
-                    );
-                    request$jscomp$0.pendingRootTasks--;
-                    0 === request$jscomp$0.pendingRootTasks && completeShell(request$jscomp$0);
-                    request$jscomp$0.allPendingTasks--;
-                    0 === request$jscomp$0.allPendingTasks && completeAll(request$jscomp$0);
+                    request$jscomp$0.status = 4;
+                    var boundary$jscomp$0 = task.blockedBoundary, row = task.row;
+                    null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row);
+                    request.allPendingTasks--;
+                    if (null === boundary$jscomp$0)
+                      if (isRecoverableError(x$jscomp$0)) {
+                        var fatalRecoverableError = cloneRecoverableErrorAsFatal(x$jscomp$0);
+                        logRecoverableError(
+                          request,
+                          fatalRecoverableError,
+                          errorInfo$jscomp$0
+                        );
+                        fatalError(request, fatalRecoverableError);
+                      } else
+                        logRecoverableError(
+                          request,
+                          x$jscomp$0,
+                          errorInfo$jscomp$0
+                        ), fatalError(request, x$jscomp$0);
+                    else {
+                      var errorDigest$jscomp$0 = logRecoverableError(
+                        request,
+                        x$jscomp$0,
+                        errorInfo$jscomp$0
+                      );
+                      boundary$jscomp$0.pendingTasks--;
+                      if (4 !== boundary$jscomp$0.status) {
+                        boundary$jscomp$0.status = 4;
+                        boundary$jscomp$0.errorDigest = errorDigest$jscomp$0;
+                        untrackBoundary(request, boundary$jscomp$0);
+                        var boundaryRow = boundary$jscomp$0.row;
+                        null !== boundaryRow && (request.allPendingTasks++, 0 === --boundaryRow.pendingTasks && finishSuspenseListRow(request, boundaryRow), request.allPendingTasks--);
+                        boundary$jscomp$0.parentFlushed && request.clientRenderedBoundaries.push(boundary$jscomp$0);
+                        0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary$jscomp$0.preamble && preparePreamble(request);
+                      }
+                      0 === request.allPendingTasks && completeAll(request);
+                    }
                   }
                 } finally {
+                  request.currentTask = prevTask$jscomp$0;
                 }
               }
-            } else if (request$jscomp$0 = void 0, request$jscomp$1 = segment, 0 === request$jscomp$1.status) {
-              request$jscomp$1.status = 6;
-              switchContext(task.context);
-              var childrenLength = request$jscomp$1.children.length, chunkLength = request$jscomp$1.chunks.length;
-              try {
-                retryNode(request, task), request$jscomp$1.lastPushedText && request$jscomp$1.textEmbedded && request$jscomp$1.chunks.push(textSeparator), task.abortSet.delete(task), request$jscomp$1.status = 1, finishedSegment(request, task.blockedBoundary, request$jscomp$1), finishedTask(
-                  request,
-                  task.blockedBoundary,
-                  task.row,
-                  request$jscomp$1
-                );
-              } catch (thrownValue) {
-                resetHooksState();
-                request$jscomp$1.children.length = childrenLength;
-                request$jscomp$1.chunks.length = chunkLength;
-                var x$jscomp$0 = thrownValue === SuspenseException ? getSuspendedThenable() : 12 === request.status ? request.fatalError : thrownValue;
-                if (12 === request.status && null !== request.trackedPostpones) {
-                  var trackedPostpones = request.trackedPostpones, thrownInfo = getThrownInfo(task.componentStack);
-                  task.abortSet.delete(task);
-                  logRecoverableError(request, x$jscomp$0, thrownInfo);
-                  trackPostpone(request, trackedPostpones, task, request$jscomp$1);
-                  finishedTask(
-                    request,
-                    task.blockedBoundary,
-                    task.row,
-                    request$jscomp$1
-                  );
-                } else if ("object" === typeof x$jscomp$0 && null !== x$jscomp$0 && "function" === typeof x$jscomp$0.then) {
-                  request$jscomp$1.status = 0;
-                  task.thenableState = thrownValue === SuspenseException ? getThenableStateAfterSuspending() : null;
-                  var ping$jscomp$0 = task.ping;
-                  x$jscomp$0.then(ping$jscomp$0, ping$jscomp$0);
-                } else {
-                  var errorInfo$jscomp$0 = getThrownInfo(task.componentStack);
-                  task.abortSet.delete(task);
-                  request$jscomp$1.status = 4;
-                  var boundary$jscomp$0 = task.blockedBoundary, row = task.row;
-                  null !== row && 0 === --row.pendingTasks && finishSuspenseListRow(request, row);
-                  request.allPendingTasks--;
-                  request$jscomp$0 = logRecoverableError(
-                    request,
-                    x$jscomp$0,
-                    errorInfo$jscomp$0
-                  );
-                  if (null === boundary$jscomp$0) fatalError(request, x$jscomp$0);
-                  else if (boundary$jscomp$0.pendingTasks--, 4 !== boundary$jscomp$0.status) {
-                    boundary$jscomp$0.status = 4;
-                    boundary$jscomp$0.errorDigest = request$jscomp$0;
-                    untrackBoundary(request, boundary$jscomp$0);
-                    var boundaryRow = boundary$jscomp$0.row;
-                    null !== boundaryRow && 0 === --boundaryRow.pendingTasks && finishSuspenseListRow(request, boundaryRow);
-                    boundary$jscomp$0.parentFlushed && request.clientRenderedBoundaries.push(boundary$jscomp$0);
-                    0 === request.pendingRootTasks && null === request.trackedPostpones && null !== boundary$jscomp$0.contentPreamble && preparePreamble(request);
-                  }
-                  0 === request.allPendingTasks && completeAll(request);
-                }
-              } finally {
-              }
-            }
           }
           pingedTasks.splice(0, i);
-          null !== request$jscomp$2.destination && flushCompletedQueues(request$jscomp$2, request$jscomp$2.destination);
+          null !== request$jscomp$1.destination && flushCompletedQueues(request$jscomp$1, request$jscomp$1.destination);
         } catch (error) {
-          logRecoverableError(request$jscomp$2, error, {}), fatalError(request$jscomp$2, error);
+          logRecoverableError(request$jscomp$1, error, {}), fatalError(request$jscomp$1, error);
         } finally {
           currentResumableState = prevResumableState, ReactSharedInternals.H = prevDispatcher, ReactSharedInternals.A = prevAsyncDispatcher, prevDispatcher === HooksDispatcher && switchContext(prevContext), currentRequest = prevRequest;
         }
@@ -10417,11 +11087,11 @@ var require_react_dom_server_node_production = __commonJS({
           segment,
           collectedPreambleSegments
         );
-      var preamble = boundary.contentPreamble, fallbackPreamble = boundary.fallbackPreamble;
-      if (null === preamble || null === fallbackPreamble) return false;
+      var preamble = boundary.preamble;
+      if (null === preamble) return false;
       switch (boundary.status) {
         case 1:
-          hoistPreambleState(request.renderState, preamble);
+          hoistPreambleState(request.renderState, preamble.content);
           request.byteSize += boundary.byteSize;
           segment = boundary.completedSegments[0];
           if (!segment)
@@ -10437,7 +11107,7 @@ var require_react_dom_server_node_production = __commonJS({
           if (null !== request.trackedPostpones) return true;
         case 4:
           if (1 === segment.status)
-            return hoistPreambleState(request.renderState, fallbackPreamble), preparePreambleFromSubtree(
+            return hoistPreambleState(request.renderState, preamble.fallback), preparePreambleFromSubtree(
               request,
               segment,
               collectedPreambleSegments
@@ -10489,6 +11159,7 @@ var require_react_dom_server_node_production = __commonJS({
       var boundary = segment.boundary;
       if (null === boundary)
         return flushSubtree(request, destination, segment, hoistableState);
+      segment.boundary = null;
       boundary.parentFlushed = true;
       if (4 === boundary.status) {
         var row = boundary.row;
@@ -10496,7 +11167,7 @@ var require_react_dom_server_node_production = __commonJS({
         boundary = boundary.errorDigest;
         writeChunkAndReturn(destination, startClientRenderedSuspenseBoundary);
         writeChunk(destination, clientRenderedSuspenseBoundaryError1);
-        boundary && (writeChunk(destination, clientRenderedSuspenseBoundaryError1A), writeChunk(destination, escapeTextForBrowser(boundary)), writeChunk(
+        null != boundary && (writeChunk(destination, clientRenderedSuspenseBoundaryError1A), writeChunk(destination, escapeTextForBrowser(boundary)), writeChunk(
           destination,
           clientRenderedSuspenseBoundaryErrorAttrInterstitial
         ));
@@ -10508,7 +11179,7 @@ var require_react_dom_server_node_production = __commonJS({
           request.renderState,
           boundary.rootSegmentID
         ), hoistableState && hoistHoistables(hoistableState, boundary.fallbackState), flushSubtree(request, destination, segment, hoistableState);
-      else if (!flushingPartialBoundaries && isEligibleForOutlining(request, boundary) && (flushedByteSize + boundary.byteSize > request.progressiveChunkSize || hasSuspenseyContent(boundary.contentState)))
+      else if (!flushingPartialBoundaries && isEligibleForOutlining(request, boundary) && (flushedByteSize + boundary.byteSize > request.progressiveChunkSize || hasSuspenseyContent(boundary.contentState, flushingShell) || boundary.defer))
         boundary.rootSegmentID = request.nextSegmentId++, request.completedBoundaries.push(boundary), writeStartPendingSuspenseBoundary(
           destination,
           request.renderState,
@@ -10560,11 +11231,25 @@ var require_react_dom_server_node_production = __commonJS({
       request = request.renderState;
       i = boundary.rootSegmentID;
       boundary = boundary.contentState;
-      var requiresStyleInsertion = request.stylesToHoist;
+      var requiresStyleInsertion = request.stylesToHoist, requiresViewTransitions = 0 !== (completedSegments.instructions & 128);
       request.stylesToHoist = false;
       writeChunk(destination, request.startInlineScript);
       writeChunk(destination, endOfStartTag);
-      requiresStyleInsertion ? (0 === (completedSegments.instructions & 4) && (completedSegments.instructions |= 4, writeChunk(destination, clientRenderScriptFunctionOnly)), 0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, writeChunk(destination, completeBoundaryScriptFunctionOnly)), 0 === (completedSegments.instructions & 8) ? (completedSegments.instructions |= 8, writeChunk(destination, completeBoundaryWithStylesScript1FullPartial)) : writeChunk(destination, completeBoundaryWithStylesScript1Partial)) : (0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, writeChunk(destination, completeBoundaryScriptFunctionOnly)), writeChunk(destination, completeBoundaryScript1Partial));
+      requiresStyleInsertion ? (0 === (completedSegments.instructions & 4) && (completedSegments.instructions |= 4, writeChunk(destination, clientRenderScriptFunctionOnly)), 0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, writeChunk(destination, completeBoundaryScriptFunctionOnly)), requiresViewTransitions && 0 === (completedSegments.instructions & 256) && (completedSegments.instructions |= 256, writeChunk(
+        destination,
+        `$RV=function(B,g){function h(a,c){var e=a.getAttribute(c);e&&(c=a.style,l.push(a,c.viewTransitionName,c.viewTransitionClass),"auto"!==e&&(c.viewTransitionClass=e),(a=a.getAttribute("vt-name"))||(a="_T_"+N++ +"_"),a=CSS.escape(a)!==a?"r-"+btoa(a).replace(/=/g,""):a,c.viewTransitionName=a,C=!0)}var C=!1,N=0,l=[];try{var f=document.__reactViewTransition;if(f){f.finished.finally($RV.bind(null,g));return}var m=new Map;for(f=1;f<g.length;f+=2)for(var k=g[f].querySelectorAll("[vt-share]"),d=0;d<k.length;d++){var b=k[d];m.set(b.getAttribute("vt-name"),b)}var u=[];for(k=0;k<g.length;k+=2){var D=g[k],x=D.parentNode;if(x){var v=x.getBoundingClientRect();if(v.left||v.top||v.width||v.height){b=D;for(f=0;b;){if(8===b.nodeType){var t=b.data;if("/$"===t)if(0===f)break;else f--;else"$"!==t&&"$?"!==t&&"$~"!==t&&"$!"!==t||f++}else if(1===b.nodeType){d=b;var E=d.getAttribute("vt-name"),y=m.get(E);h(d,y?"vt-share":"vt-exit");y&&(h(y,"vt-share"),m.set(E,null));for(var F=d.querySelectorAll("[vt-share]"),
+z=0;z<F.length;z++){var G=F[z],H=G.getAttribute("vt-name"),I=m.get(H);I&&(h(G,"vt-share"),h(I,"vt-share"),m.set(H,null))}var J=d.querySelectorAll("[vt-parent-exit]");for(d=0;d<J.length;d++)h(J[d],"vt-parent-exit")}b=b.nextSibling}for(var K=g[k+1],n=K.firstElementChild;n;){null!==m.get(n.getAttribute("vt-name"))&&h(n,"vt-enter");var L=n.querySelectorAll("[vt-parent-enter]");for(b=0;b<L.length;b++)h(L[b],"vt-parent-enter");n=n.nextElementSibling}b=x;do for(var p=b.firstElementChild;p;){var M=p.getAttribute("vt-update");
+M&&"none"!==M&&!l.includes(p)&&h(p,"vt-update");p=p.nextElementSibling}while((b=b.parentNode)&&1===b.nodeType&&"none"!==b.getAttribute("vt-update"));u.push.apply(u,K.querySelectorAll('img[src]:not([loading="lazy"])'))}}}if(C){var A=document.__reactViewTransition=document.startViewTransition({update:function(){B(g);for(var a=[document.documentElement.clientHeight,document.fonts.ready],c={},e=0;e<u.length;c={g:c.g},e++)if(c.g=u[e],!c.g.complete){var q=c.g.getBoundingClientRect();0<q.bottom&&0<q.right&&
+q.top<window.innerHeight&&q.left<window.innerWidth&&(q=new Promise(function(w){return function(r){w.g.addEventListener("load",r);w.g.addEventListener("error",r)}}(c)),a.push(q))}return Promise.race([Promise.all(a),new Promise(function(w){var r=performance.now();setTimeout(w,2300>r&&2E3<r?2300-r:500)})])},types:[]});A.ready.finally(function(){for(var a=l.length-3;0<=a;a-=3){var c=l[a],e=c.style;e.viewTransitionName=l[a+1];e.viewTransitionClass=l[a+1];""===c.getAttribute("style")&&c.removeAttribute("style")}});
+A.finished.finally(function(){document.__reactViewTransition===A&&(document.__reactViewTransition=null)});$RB=[];return}}catch(a){}B(g)}.bind(null,$RV);`
+      )), 0 === (completedSegments.instructions & 8) ? (completedSegments.instructions |= 8, writeChunk(destination, completeBoundaryWithStylesScript1FullPartial)) : writeChunk(destination, completeBoundaryWithStylesScript1Partial)) : (0 === (completedSegments.instructions & 2) && (completedSegments.instructions |= 2, writeChunk(destination, completeBoundaryScriptFunctionOnly)), requiresViewTransitions && 0 === (completedSegments.instructions & 256) && (completedSegments.instructions |= 256, writeChunk(
+        destination,
+        `$RV=function(B,g){function h(a,c){var e=a.getAttribute(c);e&&(c=a.style,l.push(a,c.viewTransitionName,c.viewTransitionClass),"auto"!==e&&(c.viewTransitionClass=e),(a=a.getAttribute("vt-name"))||(a="_T_"+N++ +"_"),a=CSS.escape(a)!==a?"r-"+btoa(a).replace(/=/g,""):a,c.viewTransitionName=a,C=!0)}var C=!1,N=0,l=[];try{var f=document.__reactViewTransition;if(f){f.finished.finally($RV.bind(null,g));return}var m=new Map;for(f=1;f<g.length;f+=2)for(var k=g[f].querySelectorAll("[vt-share]"),d=0;d<k.length;d++){var b=k[d];m.set(b.getAttribute("vt-name"),b)}var u=[];for(k=0;k<g.length;k+=2){var D=g[k],x=D.parentNode;if(x){var v=x.getBoundingClientRect();if(v.left||v.top||v.width||v.height){b=D;for(f=0;b;){if(8===b.nodeType){var t=b.data;if("/$"===t)if(0===f)break;else f--;else"$"!==t&&"$?"!==t&&"$~"!==t&&"$!"!==t||f++}else if(1===b.nodeType){d=b;var E=d.getAttribute("vt-name"),y=m.get(E);h(d,y?"vt-share":"vt-exit");y&&(h(y,"vt-share"),m.set(E,null));for(var F=d.querySelectorAll("[vt-share]"),
+z=0;z<F.length;z++){var G=F[z],H=G.getAttribute("vt-name"),I=m.get(H);I&&(h(G,"vt-share"),h(I,"vt-share"),m.set(H,null))}var J=d.querySelectorAll("[vt-parent-exit]");for(d=0;d<J.length;d++)h(J[d],"vt-parent-exit")}b=b.nextSibling}for(var K=g[k+1],n=K.firstElementChild;n;){null!==m.get(n.getAttribute("vt-name"))&&h(n,"vt-enter");var L=n.querySelectorAll("[vt-parent-enter]");for(b=0;b<L.length;b++)h(L[b],"vt-parent-enter");n=n.nextElementSibling}b=x;do for(var p=b.firstElementChild;p;){var M=p.getAttribute("vt-update");
+M&&"none"!==M&&!l.includes(p)&&h(p,"vt-update");p=p.nextElementSibling}while((b=b.parentNode)&&1===b.nodeType&&"none"!==b.getAttribute("vt-update"));u.push.apply(u,K.querySelectorAll('img[src]:not([loading="lazy"])'))}}}if(C){var A=document.__reactViewTransition=document.startViewTransition({update:function(){B(g);for(var a=[document.documentElement.clientHeight,document.fonts.ready],c={},e=0;e<u.length;c={g:c.g},e++)if(c.g=u[e],!c.g.complete){var q=c.g.getBoundingClientRect();0<q.bottom&&0<q.right&&
+q.top<window.innerHeight&&q.left<window.innerWidth&&(q=new Promise(function(w){return function(r){w.g.addEventListener("load",r);w.g.addEventListener("error",r)}}(c)),a.push(q))}return Promise.race([Promise.all(a),new Promise(function(w){var r=performance.now();setTimeout(w,2300>r&&2E3<r?2300-r:500)})])},types:[]});A.ready.finally(function(){for(var a=l.length-3;0<=a;a-=3){var c=l[a],e=c.style;e.viewTransitionName=l[a+1];e.viewTransitionClass=l[a+1];""===c.getAttribute("style")&&c.removeAttribute("style")}});
+A.finished.finally(function(){document.__reactViewTransition===A&&(document.__reactViewTransition=null)});$RB=[];return}}catch(a){}B(g)}.bind(null,$RV);`
+      )), writeChunk(destination, completeBoundaryScript1Partial));
       completedSegments = i.toString(16);
       writeChunk(destination, request.boundaryPrefix);
       writeChunk(destination, completedSegments);
@@ -10603,8 +11288,9 @@ var require_react_dom_server_node_production = __commonJS({
       return destination;
     }
     var flushingPartialBoundaries = false;
+    var flushingShell = false;
     function flushCompletedQueues(request, destination) {
-      currentView = new Uint8Array(2048);
+      currentView = new Uint8Array(4096);
       writtenBytes = 0;
       destinationHasCapacity$1 = true;
       try {
@@ -10668,7 +11354,9 @@ var require_react_dom_server_node_production = __commonJS({
             if (bodyChunks)
               for (completedPreambleSegments = 0; completedPreambleSegments < bodyChunks.length; completedPreambleSegments++)
                 writeChunk(destination, bodyChunks[completedPreambleSegments]);
+            flushingShell = true;
             flushSegment(request, destination, completedRootSegment, null);
+            flushingShell = false;
             request.completedRootSegment = null;
             var renderState$jscomp$0 = request.renderState;
             if (0 !== request.allPendingTasks || 0 !== request.clientRenderedBoundaries.length || 0 !== request.completedBoundaries.length || null !== request.trackedPostpones && (0 !== request.trackedPostpones.rootNodes.length || null !== request.trackedPostpones.rootSlots)) {
@@ -10728,12 +11416,12 @@ var require_react_dom_server_node_production = __commonJS({
             writeChunk(renderState$jscomp$1, renderState$jscomp$2.boundaryPrefix);
             writeChunk(renderState$jscomp$1, id.toString(16));
             writeChunk(renderState$jscomp$1, clientRenderScript1A);
-            errorDigest && (writeChunk(
+            null != errorDigest && (writeChunk(
               renderState$jscomp$1,
               clientRenderErrorScriptArgInterstitial
-            ), writeChunk(
+            ), null == errorDigest ? writeChunk(renderState$jscomp$1, clientRenderErrorScriptNull) : writeChunk(
               renderState$jscomp$1,
-              escapeJSStringsForInstructionScripts(errorDigest || "")
+              escapeJSStringsForInstructionScripts(errorDigest)
             ));
             var JSCompiler_inline_result = writeChunkAndReturn(
               renderState$jscomp$1,
@@ -10757,22 +11445,22 @@ var require_react_dom_server_node_production = __commonJS({
             }
           completedBoundaries.splice(0, i);
           completeWriting(destination);
-          currentView = new Uint8Array(2048);
+          currentView = new Uint8Array(4096);
           writtenBytes = 0;
           flushingPartialBoundaries = destinationHasCapacity$1 = true;
           var partialBoundaries = request.partialBoundaries;
           for (i = 0; i < partialBoundaries.length; i++) {
-            var boundary$70 = partialBoundaries[i];
+            var boundary$71 = partialBoundaries[i];
             a: {
               clientRenderedBoundaries = request;
               boundary = destination;
-              flushedByteSize = boundary$70.byteSize;
-              var completedSegments = boundary$70.completedSegments;
+              flushedByteSize = boundary$71.byteSize;
+              var completedSegments = boundary$71.completedSegments;
               for (JSCompiler_inline_result = 0; JSCompiler_inline_result < completedSegments.length; JSCompiler_inline_result++)
                 if (!flushPartiallyCompletedSegment(
                   clientRenderedBoundaries,
                   boundary,
-                  boundary$70,
+                  boundary$71,
                   completedSegments[JSCompiler_inline_result]
                 )) {
                   JSCompiler_inline_result++;
@@ -10781,15 +11469,15 @@ var require_react_dom_server_node_production = __commonJS({
                   break a;
                 }
               completedSegments.splice(0, JSCompiler_inline_result);
-              var row = boundary$70.row;
-              null !== row && row.together && 1 === boundary$70.pendingTasks && (1 === row.pendingTasks ? unblockSuspenseListRow(
+              var row = boundary$71.row;
+              null !== row && row.together && 1 === boundary$71.pendingTasks && (1 === row.pendingTasks ? unblockSuspenseListRow(
                 clientRenderedBoundaries,
                 row,
                 row.hoistables
               ) : row.pendingTasks--);
               JSCompiler_inline_result$jscomp$0 = writeHoistablesForBoundary(
                 boundary,
-                boundary$70.contentState,
+                boundary$71.contentState,
                 clientRenderedBoundaries.renderState
               );
             }
@@ -10813,7 +11501,7 @@ var require_react_dom_server_node_production = __commonJS({
           largeBoundaries.splice(0, i);
         }
       } finally {
-        flushingPartialBoundaries = false, 0 === request.allPendingTasks && 0 === request.clientRenderedBoundaries.length && 0 === request.completedBoundaries.length ? (request.flushScheduled = false, i = request.resumableState, i.hasBody && writeChunk(destination, endChunkForTag("body")), i.hasHtml && writeChunk(destination, endChunkForTag("html")), completeWriting(destination), flushBuffered(destination), request.status = 14, destination.end(), request.destination = null) : (completeWriting(destination), flushBuffered(destination));
+        flushingPartialBoundaries = false, i = request.postponedState, null !== i && (i.nextSegmentId = request.nextSegmentId), 0 === request.allPendingTasks && 0 === request.clientRenderedBoundaries.length && 0 === request.completedBoundaries.length ? (request.flushScheduled = false, i = request.resumableState, i.hasBody && writeChunk(destination, endChunkForTag("body")), i.hasHtml && writeChunk(destination, endChunkForTag("html")), completeWriting(destination), flushBuffered(destination), endRenderLifetime(request), request.status = 13, destination.end(), request.destination = null) : (completeWriting(destination), flushBuffered(destination));
       }
     }
     function startWork(request) {
@@ -10840,32 +11528,63 @@ var require_react_dom_server_node_production = __commonJS({
       }));
     }
     function startFlowing(request, destination) {
-      if (13 === request.status)
-        request.status = 14, destination.destroy(request.fatalError);
-      else if (14 !== request.status && null === request.destination) {
+      if (12 === request.status)
+        request.status = 13, request = request.fatalError, isRecoverableError(request) && (request = cloneRecoverableErrorAsFatal(request)), destination.destroy(request);
+      else if (13 !== request.status && null === request.destination) {
         request.destination = destination;
         try {
           flushCompletedQueues(request, destination);
-        } catch (error) {
-          logRecoverableError(request, error, {}), fatalError(request, error);
+        } catch (error$73) {
+          logRecoverableError(request, error$73, {}), fatalError(request, error$73);
         }
       }
     }
-    function abort(request, reason) {
-      if (11 === request.status || 10 === request.status) request.status = 12;
+    function finishAbort(request, abortableTasks) {
       try {
-        var abortableTasks = request.abortableTasks;
         if (0 < abortableTasks.size) {
-          var error = void 0 === reason ? Error("The render was aborted by the server without a reason.") : "object" === typeof reason && null !== reason && "function" === typeof reason.then ? Error("The render was aborted by the server with a promise.") : reason;
-          request.fatalError = error;
+          var error = request.fatalError;
           abortableTasks.forEach(function(task) {
-            return abortTask(task, request, error);
+            return finishAbortedTask(task, request, error);
           });
           abortableTasks.clear();
         }
         null !== request.destination && flushCompletedQueues(request, request.destination);
-      } catch (error$72) {
-        logRecoverableError(request, error$72, {}), fatalError(request, error$72);
+      } catch (error$74) {
+        logRecoverableError(request, error$74, {}), fatalError(request, error$74);
+      }
+    }
+    function endRenderLifetime(request) {
+      request = request.renderLifetimeController;
+      null !== request && request.abort("The render ended.");
+    }
+    function attachAbortSignal(request, signal) {
+      if (signal.aborted) abort(request, signal.reason);
+      else {
+        var renderLifetimeController = new AbortController();
+        request.renderLifetimeController = renderLifetimeController;
+        signal.addEventListener(
+          "abort",
+          function() {
+            abort(request, signal.reason);
+          },
+          { signal: renderLifetimeController.signal }
+        );
+      }
+    }
+    function abort(request, reason) {
+      if (!(request.aborted || 11 !== request.status && 10 !== request.status)) {
+        endRenderLifetime(request);
+        var isRecoverableReason = "object" === typeof reason && null !== reason && reason.$$typeof === REACT_RECOVERABLE_TYPE;
+        request.aborted = true;
+        reason = isRecoverableReason ? createRecoverableError(reason) : void 0 === reason ? Error("The render was aborted by the server without a reason.") : "object" === typeof reason && null !== reason && "function" === typeof reason.then ? Error("The render was aborted by the server with a promise.") : reason;
+        request.fatalError = reason;
+        var abortableTasks = request.abortableTasks;
+        abortableTasks.forEach(function(task) {
+          return abortTask(task, request);
+        });
+        setImmediate(function() {
+          return finishAbort(request, abortableTasks);
+        });
       }
     }
     function addToReplayParent(node, parentKeyPath, trackedPostpones) {
@@ -10880,7 +11599,8 @@ var require_react_dom_server_node_production = __commonJS({
       var trackedPostpones = request.trackedPostpones;
       if (null === trackedPostpones || 0 === trackedPostpones.rootNodes.length && null === trackedPostpones.rootSlots)
         return request.trackedPostpones = null;
-      if (null === request.completedRootSegment || 5 !== request.completedRootSegment.status && null !== request.completedPreambleSegments) {
+      var hasFlushableShell = null === request.completedRootSegment || 5 !== request.completedRootSegment.status && null !== request.completedPreambleSegments;
+      if (hasFlushableShell) {
         var nextSegmentId = request.nextSegmentId;
         var replaySlots = trackedPostpones.rootSlots;
         var resumableState = request.resumableState;
@@ -10905,7 +11625,7 @@ var require_react_dom_server_node_production = __commonJS({
         resumableState.moduleScriptResources = {};
         resumableState.instructions = 0;
       }
-      return {
+      trackedPostpones = {
         nextSegmentId,
         rootFormatContext: request.rootFormatContext,
         progressiveChunkSize: request.progressiveChunkSize,
@@ -10913,12 +11633,14 @@ var require_react_dom_server_node_production = __commonJS({
         replayNodes: trackedPostpones.rootNodes,
         replaySlots
       };
+      hasFlushableShell && (request.postponedState = trackedPostpones);
+      return trackedPostpones;
     }
     function ensureCorrectIsomorphicReactVersion() {
       var isomorphicReactPackageVersion = React7.version;
-      if ("19.2.8" !== isomorphicReactPackageVersion)
+      if ("19.3.1" !== isomorphicReactPackageVersion)
         throw Error(
-          'Incompatible React versions: The "react" and "react-dom" packages must have the exact same version. Instead got:\n  - react:      ' + (isomorphicReactPackageVersion + "\n  - react-dom:  19.2.8\nLearn more: https://react.dev/warnings/version-mismatch")
+          'Incompatible React versions: The "react" and "react-dom" packages must have the exact same version. Instead got:\n  - react:      ' + (isomorphicReactPackageVersion + "\n  - react-dom:  19.3.1\nLearn more: https://react.dev/warnings/version-mismatch")
         );
     }
     ensureCorrectIsomorphicReactVersion();
@@ -10955,11 +11677,11 @@ var require_react_dom_server_node_production = __commonJS({
         createRootFormatContext(options ? options.namespaceURI : void 0),
         options ? options.progressiveChunkSize : void 0,
         options ? options.onError : void 0,
+        options ? options.onBrowserBailout : void 0,
         options ? options.onAllReady : void 0,
         options ? options.onShellReady : void 0,
         options ? options.onShellError : void 0,
         void 0,
-        options ? options.onPostpone : void 0,
         options ? options.formState : void 0
       );
     }
@@ -10991,11 +11713,11 @@ var require_react_dom_server_node_production = __commonJS({
           void 0
         ),
         options ? options.onError : void 0,
+        options ? options.onBrowserBailout : void 0,
         options ? options.onAllReady : void 0,
         options ? options.onShellReady : void 0,
         options ? options.onShellError : void 0,
-        void 0,
-        options ? options.onPostpone : void 0
+        void 0
       );
     }
     ensureCorrectIsomorphicReactVersion();
@@ -11053,6 +11775,7 @@ var require_react_dom_server_node_production = __commonJS({
           createRootFormatContext(options ? options.namespaceURI : void 0),
           options ? options.progressiveChunkSize : void 0,
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           function() {
             var writable, stream2 = new ReadableStream(
               {
@@ -11075,20 +11798,9 @@ var require_react_dom_server_node_production = __commonJS({
           },
           void 0,
           void 0,
-          reject,
-          options ? options.onPostpone : void 0
+          reject
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11114,6 +11826,7 @@ var require_react_dom_server_node_production = __commonJS({
           createRootFormatContext(options ? options.namespaceURI : void 0),
           options ? options.progressiveChunkSize : void 0,
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           function() {
             var readable = new stream.Readable({
               read: function() {
@@ -11128,20 +11841,9 @@ var require_react_dom_server_node_production = __commonJS({
           },
           void 0,
           void 0,
-          reject,
-          options ? options.onPostpone : void 0
+          reject
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11208,6 +11910,7 @@ var require_react_dom_server_node_production = __commonJS({
           createRootFormatContext(options ? options.namespaceURI : void 0),
           options ? options.progressiveChunkSize : void 0,
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           onAllReady,
           function() {
             var writable, stream2 = new ReadableStream(
@@ -11237,20 +11940,9 @@ var require_react_dom_server_node_production = __commonJS({
             reject(error);
           },
           onFatalError,
-          options ? options.onPostpone : void 0,
           options ? options.formState : void 0
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11271,6 +11963,7 @@ var require_react_dom_server_node_production = __commonJS({
             void 0
           ),
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           onAllReady,
           function() {
             var writable, stream2 = new ReadableStream(
@@ -11299,20 +11992,9 @@ var require_react_dom_server_node_production = __commonJS({
             });
             reject(error);
           },
-          onFatalError,
-          options ? options.onPostpone : void 0
+          onFatalError
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11330,6 +12012,7 @@ var require_react_dom_server_node_production = __commonJS({
             void 0
           ),
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           function() {
             var writable, stream2 = new ReadableStream(
               {
@@ -11352,20 +12035,9 @@ var require_react_dom_server_node_production = __commonJS({
           },
           void 0,
           void 0,
-          reject,
-          options ? options.onPostpone : void 0
+          reject
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11383,6 +12055,7 @@ var require_react_dom_server_node_production = __commonJS({
             void 0
           ),
           options ? options.onError : void 0,
+          options ? options.onBrowserBailout : void 0,
           function() {
             var readable = new stream.Readable({
               read: function() {
@@ -11394,20 +12067,9 @@ var require_react_dom_server_node_production = __commonJS({
           },
           void 0,
           void 0,
-          reject,
-          options ? options.onPostpone : void 0
+          reject
         );
-        if (options && options.signal) {
-          var signal = options.signal;
-          if (signal.aborted) abort(request, signal.reason);
-          else {
-            var listener = function() {
-              abort(request, signal.reason);
-              signal.removeEventListener("abort", listener);
-            };
-            signal.addEventListener("abort", listener);
-          }
-        }
+        options && options.signal && attachAbortSignal(request, options.signal);
         startWork(request);
       });
     };
@@ -11441,13 +12103,13 @@ var require_react_dom_server_node_production = __commonJS({
         }
       };
     };
-    exports.version = "19.2.8";
+    exports.version = "19.3.1";
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react-dom/server.node.js
+// node_modules/react-dom/server.node.js
 var require_server_node = __commonJS({
-  "../../../opt/npm-tools/node_modules/react-dom/server.node.js"(exports) {
+  "node_modules/react-dom/server.node.js"(exports) {
     "use strict";
     var l;
     var s;
@@ -11468,9 +12130,9 @@ var require_server_node = __commonJS({
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react/cjs/react-jsx-runtime.production.js
+// node_modules/react/cjs/react-jsx-runtime.production.js
 var require_react_jsx_runtime_production = __commonJS({
-  "../../../opt/npm-tools/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+  "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
     "use strict";
     var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
     var REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment");
@@ -11498,9 +12160,9 @@ var require_react_jsx_runtime_production = __commonJS({
   }
 });
 
-// ../../../opt/npm-tools/node_modules/react/jsx-runtime.js
+// node_modules/react/jsx-runtime.js
 var require_jsx_runtime = __commonJS({
-  "../../../opt/npm-tools/node_modules/react/jsx-runtime.js"(exports, module) {
+  "node_modules/react/jsx-runtime.js"(exports, module) {
     "use strict";
     if (true) {
       module.exports = require_react_jsx_runtime_production();
@@ -11715,7 +12377,45 @@ async function api(path, body) {
   if (!r.ok && !j.error) j.error = "Something went wrong";
   return j;
 }
+var MKT = /^(utm_\w+|gclid|gbraid|wbraid|msclkid|fbclid|ttclid)$/i;
+function visitId() {
+  try {
+    const now = Date.now();
+    const v = JSON.parse(sessionStorage.getItem("yd_v") || "null");
+    if (v && now - v.t < 30 * 6e4) {
+      v.t = now;
+      sessionStorage.setItem("yd_v", JSON.stringify(v));
+      return { id: v.id, fresh: false };
+    }
+    const id = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(36).slice(2) + now.toString(36)).slice(0, 32);
+    sessionStorage.setItem("yd_v", JSON.stringify({ id, t: now }));
+    return { id, fresh: true };
+  } catch {
+    return { id: "", fresh: false };
+  }
+}
+function beacon(t, extra = {}) {
+  try {
+    if (navigator.webdriver) return;
+    const v = visitId();
+    if (!v.id) return;
+    const body = { s: v.id, t, p: location.pathname + location.search, ...extra };
+    if (t === "page" && v.fresh) {
+      body.r = document.referrer || "";
+      body.q = Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => MKT.test(k)));
+    }
+    const data = JSON.stringify(body);
+    if (!(navigator.sendBeacon && navigator.sendBeacon("/a", new Blob([data], { type: "text/plain" })))) fetch("/a", { method: "POST", body: data, keepalive: true }).catch(() => {
+    });
+  } catch {
+  }
+}
+var BEACON = { PageView: "page", ViewContent: "product", AddToCart: "cart", InitiateCheckout: "checkout" };
 var track = (name, data, eventID) => {
+  try {
+    if (BEACON[name]) beacon(BEACON[name], { i: data?.content_ids?.[0] || void 0, v: data?.value || void 0 });
+  } catch {
+  }
   try {
     if (window.fbq) window.fbq("track", name, data, eventID ? { eventID } : void 0);
     if (window.gtag) window.gtag("event", name.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase(), data);
@@ -13854,7 +14554,7 @@ function Checkout({ page }) {
     setErr("");
     setBusy(true);
     const { email, note, marketing, ...address } = f;
-    const r = await api("/checkout", { email, note, marketing, address, eventId: eid() });
+    const r = await api("/checkout", { email, note, marketing, address, eventId: eid(), vs: visitId().id });
     if (r.error) {
       setErr(r.error);
       setBusy(false);
@@ -14034,6 +14734,98 @@ function Checkout({ page }) {
     ] })
   ] }) });
 }
+var TRK_STEPS = ["Order placed", "Shipped", "In transit", "Out for delivery", "Delivered"];
+var fmtWhen = (t) => {
+  if (!t) return "";
+  const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : String(t).replace(" ", "T") + "Z");
+  return Number.isNaN(d.getTime()) ? String(t) : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+};
+function OrderTracking({ page }) {
+  const o = page.order;
+  const [list, setList] = (0, import_react3.useState)(page.shipments || []);
+  const [busy, setBusy] = (0, import_react3.useState)(false);
+  const [open, setOpen] = (0, import_react3.useState)({});
+  const [copied, setCopied] = (0, import_react3.useState)("");
+  const [ready, setReady] = (0, import_react3.useState)(false);
+  (0, import_react3.useEffect)(() => {
+    setReady(true);
+  }, []);
+  const when = (t) => ready ? fmtWhen(t) : "";
+  const refresh = async () => {
+    setBusy(true);
+    const r = await api("/track/refresh", { token: page.token });
+    if (r.shipments) setList(r.shipments);
+    setBusy(false);
+  };
+  if (!list.length) {
+    const pre = o.status === "processing" ? 1 : 0;
+    const steps = ["Order confirmed", "Packing your order", "Shipped", "Delivered"];
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "yd-ccard yd-trk", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-trk-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-trk-ic", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "box", size: 22 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: pre ? "We are packing your order" : "Order confirmed" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "You will get an e-mail with your tracking link as soon as your parcel ships." })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { className: "yd-trk-steps", style: { "--n": steps.length }, children: steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: i <= pre ? "is-done" : "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", {}),
+        s
+      ] }, s)) })
+    ] });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_jsx_runtime3.Fragment, { children: list.map((sh, k) => {
+    const evs = sh.events || [];
+    const show = open[sh.id] ? evs : evs.slice(0, 4);
+    const bad = ["delivery_failed", "exception"].includes(sh.status);
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: `yd-ccard yd-trk is-${sh.status}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-trk-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-trk-ic", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: sh.status === "delivered" ? "checkcircle" : bad ? "info" : "truck", size: 22 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "yd-trk-kicker", children: list.length > 1 ? `Parcel ${k + 1} of ${list.length}` : "Your parcel" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: sh.label }),
+          sh.eta ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+            "Expected delivery: ",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: sh.eta })
+          ] }) : sh.status === "delivered" && sh.delivered ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+            "Delivered on ",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: when(sh.delivered) })
+          ] }) : null
+        ] }),
+        sh.number ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "yd-trk-no", onClick: () => {
+          navigator.clipboard?.writeText(sh.number);
+          setCopied(sh.number);
+          setTimeout(() => setCopied(""), 1500);
+        }, title: "Copy tracking number", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Tracking no." }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: sh.number }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: copied === sh.number ? "Copied" : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "copy", size: 14 }) })
+        ] }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { className: "yd-trk-steps", style: { "--n": TRK_STEPS.length }, children: TRK_STEPS.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: i <= sh.stage ? "is-done" : "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", {}),
+        s
+      ] }, s)) }),
+      evs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "yd-trk-events", children: show.map((e, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: i === 0 ? "is-last" : "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-trk-dot" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: e.d }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+            when(e.t),
+            e.l ? `${ready ? " \xB7 " : ""}${e.l}` : ""
+          ] })
+        ] })
+      ] }, i)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "yd-trk-empty", children: "Tracking updates will appear here within a few hours of dispatch." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-trk-foot", children: [
+        evs.length > 4 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "yd-trk-link", onClick: () => setOpen({ ...open, [sh.id]: !open[sh.id] }), children: open[sh.id] ? "Show less" : `Show all ${evs.length} updates` }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "yd-trk-upd", children: [
+          sh.updated && ready ? `Updated ${when(sh.updated)}` : "",
+          sh.status !== "delivered" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "yd-trk-link", disabled: busy, onClick: refresh, children: busy ? "Refreshing\u2026" : "Refresh" }) : null
+        ] })
+      ] })
+    ] }, sh.id || k);
+  }) });
+}
 function Order({ page }) {
   const o = page.order;
   const ctx = { symbol: o.symbol, decimals: o.decimals };
@@ -14042,8 +14834,7 @@ function Order({ page }) {
   (0, import_react3.useEffect)(() => {
     if (page.paidParam && o.status !== "pending") track("Purchase", { value: o.total, currency: o.currency }, `Purchase-${o.number}`);
   }, []);
-  const steps = ["paid", "processing", "shipped", "delivered"];
-  const at = steps.indexOf(o.status);
+  const at = ["paid", "processing", "shipped", "delivered"].indexOf(o.status);
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd yd-cpage yd-orderpage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-wrap", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Crumbs, { items: [{ title: `Order ${o.number}` }] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-ccard yd-thanks", children: [
@@ -14068,17 +14859,7 @@ function Order({ page }) {
         ] }) : null
       ] })
     ] }),
-    at > -1 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { className: "yd-otrack", children: steps.map((s2, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: i <= at ? "is-done" : "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: i + 1 }),
-      s2[0].toUpperCase() + s2.slice(1)
-    ] }, s2)) }) : null,
-    o.tracking ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "yd-ccard yd-mini", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "truck", size: 20 }),
-      " Tracking: ",
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: o.tracking }),
-      " ",
-      o.carrier
-    ] }) : null,
+    at > -1 || page.shipments?.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(OrderTracking, { page }) : null,
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-cart-layout", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd-ccard yd-ctable", children: page.items.map((i, k) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-crow", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-crow-img", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Img, { src: i.image, w: 160, alt: "" }) }),
@@ -14584,7 +15365,7 @@ function OrderRow({ o }) {
       " ",
       Number(o.total).toFixed(2)
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `ya-dot ${cls}`, children: label }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `ya-dot ${cls}`, children: o.track && !["cancelled", "refunded"].includes(o.status) ? o.track : label }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: `ya-btn ${cls === "is-ok" || cls === "is-cancel" ? "ya-btn-line" : "ya-btn-orange"} ya-btn-sm`, href: `/orders/${o.token}`, children: cls === "is-ok" || cls === "is-cancel" ? "View Details" : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "truck", size: 16 }),
       " Track Order"
@@ -14935,6 +15716,7 @@ function App2({ initial }) {
       setWish(JSON.parse(localStorage.getItem("yd_wish") || "[]"));
     } catch {
     }
+    beacon("page");
     return () => {
       document.removeEventListener("click", onClick);
       window.removeEventListener("popstate", onPop);

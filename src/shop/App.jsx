@@ -1,6 +1,6 @@
 // Root of the storefront: shared state (cart, wishlist, menus), in-app navigation, page switch.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { App as Ctx, api, track, eid } from './ui.jsx';
+import { App as Ctx, api, track, eid, beacon } from './ui.jsx';
 import { Sections, MobileMenu, CartDrawer } from './sections.jsx';
 import * as P from './pages.jsx';
 import Account from './account.jsx';
@@ -57,6 +57,7 @@ export default function App({ initial }) {
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPop);
     try { setWish(JSON.parse(localStorage.getItem('yd_wish') || '[]')); } catch { /* */ }
+    beacon('page'); // first page of this load (later pages are counted in navigate)
     return () => { document.removeEventListener('click', onClick); window.removeEventListener('popstate', onPop); };
   }, [navigate]);
 

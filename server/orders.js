@@ -6,11 +6,12 @@ import { db, now } from './db.js';
 import { setting, settings, money } from './store.js';
 import { sha256, randomId, esc, fail } from './util.js';
 import { config } from './config.js';
+import { attributeOrder } from './analytics.js';
 
 export const ORDER_STATUSES = { pending: 'Awaiting payment', paid: 'Paid', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
 const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 
-export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies }) {
+export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid }) {
   if (!t.lines.length) fail(400, 'Your cart is empty.');
   const prefix = setting('order_prefix', 'YD');
   const number = `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
@@ -21,7 +22,7 @@ export async function createOrder({ cart, t, ctx, addr, email, phone, note, cust
       fx_rate: ctx.fx, subtotal: t.subtotal, discount: t.discount, shipping: t.shipping, tax: t.tax, total: t.total, total_base: Math.round((t.total / ctx.fx) * 100) / 100,
       tax_included: ctx.taxIncluded ? 1 : 0, discount_code: t.code || null, shipping_address: JSON.stringify(addr), note: note || null,
       payment_method: setting('stripe_secret') ? 'stripe' : 'manual', ip: req.socket.remoteAddress, user_agent: String(req.headers['user-agent'] || '').slice(0, 250),
-      fbp: cookies._fbp || null, fbc: cookies._fbc || null, created_at: now(),
+      fbp: cookies._fbp || null, fbc: cookies._fbc || null, visit_sid: /^[A-Za-z0-9_-]{12,40}$/.test(String(visitSid || '')) ? visitSid : null, created_at: now(),
     }, tx);
     for (const l of t.lines) await db.insert('order_items', { order_id: id, product_id: l.productId, variant_id: l.variantId, title: l.title, variant_title: l.variant, sku: l.sku, image: l.image, qty: l.qty, price: l.unit, tax_rate: l.rate, total: l.total }, tx);
     await db.insert('order_events', { order_id: id, kind: 'created', message: 'Order placed', created_at: now() }, tx);
@@ -98,6 +99,7 @@ export async function markPaid(number, ref, note) {
   const paid = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
   sendOrderEmails(paid).catch((e) => console.error('mail', e.message));
   metaEvent('Purchase', paid, null).catch((e) => console.error('capi', e.message));
+  attributeOrder(paid);
   return paid;
 }
 

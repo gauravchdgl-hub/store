@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState, createContext, useContext } from 'react';
 import { createRoot } from 'react-dom/client';
 import './admin.css';
+import { Ico, Home, Analytics } from './insights.jsx';
 
 // ---------- api + helpers ----------
 async function call(path, body, isForm) {
@@ -126,8 +127,8 @@ function Orders() {
       <div className="tabs">{[['', 'All'], ...Object.entries(me.statuses)].map(([k, l]) => <button key={k} className={f.status === k ? 'on' : ''} onClick={() => setF({ ...f, status: k, page: 1 })}>{l}</button>)}</div>
       <Card pad={false}>
         <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}><input placeholder="Search order number, email, name" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /><button className="btn">Search</button></form>
-        <table className="tbl"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Country</th><th>Status</th><th className="r">Total</th></tr></thead>
-          <tbody>{data?.rows.map((o) => <tr key={o.id} className="click" onClick={() => go(`/orders/${o.id}`)}><td><b>{o.number}</b></td><td>{date(o.created_at)}</td><td>{o.name}<br /><small className="muted">{o.email}</small></td><td>{o.country}</td><td><Badge s={o.status} /></td><td className="r">{fmt(o.total, o.currency)}</td></tr>)}</tbody></table>
+        <table className="tbl"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Country</th><th>Source</th><th>Status</th><th className="r">Total</th></tr></thead>
+          <tbody>{data?.rows.map((o) => <tr key={o.id} className="click" onClick={() => go(`/orders/${o.id}`)}><td><b>{o.number}</b></td><td>{date(o.created_at)}</td><td>{o.name}<br /><small className="muted">{o.email}</small></td><td>{o.country}</td><td>{o.source ? <><span className="src">{o.source.channel}</span><br /><small className="muted">{o.source.source}{o.source.campaign ? ` · ${o.source.campaign}` : ''}</small></> : <small className="muted">—</small>}</td><td><Badge s={o.status} /></td><td className="r">{fmt(o.total, o.currency)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No orders found.</Empty> : null}
         {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
       </Card>
@@ -266,6 +267,7 @@ function OrderView({ id }) {
             <button className="btn primary" onClick={save}>Save</button>
             <p className="muted small">Paid → stock goes down. Cancelled/Refunded → stock comes back; Stripe payments are refunded automatically. Adding a shipment marks the order Shipped and e-mails the customer.</p>
           </Card>
+          {data.source ? <Card title="Where this order came from"><p><span className="src">{data.source.channel}</span> {data.source.source} / {data.source.medium}{data.source.campaign ? <><br /><small className="muted">Campaign: {data.source.campaign}</small></> : null}</p><p className="muted small">First page: <code>{data.source.landing}</code> · {data.source.device}{data.source.country ? ` · ${data.source.country}` : ''}</p></Card> : null}
           <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
           <Card title="Customer"><p><b>{a.first_name} {a.last_name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</p>
             <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{a.zip} {a.city} {a.province}<br />{a.country_name || o.country}</p>
@@ -286,7 +288,8 @@ function CategorySelect({ value, onChange, cats, allowEmpty = true, exclude }) {
 }
 
 function Products() {
-  const [f, setF] = useState({ q: '', status: '', category: '', stock: '', page: 1 });
+  const q0 = Object.fromEntries(new URLSearchParams(location.search));
+  const [f, setF] = useState({ q: q0.q || '', status: '', category: '', stock: q0.stock || '', page: 1 });
   const { data, reload } = useLoad(() => call(`/products?${new URLSearchParams(f)}`), [f.status, f.category, f.stock, f.page, f._t]);
   const cats = useLoad(() => call('/categories'), []);
   const [sel, setSel] = useState([]);
@@ -701,11 +704,10 @@ function Navigation() {
 }
 
 // ================= settings =================
-function SettingsPage() {
+function SettingsPage({ tab = 'general' }) {
   const toast = useToast();
   const { data, reload } = useLoad(() => call('/settings'), []);
   const [s, setS] = useState(null);
-  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'general');
   useEffect(() => { if (data) setS(data.settings); }, [data]);
   if (!s) return <Empty>Loading…</Empty>;
   const up = (k) => (v) => setS({ ...s, [k]: typeof v === 'boolean' ? (v ? '1' : '0') : v });
@@ -714,8 +716,7 @@ function SettingsPage() {
   const TABS = [['general', 'General'], ['login', 'Login (OTP)'], ['payments', 'Payments'], ['tracking', 'Tracking'], ['seo', 'SEO'], ['marketing', 'Marketing & Ads'], ['email', 'E-mail'], ['advanced', 'Advanced']];
   return (
     <>
-      <div className="pagehead"><h1>Settings</h1></div>
-      <div className="tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}<A to="/settings/countries">Countries, tax & currency</A><A to="/settings/redirects">Redirects</A><A to="/settings/staff">Staff</A><A to="/import">Import</A></div>
+      <div className="pagehead"><h1>{(SETTINGS_NAV.find((x) => x[0] === tab) || [0, 'Settings'])[1]}</h1><button className="btn primary" onClick={save}>Save settings</button></div>
       {tab === 'general' ? <div className="cols">
         <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} /><Input label="Store website (with https)" value={s.public_url} onChange={up('public_url')} placeholder="https://yamunadesistore.com" help="Used for SEO links, sitemaps, feeds and e-mails." />
           <Input label="Order number prefix" value={s.order_prefix} onChange={up('order_prefix')} /><Select label="Base currency (prices in admin)" value={s.base_currency} onChange={up('base_currency')} options={['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD']} help="Change only before you add prices." /><Input label="Default country (when we cannot tell)" value={s.default_country} onChange={up('default_country')} /></Card>
@@ -903,10 +904,31 @@ function MediaTools() {
 }
 
 // ================= shell =================
-const NAV = [['/', '⌂', 'Home'], ['/orders', '🧾', 'Orders'], ['/tracking', '🚚', 'Tracking'], ['/products', '🏷', 'Products'], ['/categories', '🗂', 'Categories'], ['/brands', '★', 'Brands'], ['/customers', '👥', 'Customers'], ['/discounts', '％', 'Discounts'], null, ['/theme', '🎨', 'Theme editor'], ['/pages', '📄', 'Pages'], ['/navigation', '☰', 'Navigation'], null, ['/settings', '⚙', 'Settings']];
+const NAV = [
+  ['Overview', [['/', 'home', 'Home'], ['/analytics', 'chart', 'Analytics']]],
+  ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts']]],
+  ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands']]],
+  ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
+];
+const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
+function SettingsShell({ active, children }) {
+  return (
+    <div className="setwrap">
+      <nav className="setnav"><h2>Settings</h2>{SETTINGS_NAV.map(([k, l, ic]) => { const to = k.startsWith('/') ? k : `/settings?tab=${k}`; return <A key={k} to={to} className={active === k ? 'on' : ''}><Ico n={ic} s={16} />{l}</A>; })}</nav>
+      <div className="setbody">{children}</div>
+    </div>
+  );
+}
+function HomeWrap() {
+  const { me } = useAdmin();
+  const ops = useLoad(() => call('/dashboard?days=30'), []);
+  return <Home call={call} useLoad={useLoad} me={me} go={go} A={A} Badge={Badge} date={date} fmt={fmt} ops={ops.data} />;
+}
+function AnalyticsWrap() { const { me } = useAdmin(); return <Analytics call={call} useLoad={useLoad} go={go} A={A} me={me} />; }
 function route(path) {
   let m;
-  if (path === '/' || path === '') return <Dashboard />;
+  if (path === '/' || path === '') return <HomeWrap />;
+  if (path === '/analytics') return <AnalyticsWrap key={location.search} />;
   if (path === '/orders') return <Orders />;
   if ((m = path.match(/^\/orders\/(\d+)$/))) return <OrderView id={m[1]} />;
   if (path === '/tracking') return <Tracking />;
@@ -922,11 +944,11 @@ function route(path) {
   if (path === '/pages') return <Pages />;
   if ((m = path.match(/^\/pages\/(\w+)$/))) return <PageEdit id={m[1]} key={m[1]} />;
   if (path === '/navigation') return <Navigation />;
-  if (path === '/settings') return <SettingsPage />;
-  if (path === '/settings/countries') return <Countries />;
-  if (path === '/settings/redirects') return <Redirects />;
-  if (path === '/settings/staff') return <Staff />;
-  if (path === '/import') return <Importer />;
+  if (path === '/settings') { const t = new URLSearchParams(location.search).get('tab') || 'general'; return <SettingsShell active={t}><SettingsPage key={t} tab={t} /></SettingsShell>; }
+  if (path === '/settings/countries') return <SettingsShell active="/settings/countries"><Countries /></SettingsShell>;
+  if (path === '/settings/redirects') return <SettingsShell active="/settings/redirects"><Redirects /></SettingsShell>;
+  if (path === '/settings/staff') return <SettingsShell active="/settings/staff"><Staff /></SettingsShell>;
+  if (path === '/import') return <SettingsShell active="/import"><Importer /></SettingsShell>;
   return <Empty>Page not found</Empty>;
 }
 
@@ -965,12 +987,22 @@ function Admin() {
     <Ctx.Provider value={{ me, toast }}>
       <div className={`shell${menu ? ' menu-open' : ''}`}>
         <aside className="side">
-          <div className="store"><span className="dot">{me.store[0]}</span><b>{me.store}</b></div>
-          <nav>{NAV.map((n, i) => (n ? <A key={n[0]} to={n[0]} className={base === n[0] || (n[0] === '/' && path === '/') ? 'on' : ''}><span>{n[1]}</span>{n[2]}</A> : <hr key={i} />))}</nav>
-          <a className="viewstore" href="/" target="_blank" rel="noreferrer">View your store ↗</a>
+          <div className="store">{me.logo ? <img src={me.logo} alt="" className="store-logo" /> : <span className="dot">{me.store[0]}</span>}<div><b>{me.store}</b><small>Admin</small></div></div>
+          <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} />{l}</A>)}</div>)}</nav>
+          <div className="side-foot">
+            <A to="/settings" className={base === '/settings' || base === '/import' ? 'on' : ''}><Ico n="gear" />Settings</A>
+            <a href="/" target="_blank" rel="noreferrer"><Ico n="external" />View store</a>
+          </div>
         </aside>
+        <div className="side-veil" onClick={() => setMenu(false)} />
         <div className="main">
-          <header className="top"><button className="burger" onClick={() => setMenu(!menu)}>☰</button><span className="sp" /><span className="muted">{me.admin.email}</span><button className="btn ghost" onClick={async () => { await call('/logout', {}); setMe(null); }}>Log out</button></header>
+          <header className="top">
+            <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" s={22} /></button>
+            <form className="gsearch" onSubmit={(e) => { e.preventDefault(); const v = e.target.q.value.trim(); if (!v) return; go(/^[A-Z]{1,4}[A-Z0-9]{5,}$/i.test(v) || v.includes('@') ? `/orders?q=${encodeURIComponent(v)}` : `/products?q=${encodeURIComponent(v)}`); e.target.reset(); }}><Ico n="search" s={16} /><input name="q" placeholder="Search orders, emails or products" /></form>
+            <span className="sp" />
+            <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
+            <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
+          </header>
           <div className={`content${path === '/theme' ? ' full' : ''}`}>{route(path)}</div>
         </div>
       </div>
