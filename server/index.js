@@ -1,4 +1,4 @@
-// Yamuna Desi Store – web server (Node.js, no framework).  Start: node server/index.js
+// Desi Store – web server (Node.js, no framework).  Start: node server/index.js
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +22,7 @@ import { invoiceHtml, invoicePdf, invoiceFileName } from './invoice.js';
 import { als, loadDrafts, inPreview } from './preview.js';
 import { whatsappWebhook } from './chat.js';
 import { handleApiV1 } from './api-v1.js';
+import { manifest as pwaManifest, SW, OFFLINE, assetLinks } from './pwa.js';
 
 async function main() {
 // ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
@@ -85,8 +86,9 @@ function serveStatic(req, res, urlPath) {
     hit = staticCache.set(key, { data, type, encoding, etag: `"${st.size.toString(36)}-${st.mtimeMs.toString(36)}"` });
   }
   if (req.headers['if-none-match'] === hit.etag) { res.writeHead(304); res.end(); return true; }
-  const longCache = /^\/(build|t)\//.test(urlPath) && (/[.-][a-z0-9]{8}\.(js|css)$/i.test(urlPath) || /^\/t\//.test(urlPath));
-  res.writeHead(200, { 'Content-Type': hit.type, 'Content-Length': hit.data.length, ETag: hit.etag, Vary: 'Accept-Encoding', 'Cache-Control': longCache ? 'public, max-age=31536000, immutable' : 'public, max-age=3600', ...(hit.encoding ? { 'Content-Encoding': hit.encoding } : {}) });
+  // hashed build files never change; theme pictures (/t/) can be replaced (e.g. a new logo), so they revalidate daily
+  const longCache = /^\/build\//.test(urlPath) && /[.-][a-z0-9]{8}\.(js|css)$/i.test(urlPath);
+  res.writeHead(200, { 'Content-Type': hit.type, 'Content-Length': hit.data.length, ETag: hit.etag, Vary: 'Accept-Encoding', 'Cache-Control': longCache ? 'public, max-age=31536000, immutable' : /^\/t\//.test(urlPath) ? 'public, max-age=86400, stale-while-revalidate=604800' : 'public, max-age=3600', ...(hit.encoding ? { 'Content-Encoding': hit.encoding } : {}) });
   res.end(hit.data);
   return true;
 }
@@ -120,18 +122,30 @@ function page(req, res, status, state, seo) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.shopify.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/t/theme.css?v=${manifest.css}"><style>${colors}</style>
-<link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png')}">${headTags(seo, s, state.layout)}
+<link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png?v=ds2')}"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="${esc(s.color_navy || '#071B41')}"><link rel="apple-touch-icon" href="/t/app-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(s.app_short_name || s.store_name)}">${headTags(seo, s, state.layout)}
 <link rel="modulepreload" href="/build/${manifest.shop}"></head>
 <body class="yd-body">${inPreview() ? '<div style="position:fixed;z-index:99999;left:50%;bottom:14px;transform:translateX(-50%);background:#111827;color:#fff;font:600 13px/1 Manrope,Arial,sans-serif;padding:10px 14px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center" id="yd-preview-bar">● Preview – unpublished changes are shown <a href="?preview=0" style="color:#FDBA74">Exit</a></div>' : ''}${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
 <script>window.__STATE__=${JSON.stringify(state).replace(/</g, '\\u003c')}</script><script type="module" src="/build/${manifest.shop}"></script>${s.body_html || ''}</body></html>`;
   sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { ...(inPreview() ? { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } : {}), 'Cache-Control': inPreview() ? 'no-store' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
 }
 function adminShell(req, res) {
-  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
+  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="manifest" href="/admin/manifest.webmanifest"><meta name="theme-color" content="#071B41"><link rel="apple-touch-icon" href="/t/admin-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
   sendCompressed(req, res, 200, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
 }
 
 // ---------- redirects (old Shopify URLs etc.) ----------
+async function firebaseProxy(req, res) {
+  const project = setting('firebase_project_id');
+  if (!project) { res.writeHead(404); return res.end(); }
+  try {
+    const r = await fetch(`https://${project}.firebaseapp.com${req.url}`, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: { 'user-agent': req.headers['user-agent'] || '', accept: req.headers.accept || '*/*' }, redirect: 'manual' });
+    const h = {};
+    for (const k of ['content-type', 'cache-control', 'location']) { const v = r.headers.get(k); if (v) h[k] = v; }
+    res.writeHead(r.status, h);
+    res.end(req.method === 'HEAD' ? undefined : Buffer.from(await r.arrayBuffer()));
+  } catch (e) { res.writeHead(502, { 'Content-Type': 'text/plain' }); res.end('Sign-in helper not reachable'); }
+}
+
 const SHOPIFY_PATHS = [[/^\/collections\/[^/]+\/products\/([^/]+)$/, '/products/$1'], [/^\/collections\/vendors$/, '/pages/brands'], [/^\/pages\/account$/, '/account'], [/^\/account\/orders(\/.*)?$/, '/account#orders'], [/^\/account\/addresses(\/.*)?$/, '/account#addresses'], [/^\/blogs\/[^/]+.*$/, '/']];
 async function findRedirect(p) {
   const r = await db.get('SELECT to_path, code FROM redirects WHERE from_path = ?', [p.slice(0, 190)]);
@@ -162,6 +176,11 @@ async function handleRequest(req, res) {
   if (p.length > 1 && p.endsWith('/')) return redirect(res, p.replace(/\/+$/, '') + u.search, 301);
   if (p.startsWith('/t/') || p.startsWith('/build/')) { if (serveStatic(req, res, p)) return; res.writeHead(404); return res.end(); }
   if (p.startsWith('/files/')) return serveFile(res, p.slice(7), query.w);
+  // installable apps (PWA)
+  if (p === '/manifest.webmanifest' || p === '/admin/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' }); return res.end(JSON.stringify(pwaManifest(p.startsWith('/admin') ? 'admin' : 'store'))); }
+  if (p === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }); return res.end(SW); }
+  if (p === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(OFFLINE(esc(setting('store_name')))); }
+  if (p === '/.well-known/assetlinks.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(assetLinks())); }
   if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });
   let m = p.match(/^\/sitemap-([a-z0-9-]+)\.xml$/);
@@ -200,7 +219,10 @@ async function handleRequest(req, res) {
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
   if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);
   if (p === '/admin' || p.startsWith('/admin/')) return adminShell(req, res);
-  if (p === '/favicon.ico') return redirect(res, setting('favicon') || '/t/yd-logo-icon-filled.png', 302);
+  // Firebase sign-in helper on our own domain, so the Google sign-in window shows desistoreeurope.store
+  // (set authDomain = your domain in Admin → Settings → Login, and add https://<domain>/__/auth/handler as a redirect URI in Google Cloud)
+  if (p.startsWith('/__/auth/') || p.startsWith('/__/firebase/')) return firebaseProxy(req, res);
+  if (p === '/favicon.ico') return redirect(res, setting('favicon') || '/t/yd-logo-icon-filled.png?v=ds2', 302);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
 
   // storefront page (server-rendered React)
@@ -219,6 +241,7 @@ const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => {
     console.error(new Date().toISOString(), req.method, req.url, e);
     if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<h1>Sorry, something went wrong.</h1><p>Please try again in a moment.</p>'); }
+    else if (!res.writableEnded) res.end(); // never leave a request hanging
   });
 });
 server.keepAliveTimeout = 65000;

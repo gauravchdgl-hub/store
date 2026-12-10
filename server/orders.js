@@ -15,7 +15,7 @@ const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 
 export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid }) {
   if (!t.lines.length) fail(400, 'Your cart is empty.');
-  const prefix = setting('order_prefix', 'YD');
+  const prefix = setting('order_prefix', 'DS');
   const number = `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
   const token = randomId(32);
   const orderId = await db.tx(async (tx) => {

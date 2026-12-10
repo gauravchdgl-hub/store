@@ -332,7 +332,7 @@ export async function webhook17(req, res) {
 /**
  * POST /hooks/tracking – your own apps send updates here (for example the ShipGlobal tracking app).
  * Auth: header "Authorization: Bearer <secret>"  or  "X-Signature: <hex HMAC-SHA256 of the raw body>".
- * Body: { order: "YD12AB34", number: "AWB123", carrier: "shipglobal", status: "in_transit", eta: "2026-12-20",
+ * Body: { order: "DS12AB34", number: "AWB123", carrier: "shipglobal", status: "in_transit", eta: "2026-12-20",
  *         events: [{ time: "2026-12-12T10:00:00Z", description: "Departed hub", location: "Delhi", status: "in_transit" }] }
  */
 export async function pushWebhook(req, res) {

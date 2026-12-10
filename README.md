@@ -1,9 +1,9 @@
-# Yamuna Desi Store – apna khud ka e-commerce (Node.js + React)
+# Desi Store – apna khud ka e-commerce (Node.js + React)
 
 Shopify jaisa poora store, lekin **aapka apna code**. Koi monthly app fee nahi.
 
 - **Frontend:** React. Har page server pe render hota hai, isliye Google/SEO ke liye best hai. Uske baad app ki tarah fast chalta hai.
-- **Design:** wahi Yamuna Shopify theme, same CSS aur same sections.
+- **Design:** wahi purana Shopify theme, same CSS aur same sections.
 - **Backend:** Node.js, bina kisi framework ke.
 - **Database:** MySQL (Hostinger). Apne computer pe test ke liye SQLite.
 - **Countries:** worldwide. Har country ki apni currency + tax (VAT / GST / Sales tax).
@@ -14,7 +14,7 @@ Shopify jaisa poora store, lekin **aapka apna code**. Koi monthly app fee nahi.
 ## Kya kya hai
 
 ### Store
-- Home page ke saare Yamuna sections:
+- Home page ke saare theme sections:
   - hero banners, features, categories, promo banners
   - bestsellers, trending, brands, reviews
   - story, India strip, newsletter, footer, mobile bottom bar
@@ -78,12 +78,12 @@ Shopify jaisa poora store, lekin **aapka apna code**. Koi monthly app fee nahi.
 
 ## 1. GitHub pe daalo
 ```bash
-cd yamuna-store
+cd store
 git init
 git add .
-git commit -m "Yamuna Desi Store"
+git commit -m "Desi Store"
 git branch -M main
-git remote add origin https://github.com/<username>/yamuna-store.git
+git remote add origin https://github.com/<username>/store.git
 git push -u origin main
 ```
 Repo **Private** rakho. `.env` aur `data/` git mein nahi jaate.
@@ -114,7 +114,7 @@ hPanel menu ke naam thode alag ho sakte hain, lekin steps yahi rahenge.
 6. `https://aapka-domain.com/admin` kholo → **Create your admin account**.
 7. Admin → **Import:**
    - Shopify export CSV upload karo.
-   - "Yamuna brand list" tick karo.
+   - "brand list" tick karo.
    - Price factor = 1 (agar base currency USD hai).
 
 Har `git push` ke baad Hostinger pe **Redeploy** dabao, ya auto-deploy on kar do. Data (MySQL) aur uploaded pictures (MySQL mein save hoti hain) safe rehte hain.
@@ -161,7 +161,7 @@ Code mein OTP pehle se bana hai (email code, mobile SMS, Google). Sirf naye Fire
 3. Project Overview → **`</>` Web app** → register → `apiKey`, `authDomain`, `projectId`, `appId` copy karo.
 4. **Security/Build → Authentication → Sign-in method** → **Phone** enable (aur chaho to **Google**).
 5. **Authentication → Settings → SMS region policy** → **United States** aur **Canada** allow karo (naye project mein koi country allowed nahi hoti).
-6. **Settings → Authorized domains** → `yamunadesistore.com` (aur `www.` wala) add karo.
+6. **Settings → Authorized domains** → `desistoreeurope.store` (aur `www.` wala) add karo.
 7. Test ke liye: Sign-in method → Phone → **Phone numbers for testing** (fake number + 6-digit code, SMS free).
 8. Store Admin → **Settings → Login (OTP)** → chaaro keys paste karo → Save. Purani `yamuna-desi-store` project ki keys yahin badal jaati hain.
 
@@ -177,11 +177,11 @@ Updates 3 tarah se aate hain (har shipment ke liye chuno):
 
 Setup:
 1. 17track.net → API → account → **Security key** copy karo.
-2. Admin → **Settings → Tracking** → key paste karo. 17TRACK dashboard → Webhook URL: `https://yamunadesistore.com/hooks/17track`.
+2. Admin → **Settings → Tracking** → key paste karo. 17TRACK dashboard → Webhook URL: `https://desistoreeurope.store/hooks/17track`.
 3. Usi page pe **Logistics partners** list edit karo (naam sirf admin ko dikhte hain).
 4. Apne app ke liye ek lamba random **secret** daalo. App se bhejo:
 ```
-POST https://yamunadesistore.com/hooks/tracking
+POST https://desistoreeurope.store/hooks/tracking
 Authorization: Bearer <secret>
 Content-Type: application/json
 
@@ -224,7 +224,7 @@ npm run admin -- you@email.com NewPass123   # admin password bhool gaye? naya se
 ## Folder
 ```
 server/        Node backend: server, database, catalog, cart, orders, Stripe, Meta CAPI, SEO, admin API, import
-src/shop/      React storefront (Yamuna sections + pages)
+src/shop/      React storefront (theme sections + pages)
 src/admin/     React admin dashboard
 src/shared/    icons, price maths (same on server + browser)
 public/t/      theme CSS + pictures (WebP)
@@ -346,3 +346,27 @@ SMTP: Hostinger env – `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_U
 
 ### Hostinger build settings
 Framework preset **Express** (Next.js NAHI), Node 22.x, Build command `npm run build`, Entry file `server.js`, Output directory khaali.
+
+## 14. Update v5 – naya Dashboard + mobile app
+
+### Dashboard (Admin → Dashboard, admin ka pehla page)
+Aurora e-commerce dashboard jaisa layout, store ke asli data se: Good morning + kal ke visitors/earnings/orders, aaj ke orders (product photo ke saath), Monthly Earnings aur Visitor Value (% vs last month + chart), kaam ki cards (orders to ship, chats waiting, reviews…), Revenue Generated (this year vs last year, 7 din / mahina / 3 mahine / saal), Top products (search, brand, sold, stock badge), Stock by category, Brand share (donut), Recent activities, Most clients (countries).
+Purana "Home" ab **Performance** mein hai (funnel, sources).
+
+### App (Android + iPhone) – PWA
+- Store aur Admin dono **install ho jaate hain**: phone pe Chrome → menu → Install app (iPhone: Safari → Share → Add to Home Screen). Mobile pe store neeche "Get the Desi Store app" dikhata hai, admin ke upar "Install app".
+- **Play Store**: pwabuilder.com → `https://desistoreeurope.store` → Android package → Play Console mein upload. Jo `assetlinks.json` milta hai woh Settings → Advanced → Mobile apps mein paste karo.
+- Native app (React Native) ke liye `/api/v1` already ready hai (README section 12).
+
+
+## 11. Desi Store rebrand (Yamuna → Desi Store)
+- Naya logo (bag + "D"), app icons, favicon, e-mail logo/header aur saare banners jinme purana logo tha – sab `public/t/` mein badal diye.
+- Code aur theme ke default text mein "Desi Store". Live database mein jo pehle se save tha (settings, theme sections, pages, menus, e-mail/SMS templates, products/brands/categories ka text) – server pehli baar start hote hi **ek baar** khud badal deta hai (`counters.rebrand_desi_store`).
+- Naye order numbers **DS…** se shuru (purane YD… waise hi chalte hain).
+- Purana uploaded logo (naam mein "yamuna") settings/theme se hata diya jaata hai, taaki naya built-in logo dikhe.
+- Pictures ab `?v=ds1` ke saath load hoti hain, isliye browsers naya logo turant dikhate hain.
+- Firebase project ka ID (`yamuna-desi-store`) Google ke paas hai – use badla nahi ja sakta. Google sign-in window mein apna domain dikhane ke liye: Admin → Settings → Login → **authDomain = desistoreeurope.store**, aur Google Cloud → Credentials → OAuth client (Web) → Authorized redirect URI `https://desistoreeurope.store/__/auth/handler` add karo. (Server `/__/auth/` ko Firebase tak pahuncha deta hai.)
+
+## 12. Google Analytics 4 + Search Console
+- Admin → Settings → **Marketing & Ads** → GA4 Measurement ID (`G-…`). Store ab GA4 ke e-commerce events bhejta hai: page_view, view_item, add_to_cart, begin_checkout, purchase (order number ke saath), search, add_to_wishlist.
+- Admin → Settings → **SEO** → Google Search Console verification code. Sitemap: `https://desistoreeurope.store/sitemap.xml`.

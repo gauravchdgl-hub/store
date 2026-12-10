@@ -172,6 +172,22 @@ export function beacon(t, extra = {}) {
 const BEACON = { PageView: 'page', ViewContent: 'product', AddToCart: 'cart', InitiateCheckout: 'checkout' };
 export const track = (name, data, eventID) => {
   try { if (BEACON[name]) beacon(BEACON[name], { i: data?.content_ids?.[0] || undefined, v: data?.value || undefined }); } catch { /* ignore */ }
-  try { if (window.fbq) window.fbq('track', name, data, eventID ? { eventID } : undefined); if (window.gtag) window.gtag('event', name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), data); } catch { /* ignore */ }
+  try { if (window.fbq) window.fbq('track', name, data, eventID ? { eventID } : undefined); } catch { /* ignore */ }
+  try { if (window.gtag) { const [ev, params] = ga4(name, data || {}, eventID); window.gtag('event', ev, params); } } catch { /* ignore */ }
 };
+// Meta pixel event → Google Analytics 4 recommended event (so GA4 e-commerce reports fill in)
+const GA4 = { PageView: 'page_view', ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', Purchase: 'purchase', Search: 'search', AddToWishlist: 'add_to_wishlist', CompleteRegistration: 'sign_up', Lead: 'generate_lead', Contact: 'contact' };
+function ga4(name, d, eventID) {
+  const ev = GA4[name] || name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+  if (ev === 'page_view') return [ev, { page_location: location.href, page_title: document.title }];
+  if (ev === 'search') return [ev, { search_term: d.search_string || d.q || '' }];
+  const p = {};
+  if (d.currency) p.currency = d.currency;
+  if (d.value != null) p.value = Number(d.value) || 0;
+  const ids = d.content_ids || [];
+  const items = (d.contents && d.contents.length ? d.contents.map((c) => ({ item_id: String(c.id), quantity: c.quantity || 1, price: c.item_price })) : ids.map((id) => ({ item_id: String(id), item_name: d.content_name, quantity: 1 })));
+  if (items.length) p.items = items;
+  if (ev === 'purchase') p.transaction_id = String(eventID || '').replace(/^Purchase-/, '') || undefined;
+  return [ev, p];
+}
 export const eid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);

@@ -3635,7 +3635,7 @@ details-disclosure > details {
     transform: translateX(100%) scaleX(0);
   }
 }
-/* Yamuna Desi Store – custom home design */
+/* Desi Store – custom home design */
 :root{--yd-navy:#111111;--yd-orange:#f4582f;--yd-red:#f4582f;--yd-cream:#fdf5ee;--yd-text:#282828;--yd-muted:#606060;--yd-line:#ececec;--yd-radius:14px;--yd-font:"Poppins",sans-serif;--yd-cream-2:#fdf0e4}
 .yd{font-family:var(--yd-font);color:var(--yd-text);letter-spacing:0;line-height:1.45}
 .yd *{box-sizing:border-box}
@@ -3945,7 +3945,7 @@ details-disclosure > details {
 .yd-mobile-panel .yd-mm-sub .yd-mm-sub a{font-weight:400;font-size:14px;padding:6px 0;color:#4f4f4f}
 .yd-mm-all{color:var(--yd-orange)!important}
 .yd-acc-name{font-weight:700;color:var(--yd-navy)}
-/* Yamuna – product + collection pages */
+/* Desi Store – product + collection pages */
 .yd-card-wish{position:absolute;top:12px;right:12px;color:#222;z-index:2;background:none;border:0;padding:0;margin:0;line-height:0;cursor:pointer;box-shadow:none;min-width:0;min-height:0}
 .yd-card-wish:hover{color:var(--yd-red)}
 .yd-card-variant{width:100%;margin-bottom:10px;padding:9px 10px;border:1px solid #dedede;border-radius:8px;font-family:var(--yd-font);font-size:14px;background:#fff}
@@ -4404,7 +4404,7 @@ details-disclosure > details {
 @media (max-width:560px){.yd-wa-btn{width:100%;justify-content:center}.yd-dlv-list li{font-size:14px}}
 .yd-card-vt{font-weight:500;color:#555555;white-space:nowrap}
 /* =====================================================================
-   Yamuna Desi Store – responsive layer
+   Desi Store – responsive layer
    Desktop  : 1181px +   (yd-home.css base)
    Tablet   : 768–1180px (design 887px wide  -> 1px = 0.1127vw)
    Mobile   : 0–767px    (design 1024px wide -> 1px = 0.0977vw)
@@ -4967,7 +4967,7 @@ details-disclosure > details {
 .yd-suggest-pop .yd-chips{justify-content:flex-start;margin-top:6px}
 .yd-suggest-pop .yd-chips a{font-size:14px;padding:5px 12px}
 .yd-suggest .is-hl{background:#fdeee3!important;outline:0}
-/* ===== Yamuna – content pages: policies, contact, about, cart, account, track ===== */
+/* ===== Desi Store – content pages: policies, contact, about, cart, account, track ===== */
 .yd-cpage{background:linear-gradient(180deg,#fdf6f0 0,#fdf8f4 60%,#fff 100%);position:relative;padding-bottom:clamp(20px,2.5vw,36px);overflow:hidden}
 .yd-cpage:before{content:"";position:absolute;left:0;bottom:0;width:min(400px,30vw);aspect-ratio:392/152;background:url("yd-wheat-deco.png") no-repeat left bottom/contain;opacity:.85;pointer-events:none}
 .yd-cpage>.yd-wrap{position:relative;z-index:1;max-width:1440px}
@@ -5434,7 +5434,7 @@ details-disclosure > details {
 .yd-pcta>img{width:38%;max-width:150px;height:auto}
 .yd-pcta .yd-btn{border-width:1.5px;padding:10px 22px}
 @media (max-width:767px){.yd-pstrip,.yd-pcharges{grid-template-columns:1fr 1fr;gap:12px 0}.yd-pstrip>div:nth-child(3),.yd-pcharges>div:nth-child(3){border-left:0}.yd-pareas-row>img,.yd-pareas-art{display:none}}
-/* Yamuna – size tweaks: smaller header menu text + smaller section / page titles (loaded last) */
+/* Desi Store – size tweaks: smaller header menu text + smaller section / page titles (loaded last) */
 /* Header menu */
 html body .yd-menu>li>a{font-size:clamp(12px,.9vw,16px);font-size:round(nearest,clamp(12px,.9vw,16px),2px)}
 html body .yd-allcat>button{font-size:clamp(14px,.95vw,16px);font-size:round(nearest,clamp(14px,.95vw,16px),2px)}
@@ -5468,7 +5468,7 @@ html body .yd-h2,html body .yd-contact-info h2,html body .yd-contact-form h2{fon
 }
 
 /* =====================================================================
-   Yamuna – FINAL RESPONSIVE POLISH (css only, loaded last)
+   Desi Store – FINAL RESPONSIVE POLISH (css only, loaded last)
    • readable minimum font sizes on tablet/phone (the vw-scaled layer was tiny)
    • 16px form controls on phones (stops iOS zoom-on-focus)
    • safe overflow, long-word wrapping, comfortable tap targets, even spacing
@@ -5842,7 +5842,7 @@ html body .yd-header:has(.yd-drawer.is-open),html body .yd-header:has(.yd-mobile
 html:has(.yd-drawer.is-open) .yd-bnav,html:has(.yd-mobile.is-open) .yd-bnav{display:none}
 .yd-drawer-panel{height:100%;max-height:100dvh}
 .yd-drawer-foot{padding-bottom:max(20px,env(safe-area-inset-bottom))}
-/* Yamuna – final sizes (loads last). One clean set of sizes for the product page and brand page so older
+/* Desi Store – final sizes (loads last). One clean set of sizes for the product page and brand page so older
    per-breakpoint rules can't make things huge again. */
 
 /* ---------- product page: variant pills  "250 g ($4.49)" ---------- */
@@ -6100,7 +6100,7 @@ html body .yd-features .yd-title:before,html body .yd-features .yd-title:after{c
   html body .yd-reviews .yd-mslider>.yd-arrow{top:auto;bottom:-6px;transform:none}
 }
 /* ==========================================================================
-   Yamuna Desi Store – design system (v33)
+   Desi Store – design system (v33)
    One set of tokens, header, footer, buttons, product card and section styles
    shared by Home, Collection, Brands and Product pages. Loaded last.
    Breakpoints: desktop >= 1181px, tablet 768–1180px, mobile <= 767px
@@ -7549,7 +7549,7 @@ html body .yd-buy .yd-buy-wish{width:48px;height:48px;border-radius:50%;border:1
 *,*::before,*::after{box-sizing:inherit}html{box-sizing:border-box;font-size:calc(var(--font-body-scale)*62.5%);height:100%}body{display:grid;grid-template-rows:auto auto 1fr auto;grid-template-columns:100%;min-height:100%;margin:0;font-size:1.5rem;letter-spacing:.06rem;line-height:calc(1 + .8/var(--font-body-scale));font-family:var(--font-body-family);font-style:var(--font-body-style);font-weight:var(--font-body-weight)}@media (min-width:750px){body{font-size:1.6rem}}
 html body .yd-offers{background:#071D49!important;box-shadow:0 4px 12px rgba(7,29,73,.25)!important}html body .yd-news{background:#071B41}
 /* =====================================================================
-   Yamuna Desi Store – Design System (v55). Loaded last on every page.
+   Desi Store – Design System (v55). Loaded last on every page.
    Colours: navy #071D49 · orange #F56600 · light orange #FFF4E8 · cream #FFF9F2
             white #FFFFFF · text #111827 · muted #64748B · border #E5E7EB · green #16A34A
    Font: Manrope (headings + body). Spacing: 8 · 16 · 24 · 32 · 40 · 48 · 64 only.
@@ -7793,7 +7793,7 @@ html body .yd-side-brandname{font-size:20px;font-weight:800;color:var(--ds-navy)
 /* WhatsApp link – keep it, design green */
 html body .ys-wa-btn,html body .ys-wa-inline{background:var(--ds-green)!important;color:#fff!important;border-radius:10px!important;min-height:48px;padding:0 24px;font-weight:700;font-size:16px}
 html body .ys-wa-btn:hover,html body .ys-wa-inline:hover{background:#12833B!important;transform:translateY(-2px)}
-/* v62: bigger description image on the product page (Yamuna banner) */
+/* v62: bigger description image on the product page (Desi Store banner) */
 html body .yd-desc-row{grid-template-columns:1fr;gap:16px}
 html body .yd-desc-img{height:auto!important}
 html body .yd-desc-img img{width:100%;height:auto;max-height:none;object-fit:contain;border-radius:16px;display:block}
@@ -7985,7 +7985,7 @@ html body .ys-cdlv-img{position:absolute;right:6px;bottom:4px;top:auto;height:au
 /* description banner: full width of the tab panel, rounded */
 html body .ys-pdp .ys-promo-top.is-photo img{width:100%;height:auto;display:block;border-radius:14px}
 /* =====================================================================
-   Yamuna Store – Design System v70 (loaded last on every page)
+   Desi Store – Design System v70 (loaded last on every page)
    Colours: Primary Orange #F36A0A · Deep Navy #071B41 · Cream #FFF8EF · Light Orange #FFF2E0
             White #FFFFFF · Dark Text #172033 · Muted #687386 · Border #E8ECF0
    Font: Manrope only. Even font sizes only (see table in the design system).
@@ -9593,7 +9593,7 @@ html body .yd-cflag-img{object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px 
 html body.yd-flag-round .yd-cflag-img{border-radius:50%}
 html body .yd-deliver-cur{display:inline-flex;align-items:center}
 html body .ys-flag .yd-cflag-img{margin-right:6px}
-/* Yamuna – home page: Today's Top Deals, Customer reviews, Bringing India */
+/* Desi Store – home page: Today's Top Deals, Customer reviews, Bringing India */
 
 /* ---------- Today's Top Deals ---------- */
 .yd-deals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -9675,7 +9675,7 @@ html body .ys-flag .yd-cflag-img{margin-right:6px}
   .yd-story-text{font-size:14px}
 }
 /* =========================================================
-   Yamuna – My Account  (sign-in, OTP popup, dashboard)
+   Desi Store – My Account  (sign-in, OTP popup, dashboard)
    Uses theme tokens: --yd-navy --yd-orange --yd-text --yd-muted --yd-font
    ========================================================= */
 .ya{--ya-line:#e7e3de;--ya-soft:#fdf3ec;--ya-ok:#18843a;--ya-err:#c62828;background:linear-gradient(180deg,#fff 0,#fff 55%,#fbf3ec 100%);padding:clamp(20px,3vw,48px) 0 clamp(30px,4vw,64px)}
@@ -9985,7 +9985,7 @@ html.ya-lock{overflow:hidden}
   .ya-td-view{text-align:left}
   .ya-td-view .ya-btn{width:100%}
 }
-/* Yamuna – blog listing + blog post */
+/* Desi Store – blog listing + blog post */
 .yd-blog,.yd-post{font-family:var(--yd-font);color:var(--yd-text);padding:var(--pt,8px) 0 var(--pb,48px)}
 .yd-blog .yd-wrap,.yd-post .yd-wrap{max-width:1280px}
 .yd-blog-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;background:var(--yd-cream);border:1px solid #f1e3d3;border-radius:20px;padding:32px 36px;margin:8px 0 20px}
@@ -10161,7 +10161,7 @@ html.ya-lock{overflow:hidden}
   .yd-post-form-row{grid-template-columns:1fr}
 }
 .yd-blog-labels{display:flex;flex-wrap:wrap;gap:6px}
-/* Yamuna Desi Store – Offer page (page.offer) */
+/* Desi Store – Offer page (page.offer) */
 
 /* ---------- Hero: full-width background ---------- */
 .yd-ohero{position:relative;width:100%;overflow:hidden;background:linear-gradient(90deg,var(--c1) 0%,var(--c1) 35%,var(--c2) 100%);min-height:var(--h);display:flex;align-items:center}
@@ -10267,7 +10267,7 @@ html.ya-lock{overflow:hidden}
   .yd-onews-field .yd-btn{justify-content:center}
 }
 /* =====================================================================
-   Yamuna Desi Store – v104 "fit" layer  (loaded LAST, after yd-v70.css)
+   Desi Store – v104 "fit" layer  (loaded LAST, after yd-v70.css)
    Only typography, line-height, spacing and responsive fit.
    No colours, images, layout or components are changed here.
 

@@ -15,21 +15,21 @@ export const DEFAULT_SETTINGS = {
   chat_greeting: 'Namaste! 👋 Ask me about products, prices, shipping or your order.',
   chat_faq: 'Q: Are your products genuine?\nA: Yes – we only sell 100% genuine products, bought directly from the brands or their authorised distributors in India.\n\nQ: How long does delivery take?\nA: Most orders arrive in 6–12 working days. You get a tracking link by e-mail as soon as your parcel ships.\n\nQ: Do you ship to my country?\nA: We ship worldwide. Choose your country at the top of the page to see prices in your currency, with tax and shipping.',
   // e-mail design (same look as the store's e-mail templates). Pictures live in /t/email/
-  email_support: 'support@desistoreeurope.store', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg', email_logo: '/t/email/yd-email-logo.png', email_payments_image: '',
+  email_support: 'support@desistoreeurope.store', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
   social_facebook: '', social_instagram: '', social_youtube: '', social_pinterest: '',
   invoice_prefix: 'INV-{year}-', invoice_start: '1', invoice_yearly: '1', invoice_footer: 'Thank you for shopping with us!',
-  store_name: 'Yamuna Desi Store', public_url: '', menu_auto: '1',
+  store_name: 'Desi Store', public_url: '', menu_auto: '1',
   store_tagline: 'Authentic Indian products, delivered worldwide',
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',
   logo: '', logo_white: '', favicon: '',
-  base_currency: 'USD', default_country: 'US', order_prefix: 'YD', ship_from: 'India',
+  base_currency: 'USD', default_country: 'US', order_prefix: 'DS', ship_from: 'India',
   color_navy: '#071B41', color_orange: '#F36A0A', color_cream: '#FFF8EF', color_text: '#172033', card_btn: 'navy',
   free_ship_bar: '1', cart_note: 'Taxes and shipping calculated at checkout.',
   // payments
   stripe_public: '', stripe_secret: '', stripe_webhook: '', manual_payment: '1',
   manual_payment_text: 'Bank transfer – we email you the bank details after the order.',
   // SEO
-  seo_title: 'Yamuna Desi Store – Indian Groceries, Ayurveda & Beauty Delivered Worldwide',
+  seo_title: 'Desi Store – Indian Groceries, Ayurveda & Beauty Delivered Worldwide',
   seo_description: 'Shop 100% genuine Indian groceries, spices, snacks, Ayurvedic and beauty products from trusted brands, shipped worldwide.',
   og_image: '', google_verification: '', bing_verification: '', robots_extra: '', head_html: '', body_html: '',
   // marketing

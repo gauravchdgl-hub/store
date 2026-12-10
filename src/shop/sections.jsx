@@ -1,4 +1,4 @@
-// Every section of the Yamuna theme as a React component. Settings + blocks come from Admin → Theme.
+// Every section of the Desi Store theme as a React component. Settings + blocks come from Admin → Theme.
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon, StripIcon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, asset, pic, useApp, useMoney, api } from './ui.jsx';
 
@@ -733,7 +733,7 @@ function Track({ s }) {
         <div className="yd-ccard yd-track-card">
           <h1>{s.title || 'Track Your Order'}</h1>{s.text ? <p>{s.text}</p> : null}
           <form className="yd-track-form" onSubmit={go}>
-            <label>Order number<input required value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="e.g. YD1A2B3C" /></label>
+            <label>Order number<input required value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="e.g. DS1A2B3C" /></label>
             <label>Email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="you@example.com" /></label>
             {err ? <p className="yd-form-err">{err}</p> : null}
             <button className="yd-btn yd-btn-orange" type="submit"><Icon name="search" size={18} /> Track Order</button>

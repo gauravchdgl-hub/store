@@ -1,4 +1,4 @@
-// Account page in the Yamuna theme design: OTP sign-in (email code, mobile SMS via Firebase, Google) + dashboard.
+// Account page in the Desi Store theme design: OTP sign-in (email code, mobile SMS via Firebase, Google) + dashboard.
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon, Crumbs, Html, asset, pic, useApp, api, ProductCard } from './ui.jsx';
 import { OrderTracking } from './pages.jsx';
@@ -528,7 +528,7 @@ function Dashboard({ page }) {
                   {page.orders.length ? <ul className="ya-rlist">{page.orders.slice(0, 3).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>You haven't placed any orders yet.</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}</div>
                 <div className="yac-dcol">
                   <div className="ya-card ya-live"><h2 className="ya-live-h"><Icon name="truck" size={24} /> Live Order Tracking</h2>
-                    <div className="ya-live-body"><form className="ya-live-form" onSubmit={(e) => { e.preventDefault(); const o = page.orders.find((x) => x.number.toUpperCase() === track.trim().toUpperCase().replace('#', '')); if (o) openOrder(o.number); else go('track'); }}><input type="text" placeholder={`Enter Order Number (e.g. ${page.orders[0]?.number || 'YD1234'})`} aria-label="Order number" value={track} onChange={(e) => setTrack(e.target.value)} required /><button className="ya-btn ya-btn-orange">Track</button></form></div></div>
+                    <div className="ya-live-body"><form className="ya-live-form" onSubmit={(e) => { e.preventDefault(); const o = page.orders.find((x) => x.number.toUpperCase() === track.trim().toUpperCase().replace('#', '')); if (o) openOrder(o.number); else go('track'); }}><input type="text" placeholder={`Enter Order Number (e.g. ${page.orders[0]?.number || 'DS1234'})`} aria-label="Order number" value={track} onChange={(e) => setTrack(e.target.value)} required /><button className="ya-btn ya-btn-orange">Track</button></form></div></div>
                   <div className="ya-card yac-defaddr"><div className="ya-bhead"><h2><Icon name="pin" size={20} /> Default address</h2><a href="#addresses" onClick={(e) => { e.preventDefault(); go('addresses'); }}>{defAddr ? 'Manage' : 'Add'} <Icon name="arrow" size={16} /></a></div>{defAddr ? <AddressText a={defAddr} /> : <p className="yac-muted">No address saved yet.</p>}</div>
                 </div>
               </div>

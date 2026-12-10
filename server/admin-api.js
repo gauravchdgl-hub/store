@@ -18,6 +18,7 @@ import { overview as aOverview, report as aReport, orderSources } from './analyt
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
 import { SECRET_KEYS, fromEnv } from './secrets.js';
+import { dashboard as dashboardData } from './dashboard.js';
 import { addressesOf } from './customer-account.js';
 import { messagesOf, addMessage, agentReply } from './chat.js';
 import { clearMethods } from './cart.js';
@@ -50,6 +51,7 @@ route('POST', '/logout', async ({ req, res }) => { await endSession(req, res, 'a
 route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name, logo: settings().logo || '', base: settings().base_currency || 'USD', statuses: ORDER_STATUSES }));
 
 // ---------- dashboard ----------
+route('GET', '/home', async ({ q }) => dashboardData(q));
 route('GET', '/dashboard', async ({ q }) => {
   const days = Math.min(365, Number(q.days) || 30);
   const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10) + ' 00:00:00';

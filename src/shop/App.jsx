@@ -1,5 +1,6 @@
 // Root of the storefront: shared state (cart, wishlist, menus), in-app navigation, page switch.
 import ChatWidget from './chat.jsx';
+import InstallApp from './install.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as Ctx, api, track, eid, beacon } from './ui.jsx';
 import { Sections, MobileMenu, CartDrawer } from './sections.jsx';
@@ -100,6 +101,7 @@ export default function App({ initial }) {
       <MobileMenu />
       <CartDrawer />
       <ChatWidget />
+      <InstallApp />
     </Ctx.Provider>
   );
 }

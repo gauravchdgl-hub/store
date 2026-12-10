@@ -1,6 +1,7 @@
 import WEBP from './webp.json';
 /** theme picture by file name (uses the small .webp copy when there is one) */
-export const asset = (f) => `/t/${WEBP[f] || f}`;
+// ?v= makes browsers fetch pictures again after a brand change
+export const asset = (f) => `/t/${WEBP[f] || f}?v=ds2`;
 /** picture from settings/admin: ignore Shopify-only references (shopify://…) */
 export const pic = (u) => (u && (/^https?:\/\//.test(u) || u.startsWith('/')) ? u : '');
 /** resized picture URL – Shopify CDN and our own /files/ both resize on request */

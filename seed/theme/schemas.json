@@ -2456,7 +2456,7 @@
     "type": "text",
     "id": "copyright",
     "label": "Copyright",
-    "default": "\u00a9 [year] Yamuna Desi Store. All Rights Reserved.",
+    "default": "\u00a9 [year] Desi Store. All Rights Reserved.",
     "info": "[year] = current year"
    },
    {
@@ -2963,7 +2963,7 @@
     "type": "text",
     "id": "why_title",
     "label": "Why buy heading",
-    "default": "Why Buy from Yamuna Desi Store?"
+    "default": "Why Buy from Desi Store?"
    },
    {
     "type": "textarea",
@@ -3047,7 +3047,7 @@
     "type": "image_picker",
     "id": "desc_banner",
     "label": "Banner image",
-    "info": "Leave empty to use the built-in transparent Yamuna Desi Store banner. A product's own 'description_image' metafield always wins."
+    "info": "Leave empty to use the built-in transparent Desi Store banner. A product's own 'description_image' metafield always wins."
    }
   ],
   "blocks": [
@@ -3100,7 +3100,7 @@
      {
       "type": "checkbox",
       "id": "promo_show",
-      "label": "Show Yamuna Desi Store banner in every product description",
+      "label": "Show Desi Store banner in every product description",
       "default": true
      },
      {
@@ -3944,7 +3944,7 @@
     "type": "richtext",
     "id": "story_text",
     "label": "Text",
-    "default": "<p>At Yamuna Desi Store, we bring the authentic taste, wellness, and tradition of India to homes in the USA and Canada. We partner with trusted and well-known Indian brands to offer 100% genuine products, so you can enjoy the same quality, flavors, and comfort as back home.</p>"
+    "default": "<p>At Desi Store, we bring the authentic taste, wellness, and tradition of India to homes in the USA and Canada. We partner with trusted and well-known Indian brands to offer 100% genuine products, so you can enjoy the same quality, flavors, and comfort as back home.</p>"
    },
    {
     "type": "checkbox",
@@ -4042,7 +4042,7 @@
     "type": "text",
     "id": "title_2",
     "label": "Heading line 2 (orange)",
-    "default": "Yamuna Desi Store"
+    "default": "Desi Store"
    },
    {
     "type": "textarea",
@@ -4555,7 +4555,7 @@
     "type": "richtext",
     "id": "story_text",
     "label": "Text",
-    "default": "<p>Yamuna Desi Store was founded with a simple goal \u2014 to make authentic Indian groceries and everyday essentials easily accessible to families in the USA &amp; Canada. What started as a small initiative is now a growing online store trusted by thousands of customers for quality, variety, and reliable service.</p>",
+    "default": "<p>Desi Store was founded with a simple goal \u2014 to make authentic Indian groceries and everyday essentials easily accessible to families in the USA &amp; Canada. What started as a small initiative is now a growing online store trusted by thousands of customers for quality, variety, and reliable service.</p>",
     "info": "Leave empty to use the page content"
    },
    {
@@ -4793,7 +4793,7 @@
     "type": "text",
     "id": "title_2",
     "label": "Heading line 2 (orange)",
-    "default": "Yamuna Desi Store?"
+    "default": "Desi Store?"
    },
    {
     "type": "textarea",
@@ -4821,7 +4821,7 @@
     "type": "text",
     "id": "head_2",
     "label": "Heading (orange)",
-    "default": "Yamuna Desi Store?"
+    "default": "Desi Store?"
    },
    {
     "type": "text",
@@ -4889,7 +4889,7 @@
     "type": "textarea",
     "id": "cta_text",
     "label": "Text",
-    "default": "Shop authentic Indian products with confidence at Yamuna Desi Store."
+    "default": "Shop authentic Indian products with confidence at Desi Store."
    },
    {
     "type": "text",
@@ -5227,13 +5227,13 @@
     "type": "textarea",
     "id": "address",
     "label": "Address",
-    "default": "Yamuna Desi Store\nKharghar, Navi Mumbai,\nMaharashtra \u2013 410210, India"
+    "default": "Desi Store\nKharghar, Navi Mumbai,\nMaharashtra \u2013 410210, India"
    },
    {
     "type": "text",
     "id": "email",
     "label": "Email",
-    "default": "yamunadesistore@gmail.com"
+    "default": "support@desistoreeurope.store"
    },
    {
     "type": "text",
@@ -6092,7 +6092,7 @@
    },
    {
     "type": "paragraph",
-    "content": "Offer price setup: in the product (admin \u2192 Products) add a variant such as \"500 g Offer\" with the offer price, and the normal price in \"Compare-at price\". Any variant with the keyword (Theme settings \u2192 Yamuna store \u2192 Offer variant keyword) is hidden on the product page, so it can only be bought from here. Then add a Product block below and pick the product."
+    "content": "Offer price setup: in the product (admin \u2192 Products) add a variant such as \"500 g Offer\" with the offer price, and the normal price in \"Compare-at price\". Any variant with the keyword (Theme settings \u2192 Desi Store \u2192 Offer variant keyword) is hidden on the product page, so it can only be bought from here. Then add a Product block below and pick the product."
    },
    {
     "type": "range",
@@ -6527,7 +6527,7 @@
   ]
  },
  "yd-blog": {
-  "name": "Yamuna \u2013 Blog listing",
+  "name": "Desi Store \u2013 Blog listing",
   "tag": "div",
   "class": "yd-blog-section",
   "settings": [
@@ -6547,7 +6547,7 @@
     "type": "richtext",
     "id": "intro",
     "label": "Intro text",
-    "default": "<p>Desi recipes, festival guides and tips to get the most from your Indian groceries \u2013 straight from the Yamuna kitchen.</p>"
+    "default": "<p>Desi recipes, festival guides and tips to get the most from your Indian groceries \u2013 straight from the Desi Store kitchen.</p>"
    },
    {
     "type": "text",
@@ -6662,7 +6662,7 @@
   ]
  },
  "yd-article": {
-  "name": "Yamuna \u2013 Blog post",
+  "name": "Desi Store \u2013 Blog post",
   "tag": "div",
   "class": "yd-post-section",
   "settings": [
@@ -9891,7 +9891,7 @@
     "type": "text",
     "id": "aside_title_2",
     "label": "Left \u2013 heading (orange)",
-    "default": "Yamuna Desi Store"
+    "default": "Desi Store"
    },
    {
     "type": "textarea",
@@ -10021,7 +10021,7 @@
     "type": "text",
     "id": "word_1",
     "label": "Logo line 1 (navy)",
-    "default": "Yamuna"
+    "default": "Desi"
    },
    {
     "type": "text",
@@ -10074,7 +10074,7 @@
     "type": "text",
     "id": "support_email",
     "label": "Support email (Help Center)",
-    "default": "support@yamunadesistore.com"
+    "default": "support@desistoreeurope.store"
    },
    {
     "type": "text",

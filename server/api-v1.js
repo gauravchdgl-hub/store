@@ -20,7 +20,7 @@ import { publicShipments } from './tracking.js';
 const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${(setting('public_url') || '').replace(/\/$/, '')}${u}`);
 const card = (p, ctx) => ({ id: p.id, handle: p.handle, title: p.title, image: abs(p.image), brand: p.brand || null, price: showPrice(p.price, ctx, p.tax), compare_at: p.compare ? showPrice(p.compare, ctx, p.tax) : null, price_text: money(showPrice(p.price, ctx, p.tax), ctx), available: p.available, rating: p.rating, rating_count: p.ratingCount, variant_id: p.variantId });
 const DOCS = {
-  name: 'Yamuna Desi Store API', version: 1,
+  name: 'Desi Store API', version: 1,
   headers: { 'X-Client': 'app (sign-in answers include a token)', Authorization: 'Bearer <token> for signed-in calls', 'X-Cart-Token': 'cart id from the X-Cart-Token response header', 'X-Country-Code': 'two-letter country for currency + tax', 'X-App-Key': 'only if APP_API_KEY is set on the server' },
   catalog: ['GET /api/v1/config', 'GET /api/v1/home', 'GET /api/v1/products?q=&category=&brand=&min=&max=&in_stock=1&sort=best-selling|price-asc|price-desc|newest|relevance&page=&per=', 'GET /api/v1/products/:handle', 'GET /api/v1/categories', 'GET /api/v1/categories/:handle', 'GET /api/v1/brands', 'GET /api/v1/brands/:handle', 'GET /api/v1/suggest?q='],
   account: ['POST /api/auth/email/start {email}', 'POST /api/auth/email/verify {email, code} → {token}', 'POST /api/auth/firebase {idToken} → {token}', 'GET /api/v1/me', 'GET /api/v1/orders', 'GET /api/v1/orders/:number', 'GET /invoice/:order_token.pdf', 'POST /api/account/profile', 'POST /api/account/address', 'POST /api/account/return', 'POST /api/account/review', 'POST /api/account/prefs', 'POST /api/account/logout'],
@@ -78,8 +78,10 @@ export async function handleApiV1(req, res, path, query) {
       m = path.match(/^\/orders\/([A-Za-z0-9]+)$/);
       const o = m && await db.get('SELECT * FROM orders WHERE number = ? AND customer_id = ?', [m[1].toUpperCase(), user.id]);
       if (!o) fail(404, 'Order not found');
-      return json(res, { number: o.number, status: o.status, status_label: ORDER_STATUSES[o.status], payment_status: o.payment_status, invoice_number: o.invoice_number, created_at: o.created_at, currency: o.currency, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax), total: Number(o.total), shipping_method: o.shipping_method,
-        address: parseJSON(o.shipping_address, {}), items: await db.all('SELECT product_id, title, variant_title, sku, qty, price, total, image FROM order_items WHERE order_id = ?', [o.id]), shipments: await publicShipments(o), invoice_pdf: abs(`/invoice/${o.token}.pdf`), page: abs(`/orders/${o.token}`) });
+      const { returnWindow, orderReturns, returnReasons } = await import('./customer-account.js');
+      const rw = await returnWindow(o);
+      return json(res, { number: o.number, status: o.status, can_return: rw.ok, return_reasons: returnReasons(), return_until: rw.until || '', return_note: rw.ok ? '' : rw.why, returns: (await orderReturns(o.id)).map((r) => ({ id: r.id, status: r.status, label: r.statusLabel, reason: r.reason, reply: r.reply || '', items: r.items, created_at: r.created_at })), status_label: ORDER_STATUSES[o.status], payment_status: o.payment_status, invoice_number: o.invoice_number, created_at: o.created_at, currency: o.currency, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax), total: Number(o.total), shipping_method: o.shipping_method,
+        address: parseJSON(o.shipping_address, {}), token: o.token, items: (await db.all('SELECT i.id, i.product_id, i.variant_id, i.title, i.variant_title, i.sku, i.qty, i.price, i.total, i.image, p.handle FROM order_items i LEFT JOIN products p ON p.id = i.product_id WHERE i.order_id = ?', [o.id])).map((i) => ({ ...i, price: Number(i.price), total: Number(i.total), image: abs(i.image) })), shipments: await publicShipments(o), invoice_pdf: abs(`/invoice/${o.token}.pdf`), page: abs(`/orders/${o.token}`) });
     }
     return json(res, { error: 'Not found – see GET /api/v1' }, 404);
   } catch (e) {

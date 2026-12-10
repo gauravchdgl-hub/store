@@ -1,8 +1,8 @@
 {
-  "name": "yamuna-desi-store",
+  "name": "desi-store",
   "version": "1.0.0",
   "private": true,
-  "description": "Yamuna Desi Store \u2013 custom e-commerce (Node.js + React, server-rendered, MySQL)",
+  "description": "Desi Store \u2013 custom e-commerce (Node.js + React, server-rendered, MySQL)",
   "main": "server.js",
   "engines": {
     "node": ">=20.10"

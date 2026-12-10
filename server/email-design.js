@@ -1,4 +1,4 @@
-// Yamuna Desi Store e-mail design – the same look as the store's own e-mail templates (v15):
+// Desi Store e-mail design – the same look as the store's own e-mail templates (v15):
 // cream background, header picture, white card, round icon, big heading + orange ribbon, peach info bar,
 // order summary with pictures, address / payment boxes, totals, orange button, trust icons, "Need help?" footer.
 // Every e-mail (orders, OTP, welcome, support, admin) is built here, so the preview in the admin IS the e-mail.
@@ -111,8 +111,8 @@ function trust(areas) {
 export function emailDoc({ title, icon: ic = 'yd-ic-bag.png', heading, ribbon, greeting = '', intro = '', blocks = '', button, secondary = true, v = {} }) {
   const s = settings();
   const url = base() || '/';
-  const header = abs(s.email_header || '/t/email/yd-email-header.jpg');
-  const logo = abs(s.email_logo || '/t/email/yd-email-logo.png');
+  const header = abs(s.email_header || '/t/email/yd-email-header.jpg?v=ds2');
+  const logo = abs(s.email_logo || '/t/email/yd-email-logo.png?v=ds2');
   const support = s.email_support || s.store_email || s.smtp_from || 'support@desistoreeurope.store';
   const wa = String(s.whatsapp || '').replace(/\D/g, '');
   const waMsg = `Hi ${s.store_name}! I need help${v.order_number ? ` with my order ${v.order_number}` : ''}.`;

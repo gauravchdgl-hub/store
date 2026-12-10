@@ -6,6 +6,7 @@ import { Ico, Home, Analytics, CommandPalette } from './insights.jsx';
 
 import { Notifications } from './notify.jsx';
 import { Inbox } from './inbox.jsx';
+import { HomeDashboard } from './home.jsx';
 import { EmailTemplates } from './emails.jsx';
 import { CustomerView } from './customer.jsx';
 import { Reviews } from './reviews.jsx';
@@ -172,6 +173,15 @@ function Tracking() {
   );
 }
 
+function CopyField({ label, value }) {
+  const toast = useToast();
+  return (
+    <div className="field"><span className="field-label">{label}</span>
+      <div className="copyfield"><input readOnly value={value} onFocus={(e) => e.target.select()} /><button type="button" className="btn sm" onClick={() => { navigator.clipboard?.writeText(value); toast('Copied'); }}>Copy</button></div>
+    </div>
+  );
+}
+
 function PartnersEditor({ value, onChange }) {
   const [list, setList] = useState(() => { try { const v = JSON.parse(value || '[]'); return Array.isArray(v) && v.length ? v : null; } catch { return null; } });
   const { data } = useLoad(() => call('/tracking/defaults'), []);
@@ -180,14 +190,14 @@ function PartnersEditor({ value, onChange }) {
   const up = (i, k, v) => set(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   return (
     <>
-      <table className="tbl"><thead><tr><th>Key</th><th>Name (admin only)</th><th>17TRACK carrier code</th><th>Tracking link ({'{number}'})</th><th /></tr></thead>
+      <div className="tbl-wrap"><table className="tbl partners-tbl"><thead><tr><th>Key</th><th>Name (admin only)</th><th>17TRACK code</th><th>Tracking link ({'{number}'})</th><th /></tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}>
-          <td><input value={r.key} onChange={(e) => up(i, 'key', e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))} style={{ width: 110 }} /></td>
+          <td><input value={r.key} onChange={(e) => up(i, 'key', e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))} /></td>
           <td><input value={r.name} onChange={(e) => up(i, 'name', e.target.value)} /></td>
-          <td><input value={r.code17} onChange={(e) => up(i, 'code17', e.target.value.replace(/\D/g, ''))} placeholder="auto-detect" style={{ width: 110 }} /></td>
+          <td><input value={r.code17} onChange={(e) => up(i, 'code17', e.target.value.replace(/\D/g, ''))} placeholder="auto" /></td>
           <td><input value={r.url} onChange={(e) => up(i, 'url', e.target.value)} placeholder="https://…{number}" /></td>
-          <td><button type="button" className="btn ghost" onClick={() => set(rows.filter((_, j) => j !== i))}>✕</button></td>
-        </tr>)}</tbody></table>
+          <td><button type="button" className="btn ghost sm" aria-label="Remove partner" onClick={() => set(rows.filter((_, j) => j !== i))}>✕</button></td>
+        </tr>)}</tbody></table></div>
       <div className="row"><button type="button" className="btn" onClick={() => set([...rows, { key: `partner${rows.length + 1}`, name: '', code17: '', url: '' }])}>+ Add partner</button>{list ? <button type="button" className="btn ghost" onClick={() => { setList(null); onChange(''); }}>Reset to default list</button> : null}</div>
       <p className="muted small">Leave the 17TRACK code empty and 17TRACK finds the courier from the number. Names and links are only shown here in the admin – never to customers.</p>
     </>
@@ -684,7 +694,7 @@ function SettingsPage({ tab = 'general' }) {
     <>
       <div className="pagehead"><h1>{(SETTINGS_NAV.find((x) => x[0] === tab) || [0, 'Settings'])[1]}</h1><button className="btn primary" onClick={save}>Save settings</button></div>
       {tab === 'general' ? <div className="cols">
-        <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} /><Input label="Store website (with https)" value={s.public_url} onChange={up('public_url')} placeholder="https://yamunadesistore.com" help="Used for SEO links, sitemaps, feeds and e-mails." />
+        <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} /><Input label="Store website (with https)" value={s.public_url} onChange={up('public_url')} placeholder="https://desistoreeurope.store" help="Used for SEO links, sitemaps, feeds and e-mails." />
           <Input label="Order number prefix" value={s.order_prefix} onChange={up('order_prefix')} /><Select label="Base currency (prices in admin)" value={s.base_currency} onChange={up('base_currency')} options={['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD']} help="Change only before you add prices." /><Input label="Default country (when we cannot tell)" value={s.default_country} onChange={up('default_country')} /></Card>
         <Card title="Contact & legal"><Input label="Store email" value={s.store_email} onChange={up('store_email')} /><Input label="Phone" value={s.store_phone} onChange={up('store_phone')} /><Input label="WhatsApp number (with country code)" value={s.whatsapp} onChange={up('whatsapp')} /><Area label="Company address (invoices)" rows={3} value={s.store_address} onChange={up('store_address')} /><Input label="Tax / VAT / GST number" value={s.tax_number} onChange={up('tax_number')} /></Card>
         <Card title="Brand"><ImageField label="Logo" value={s.logo} onChange={up('logo')} /><ImageField label="Logo (white, for the dark footer)" value={s.logo_white} onChange={up('logo_white')} /><ImageField label="Favicon" value={s.favicon} onChange={up('favicon')} />
@@ -697,36 +707,55 @@ function SettingsPage({ tab = 'general' }) {
         <Card title="Customer accounts"><Check label="Customers must sign in before checkout (recommended)" value={s.checkout_login !== '0'} onChange={(v) => setS({ ...s, checkout_login: v ? '1' : '0' })} />
           <Input label="Self-service returns: days after delivery (0 = off)" type="number" value={s.returns_days} onChange={up('returns_days')} />
           <p className="small">Customers see orders, order details, live tracking, Buy again, saved addresses, returns and wishlist in <b>My Account</b>.</p></Card>
-        <Card title="Firebase (Project settings → Your apps → Web app)"><Input label="apiKey" value={s.firebase_api_key} onChange={up('firebase_api_key')} /><Input label="authDomain" value={s.firebase_auth_domain} onChange={up('firebase_auth_domain')} /><Input label="projectId" value={s.firebase_project_id} onChange={up('firebase_project_id')} /><Input label="appId" value={s.firebase_app_id} onChange={up('firebase_app_id')} />
+        <Card title="Firebase (Project settings → Your apps → Web app)"><Input label="apiKey" value={s.firebase_api_key} onChange={up('firebase_api_key')} /><Input label="authDomain" value={s.firebase_auth_domain} onChange={up('firebase_auth_domain')} help={`Tip: put ${location.host} here so the Google sign-in window shows your own domain. Then in Google Cloud → Credentials → OAuth client (Web) add https://${location.host}/__/auth/handler as an Authorized redirect URI.`} /><Input label="projectId" value={s.firebase_project_id} onChange={up('firebase_project_id')} /><Input label="appId" value={s.firebase_app_id} onChange={up('firebase_app_id')} />
           <p className="small">Firebase console → Authentication → Settings → <b>Authorized domains</b> → add <code>{location.host}</code>. Sign-in method → enable <b>Phone</b> and <b>Google</b>. SMS region policy → allow your countries.</p></Card>
         <FirebaseCheck />
       </div> : null}
-      {tab === 'tracking' ? <div className="cols">
-        <Card title="Automatic tracking – 17TRACK (DHL, FedEx, UPS, USPS, Canada Post, Aramex, India Post, DTDC and 3,000+ more)">
-          <p className="muted small">17track.net → API → sign up → Settings → <b>Security key</b>. The free plan has a monthly number limit; buy more when you need it.</p>
-          <Input label="17TRACK security key" type="password" value={s.track17_key} onChange={up('track17_key')} autoComplete="off" />
-          <p className="small">Webhook URL (17TRACK → Settings → Webhook): <code>{base}/hooks/17track</code></p>
-          <Select label="Back-up check for parcels without news" value={s.tracking_poll_hours} onChange={up('tracking_poll_hours')} options={[['3', 'Every 3 hours'], ['6', 'Every 6 hours'], ['12', 'Every 12 hours'], ['24', 'Once a day']]} help="Updates normally come in by webhook straight away." />
-        </Card>
+      {tab === 'tracking' ? <div className="stack">
+        <div className="trk-hero">
+          <div className="trk-hero-ic"><Ico n="truck" s={26} /></div>
+          <div><h3>Shipment tracking</h3><p>Parcels update by themselves from 17TRACK or your own app. Customers only ever see <b>“our delivery partner”</b> – never the courier name.</p></div>
+          <div className="trk-hero-stats">
+            <span className={s.track17_key ? 'ok' : ''}><i />{s.track17_key ? '17TRACK connected' : '17TRACK not set'}</span>
+            <span className={s.tracking_push_secret ? 'ok' : ''}><i />{s.tracking_push_secret ? 'App updates on' : 'App updates off'}</span>
+          </div>
+        </div>
+        <div className="cols">
+          <Card title="Automatic tracking (17TRACK)">
+            <p className="muted small">Works with DHL, FedEx, UPS, USPS, Canada Post, Aramex, India Post, DTDC and 3,000+ couriers. Get the key at 17track.net → API → Settings → <b>Security key</b>.</p>
+            <Input label="17TRACK security key" type="password" value={s.track17_key} onChange={up('track17_key')} autoComplete="off" />
+            <CopyField label="Webhook URL (paste in 17TRACK → Settings → Webhook)" value={`${base}/hooks/17track`} />
+            <Select label="Back-up check for parcels without news" value={s.tracking_poll_hours} onChange={up('tracking_poll_hours')} options={[['3', 'Every 3 hours'], ['6', 'Every 6 hours'], ['12', 'Every 12 hours'], ['24', 'Once a day']]} help="Updates normally come in by webhook straight away." />
+          </Card>
+          <Card title="What customers see">
+            <Check label="Show the tracking number on the order page" value={s.tracking_show_number === '1'} onChange={up('tracking_show_number')} />
+            <p className="field-label">E-mail the customer when a parcel…</p>
+            <div className="chk-grid">{[['shipped', 'ships'], ['out_for_delivery', 'is out for delivery'], ['delivered', 'is delivered'], ['delivery_failed', 'has a missed delivery'], ['exception', 'is delayed'], ['available_for_pickup', 'is ready for pickup']].map(([k, l]) => {
+              const on = String(s.tracking_notify || '').split(',').includes(k);
+              return <Check key={k} label={l} value={on} onChange={(v) => { const cur = String(s.tracking_notify || '').split(',').filter((x) => x && x !== k); up('tracking_notify')((v ? [...cur, k] : cur).join(',')); }} />;
+            })}</div>
+            <Area label="Words removed from tracking updates (courier names)" rows={3} value={s.tracking_hide_words} onChange={up('tracking_hide_words')} placeholder="ShipGlobal, DHL, FedEx, UPS, USPS…" help="Partner names below are removed too. Customers see “our delivery partner” instead." />
+          </Card>
+        </div>
         <Card title="Your own apps (e.g. the ShipGlobal tracking app)">
-          <Input label="Secret for incoming updates" type="password" value={s.tracking_push_secret} onChange={up('tracking_push_secret')} autoComplete="off" help="Any long random text. Your app sends it as: Authorization: Bearer <secret>" />
-          <p className="small">Send updates to: <code>{base}/hooks/tracking</code></p>
-          <pre className="code small">{`POST ${base}/hooks/tracking
+          <div className="cols">
+            <div>
+              <Input label="Secret for incoming updates" type="password" value={s.tracking_push_secret} onChange={up('tracking_push_secret')} autoComplete="off" help="Any long random text. Your app sends it as: Authorization: Bearer <secret>" />
+              <CopyField label="Send updates to" value={`${base}/hooks/tracking`} />
+              <Input label="Send every tracking change to (optional)" value={s.tracking_webhook_url} onChange={up('tracking_webhook_url')} placeholder="https://…/whatsapp/tracking" help="For example your WhatsApp bot. Signed with the same secret (header X-Signature, HMAC-SHA256)." />
+            </div>
+            <div>
+              <p className="field-label">Example request</p>
+              <pre className="code small">{`POST ${base}/hooks/tracking
 Authorization: Bearer <secret>
-{ "order": "YD12AB34", "number": "AWB123", "carrier": "shipglobal",
-  "status": "in_transit", "eta": "2026-12-20",
+{ "order": "DS12AB34", "number": "AWB123",
+  "carrier": "shipglobal", "status": "in_transit",
+  "eta": "2026-12-20",
   "events": [{ "time": "2026-12-12T10:00:00Z",
-    "description": "Departed origin hub", "location": "Delhi" }] }`}</pre>
-          <Input label="Send every tracking change to (optional)" value={s.tracking_webhook_url} onChange={up('tracking_webhook_url')} placeholder="https://…/whatsapp/tracking" help="For example your WhatsApp bot. Signed with the same secret (header X-Signature, HMAC-SHA256)." />
-        </Card>
-        <Card title="What customers see">
-          <Check label="Show the tracking number on the order page" value={s.tracking_show_number === '1'} onChange={up('tracking_show_number')} />
-          <p className="small"><b>E-mail the customer when a parcel…</b></p>
-          {[['shipped', 'ships'], ['out_for_delivery', 'is out for delivery'], ['delivered', 'is delivered'], ['delivery_failed', 'has a missed delivery'], ['exception', 'is delayed'], ['available_for_pickup', 'is ready for pickup']].map(([k, l]) => {
-            const on = String(s.tracking_notify || '').split(',').includes(k);
-            return <Check key={k} label={l} value={on} onChange={(v) => { const cur = String(s.tracking_notify || '').split(',').filter((x) => x && x !== k); up('tracking_notify')((v ? [...cur, k] : cur).join(',')); }} />;
-          })}
-          <Area label="Words removed from tracking updates (courier names)" rows={3} value={s.tracking_hide_words} onChange={up('tracking_hide_words')} placeholder="ShipGlobal, DHL, FedEx, UPS, USPS…" help="Partner names below are removed too. Customers see “our delivery partner” instead." />
+    "description": "Departed origin hub",
+    "location": "Delhi" }] }`}</pre>
+            </div>
+          </div>
         </Card>
         <Card title="Logistics partners"><PartnersEditor value={s.logistics} onChange={up('logistics')} /></Card>
       </div> : null}
@@ -755,6 +784,9 @@ Authorization: Bearer <secret>
         <div className="row"><Input label="SMTP host" value={s.smtp_host} onChange={up('smtp_host')} /><Input label="Port" value={s.smtp_port} onChange={up('smtp_port')} /></div><div className="row"><Input label="User" value={s.smtp_user} onChange={up('smtp_user')} /><Input label="Password" type="password" value={s.smtp_pass} onChange={up('smtp_pass')} autoComplete="off" /></div>
         <Input label="From address" value={s.smtp_from} onChange={up('smtp_from')} /><Input label="Send new-order alerts to" value={s.notify_email} onChange={up('notify_email')} />
         <button className="btn" onClick={async () => { try { await save(); await call('/settings/test-mail', {}); toast('Test e-mail sent'); } catch (e) { toast(e.message, true); } }}>Send test e-mail</button></Card> : null}
+      {tab === 'advanced' ? <Card title="Mobile apps (Android / iPhone)"><p className="small">Your store and this admin are <b>installable apps</b>: on a phone open the site in Chrome → menu → <b>Install app</b> (iPhone: Safari → Share → <b>Add to Home Screen</b>). For the <b>Google Play Store</b>: go to <a href="https://www.pwabuilder.com" target="_blank" rel="noreferrer">pwabuilder.com</a>, enter <code>{location.origin}</code>, choose Android → download the package, upload it in Play Console, and paste the <b>assetlinks.json</b> it gives you below (it is served at <code>/.well-known/assetlinks.json</code>, which removes the browser bar).</p>
+          <Input label="App name on the phone (short)" value={s.app_short_name} onChange={up('app_short_name')} placeholder="Desi Store" />
+          <Area label="assetlinks.json (from PWABuilder / Bubblewrap)" rows={4} value={s.android_assetlinks} onChange={up('android_assetlinks')} className="code" /></Card> : null}
       {tab === 'advanced' ? <Card title="Custom code"><Area label="Extra code in <head> (verification tags, chat widgets…)" className="mono" value={s.head_html} onChange={up('head_html')} rows={6} /><Area label="Extra code before </body>" value={s.body_html} onChange={up('body_html')} rows={6} /></Card> : null}
       <div className="row"><button className="btn primary" onClick={save}>Save settings</button></div>
     </>
@@ -840,9 +872,9 @@ function Importer() {
           <form onSubmit={run}>
             <p className="muted small">Shopify admin → Products → Export → All products → CSV. Same handle = product is updated, never doubled.</p>
             <Field label="products_export.csv"><input type="file" name="products" accept=".csv" required /></Field>
-            <Field label="Category map CSV (optional)" help="Columns: handle, category, subcategory, sub_subcategory. Empty = the built-in Yamuna map."><input type="file" name="map" accept=".csv" /></Field>
+            <Field label="Category map CSV (optional)" help="Columns: handle, category, subcategory, sub_subcategory. Empty = the built-in category map."><input type="file" name="map" accept=".csv" /></Field>
             <Field label="Price factor" help="Shopify price × factor = your base-currency price. Same currency = 1."><input name="fx" defaultValue="1" /></Field>
-            <label className="check"><input type="checkbox" name="brands" value="1" defaultChecked /> <span>Also import the Yamuna brand list (logos, banners, texts)</span></label>
+            <label className="check"><input type="checkbox" name="brands" value="1" defaultChecked /> <span>Also import the brand list (logos, banners, texts)</span></label>
             <button className="btn primary" disabled={busy}>{busy ? 'Importing… (keep this page open)' : 'Start import'}</button>
           </form>
           {res ? <p className="ok">✓ {res.created} new · {res.updated} updated · {res.variants} variants · {res.images} pictures{res.brands ? ` · ${res.brands} brands` : ''}</p> : null}
@@ -877,7 +909,7 @@ function MediaTools() {
 
 // ================= shell =================
 const NAV = [
-  ['Overview', [['/', 'home', 'Home'], ['/analytics', 'chart', 'Analytics']]],
+  ['Overview', [['/', 'home', 'Dashboard'], ['/performance', 'pulse', 'Performance'], ['/analytics', 'chart', 'Analytics']]],
   ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts'], ['/inbox', 'chat', 'Inbox'], ['/emails', 'mail', 'E-mail templates'], ['/notifications', 'bell', 'Notifications']]],
   ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands'], ['/reviews', 'star', 'Reviews'], ['/media', 'image', 'Files']]],
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
@@ -911,7 +943,8 @@ function HomeWrap() {
 function AnalyticsWrap() { const { me } = useAdmin(); return <Analytics call={call} useLoad={useLoad} go={go} A={A} me={me} />; }
 function route(path) {
   let m;
-  if (path === '/' || path === '') return <HomeWrap />;
+  if (path === '/' || path === '') return <HomeDashboard />;
+  if (path === '/performance') return <HomeWrap />;
   if (path === '/analytics') return <AnalyticsWrap key={location.search} />;
   if (path === '/orders') return <Orders key={location.search} />;
   if ((m = path.match(/^\/orders\/(\d+)$/))) return <OrderView id={m[1]} />;
@@ -947,8 +980,8 @@ function FirebaseCheck() {
   const run = async () => { setBusy(true); try { setD(await call('/auth-check')); } catch (e) { setD({ error: e.message }); } setBusy(false); };
   const steps = (
     <ol className="small fbsteps">
-      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'yamuna-desi-store'}/authentication/providers`} target="_blank" rel="noreferrer">Firebase → Authentication → Sign-in method</a>: <b>Google</b> → Enable (choose a support e-mail) → Save. <b>Phone</b> → Enable → Save.</li>
-      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'yamuna-desi-store'}/authentication/settings`} target="_blank" rel="noreferrer">Authentication → Settings → Authorized domains</a> → Add domain → <code>{d?.site || location.hostname}</code> (and <code>www.{(d?.site || location.hostname).replace(/^www\./, '')}</code>).</li>
+      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'your-firebase-project'}/authentication/providers`} target="_blank" rel="noreferrer">Firebase → Authentication → Sign-in method</a>: <b>Google</b> → Enable (choose a support e-mail) → Save. <b>Phone</b> → Enable → Save.</li>
+      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'your-firebase-project'}/authentication/settings`} target="_blank" rel="noreferrer">Authentication → Settings → Authorized domains</a> → Add domain → <code>{d?.site || location.hostname}</code> (and <code>www.{(d?.site || location.hostname).replace(/^www\./, '')}</code>).</li>
       <li>Phone (SMS) codes need the <b>Blaze</b> (pay-as-you-go) plan: Firebase → ⚙ → Usage and billing → Modify plan. Then Authentication → Settings → <b>SMS region policy</b> → allow the countries you sell to.</li>
       <li>Google Cloud → APIs & Services → Credentials → your <b>Browser key</b>: under "Website restrictions" add <code>https://{d?.site || location.hostname}/*</code> (or leave it unrestricted).</li>
     </ol>
@@ -966,6 +999,13 @@ function FirebaseCheck() {
       {steps}
     </Card>
   );
+}
+
+function InstallBtn() {
+  const [ok, setOk] = useState(!!window.__ydInstall);
+  useEffect(() => { const on = () => setOk(true); window.addEventListener('yd-installable', on); return () => window.removeEventListener('yd-installable', on); }, []);
+  if (!ok) return null;
+  return <button type="button" className="btn ghost" title="Install the admin as an app on this device" onClick={async () => { const e = window.__ydInstall; if (!e) return; e.prompt(); await e.userChoice.catch(() => null); window.__ydInstall = null; setOk(false); }}><Ico n="device" s={16} /> Install app</button>;
 }
 
 function Bell() {
@@ -988,8 +1028,8 @@ function Login({ setup, onDone }) {
   const submit = async (e) => { e.preventDefault(); setErr(''); try { await call(setup ? '/setup' : '/login', f); onDone(); } catch (x) { setErr(x.message); } };
   return (
     <div className="login"><form onSubmit={submit}>
-      <img src="/t/yd-logo-icon-filled.png" alt="" width="48" /><h1>{setup ? 'Create your admin account' : 'Sign in to your store'}</h1>
-      {setup ? <><Input label="Store name" value={f.store_name} onChange={(v) => setF({ ...f, store_name: v })} placeholder="Yamuna Desi Store" /><Input label="Your name" value={f.name} onChange={(v) => setF({ ...f, name: v })} /></> : null}
+      <img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" width="48" /><h1>{setup ? 'Create your admin account' : 'Sign in to your store'}</h1>
+      {setup ? <><Input label="Store name" value={f.store_name} onChange={(v) => setF({ ...f, store_name: v })} placeholder="Desi Store" /><Input label="Your name" value={f.name} onChange={(v) => setF({ ...f, name: v })} /></> : null}
       <Input label="Email" type="email" value={f.email} onChange={(v) => setF({ ...f, email: v })} required autoFocus /><Input label="Password" type="password" value={f.password} onChange={(v) => setF({ ...f, password: v })} required minLength={setup ? 8 : undefined} />
       {err ? <p className="err">{err}</p> : null}<button className="btn primary wide">{setup ? 'Create account' : 'Sign in'}</button>
     </form></div>
@@ -1021,7 +1061,7 @@ function Admin() {
     <Ctx.Provider value={{ me, toast }}>
       <div className={`shell${menu ? ' menu-open' : ''}`}>
         <aside className="side">
-          <div className="store">{me.logo ? <img src={me.logo} alt="" className="store-logo" /> : <span className="dot">{me.store[0]}</span>}<div><b>{me.store}</b><small>Admin</small></div></div>
+          <div className="store"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" className="store-icon" /><div><b>{me.store}</b><small>Admin</small></div></div>
           <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} />{l}</A>)}</div>)}</nav>
           <div className="side-foot">
             <A to="/settings" className={base === '/settings' || base === '/import' ? 'on' : ''}><Ico n="gear" />Settings</A>
@@ -1034,6 +1074,7 @@ function Admin() {
             <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" s={22} /></button>
             <button type="button" className="gsearch" onClick={() => setCmd(true)}><Ico n="search" s={16} /><span>Search or jump to…</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
             <span className="sp" />
+            <InstallBtn />
             <Bell />
             <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
             <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
@@ -1048,4 +1089,6 @@ function Admin() {
   );
 }
 
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__ydInstall = e; window.dispatchEvent(new Event('yd-installable')); });
 createRoot(document.getElementById('admin')).render(<Admin />);

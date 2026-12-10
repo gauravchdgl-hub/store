@@ -34,5 +34,5 @@ export const config = {
   dataDir,
   secret: secret(),
   isProd: process.env.NODE_ENV === 'production',
-  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), // e.g. https://yamunadesistore.com
+  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), // e.g. https://desistoreeurope.store
 };

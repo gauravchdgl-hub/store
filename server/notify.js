@@ -307,7 +307,7 @@ export async function preview({ event, channel, subject, body, design, orderId }
 }
 function sampleVars() {
   const b = vars();
-  return { ...b, customer_name: 'Priya Sharma', name: 'Priya Sharma', first_name: 'Priya', last_name: 'Sharma', email: 'priya@example.com', phone: '+1 416 555 0123', order_number: 'YD1A2B3C', order_date: 'Dec 10, 2026', order_status: 'Confirmed', status: 'Confirmed', payment_status: 'Paid', payment_status_key: 'paid',
+  return { ...b, customer_name: 'Priya Sharma', name: 'Priya Sharma', first_name: 'Priya', last_name: 'Sharma', email: 'priya@example.com', phone: '+1 416 555 0123', order_number: 'DS1A2B3C', order_date: 'Dec 10, 2026', order_status: 'Confirmed', status: 'Confirmed', payment_status: 'Paid', payment_status_key: 'paid',
     subtotal: '$18.97', discount: '$0.00', discount_value: 0, shipping: '$9.90', tax: '$0.00', tax_value: 0, total: '$28.87', currency: 'USD', shipping_method: 'Standard (8–12 days)', payment_method: 'Card (Stripe)', paid: '1',
     shipping_address: 'Priya Sharma\n12 Main St\nM5V 2T6 Toronto\nCanada', billing_address: 'Priya Sharma\n12 Main St\nM5V 2T6 Toronto\nCanada', products: 'Haldiram Bhujia 400g × 2, MDH Garam Masala × 1',
     items_full: [{ title: 'Haldiram Bhujia Sev', variant: '400g', qty: 2, total: '$13.98', image: `${b.store_url}/t/email/yd-ic-bag.png` }, { title: 'MDH Garam Masala', variant: '100g', qty: 1, total: '$4.99', image: `${b.store_url}/t/email/yd-ic-leaf.png` }],

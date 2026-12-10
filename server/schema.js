@@ -78,6 +78,43 @@ export async function migrate() {
   await db.run("UPDATE orders SET payment_status = 'paid' WHERE paid_at IS NOT NULL AND payment_status = 'pending'");
   await db.run("UPDATE orders SET payment_status = 'refunded' WHERE status = 'refunded' AND paid_at IS NOT NULL");
   await db.run("UPDATE orders SET status = 'confirmed' WHERE status = 'paid'");
+  // one-time rebrand: "Yamuna Desi Store" → "Desi Store" in everything the shop already saved
+  if (!(await db.get("SELECT k FROM counters WHERE k = 'rebrand_desi_store'"))) {
+    const swaps = [
+      ['"word_1":"Yamuna","word_2":"Desi Store"', '"word_1":"Desi","word_2":"Store"'],
+      ['"word_1": "Yamuna", "word_2": "Desi Store"', '"word_1": "Desi", "word_2": "Store"'],
+      ['Yamuna Desi Store', 'Desi Store'], ['Yamuna Store', 'Desi Store'], ['YamunaDesi', 'DesiStore'],
+      ['Yamuna kitchen', 'Desi Store kitchen'], ['Yamuna app', 'Desi Store app'],
+      ['yamunadesistore@gmail.com', 'support@desistoreeurope.store'], ['support@yamunadesistore.com', 'support@desistoreeurope.store'],
+      ['https://yamunadesistore.com', 'https://desistoreeurope.store'],
+    ];
+    const cols = { settings: ['v'], templates: ['data'], drafts: ['data'], pages: ['title', 'body', 'sections', 'seo_title', 'seo_description'], menus: ['items'],
+      notify_templates: ['subject', 'body'], products: ['title', 'body_html', 'seo_title', 'seo_description', 'info'], brands: ['description', 'tagline', 'seo_title', 'seo_description', 'data'],
+      categories: ['description', 'seo_title', 'seo_description'] };
+    for (const [t, list] of Object.entries(cols)) for (const c of list) for (const [from, to] of swaps) {
+      try { await db.run(`UPDATE ${t} SET ${c} = REPLACE(${c}, ?, ?) WHERE ${c} LIKE ?`, [from, to, `%${from}%`]); } catch { /* column not in this table */ }
+    }
+    try { await db.run("UPDATE settings SET v = 'Desi Store' WHERE k = 'app_short_name' AND v IN ('Yamuna', 'Yamuna Store')"); } catch {}
+    try { await db.run("UPDATE settings SET v = 'DS' WHERE k = 'order_prefix' AND v = 'YD'"); } catch {} // new orders DS…, old YD… numbers keep working
+    // an old uploaded Yamuna logo (e.g. from the Shopify import) → back to the built-in Desi Store logo
+    const oldPic = (v) => typeof v === 'string' && /yamuna/i.test(v) && /\.(png|jpe?g|webp|svg|gif)(\?|$)/i.test(v);
+    for (const [k, nv] of [['logo', ''], ['logo_white', ''], ['favicon', ''], ['email_logo', '/t/email/yd-email-logo.png?v=ds2'], ['email_header', '/t/email/yd-email-header.jpg?v=ds2']]) {
+      try { const r = await db.get('SELECT v FROM settings WHERE k = ?', [k]); if (r && oldPic(r.v)) await db.run('UPDATE settings SET v = ? WHERE k = ?', [nv, k]); } catch {}
+    }
+    const scrub = (x) => (Array.isArray(x) ? x.map(scrub) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, oldPic(v) ? '' : scrub(v)])) : x);
+    for (const t of ['templates', 'drafts']) {
+      try {
+        for (const r of await db.all(`SELECT k, data FROM ${t} WHERE data LIKE ?`, ['%amuna%'])) {
+          try { const n = JSON.stringify(scrub(JSON.parse(r.data))); if (n !== r.data) await db.run(`UPDATE ${t} SET data = ? WHERE k = ?`, [n, r.k]); } catch {}
+        }
+      } catch {}
+    }
+    // new pictures at the same address: add ?v= so e-mail clients and browsers load the new logo
+    for (const f of ['/t/email/yd-email-header.jpg', '/t/email/yd-email-logo.png', '/t/yd-logo.webp', '/t/yd-logo.png', '/t/yd-logo-white.webp', '/t/yd-logo-icon-filled.png']) {
+      try { await db.run('UPDATE settings SET v = ? WHERE v = ?', [`${f}?v=ds2`, f]); } catch {}
+    }
+    await db.insert('counters', { k: 'rebrand_desi_store', n: 1 });
+  }
   const idx = [
     ['idx_products_status_sold', 'products', 'status, sold'],
     ['idx_products_brand', 'products', 'brand_id, status'],
