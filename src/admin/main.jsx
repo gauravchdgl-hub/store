@@ -941,10 +941,10 @@ function route(path) {
   let m;
   if (path === '/' || path === '') return <HomeWrap />;
   if (path === '/analytics') return <AnalyticsWrap key={location.search} />;
-  if (path === '/orders') return <Orders />;
+  if (path === '/orders') return <Orders key={location.search} />;
   if ((m = path.match(/^\/orders\/(\d+)$/))) return <OrderView id={m[1]} />;
-  if (path === '/tracking') return <Tracking />;
-  if (path === '/products') return <Products />;
+  if (path === '/tracking') return <Tracking key={location.search} />;
+  if (path === '/products') return <Products key={location.search} />;
   if ((m = path.match(/^\/products\/(\w+)$/))) return <ProductEdit id={m[1]} key={m[1]} />;
   if (path === '/categories') return <Categories />;
   if (path === '/brands') return <Brands />;
@@ -984,12 +984,14 @@ function Admin() {
   const [setup, setSetup] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(location.search);
   const [cmd, setCmd] = useState(false);
   useEffect(() => { const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCmd((v) => !v); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const load = async () => { try { setMe(await call('/me')); } catch { const s = await call('/setup').catch(() => ({ needed: false })); setSetup(s.needed); setMe(null); } };
   useEffect(() => {
     load();
-    const nav = () => { setPath(location.pathname.replace(/^\/admin/, '') || '/'); setMenu(false); window.scrollTo(0, 0); };
+    // the query string matters too (settings tabs, ?status=… links), so keep it in state as well
+    const nav = () => { setPath(location.pathname.replace(/^\/admin/, '') || '/'); setSearch(location.search); setMenu(false); window.scrollTo(0, 0); };
     window.addEventListener('admin-nav', nav); window.addEventListener('popstate', nav); window.addEventListener('admin-logout', () => setMe(null));
     return () => { window.removeEventListener('admin-nav', nav); window.removeEventListener('popstate', nav); };
   }, []);
@@ -1017,7 +1019,7 @@ function Admin() {
             <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
             <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
           </header>
-          <div className={`content${path === '/theme' ? ' full' : ''}`}>{route(path)}</div>
+          <div className={`content${path === '/theme' ? ' full' : ''}`}>{route(path, search)}</div>
         </div>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} go={go} commands={COMMANDS} />

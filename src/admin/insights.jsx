@@ -239,7 +239,7 @@ export function Analytics({ call, useLoad, go, A, me }) {
     <>
       <div className="pagehead hero-h"><div><h1>Analytics</h1><p className="muted">Our own visitor tracking – no cookies, nothing shared with others.</p></div>{tab !== 'live' ? <RangePicker value={range} onChange={setRange} /> : <button className="btn" onClick={reload}>Refresh</button>}</div>
       <div className="tabs pill">{TABS.map(([k, l, ic]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><Ico n={ic} s={16} /> {l}</button>)}</div>
-      {!data ? <div className="card skeleton" style={{ height: 320 }} /> : (
+      {!(data && kinds.every((k) => data[k])) ? <div className="card skeleton" style={{ height: 320 }} /> : (
         <>
           {tab === 'sources' ? <>
             <div className="cols"><div className="card"><div className="card-h"><h3>Channels</h3></div><BarList rows={data.channels.rows} label={(r) => <><Ico n={CH_ICON[r.k] || 'link'} s={15} /> {r.k}</>} extra={(r) => (r.orders ? `${r.orders} orders` : '')} /></div>
