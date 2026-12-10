@@ -166,6 +166,15 @@ export async function overview(q) {
     const d = day(new Date(new Date(`${r.from}T00:00:00Z`).getTime() + i * 86400e3));
     series.push({ d, sessions: 0, visitors: 0, orders: 0, revenue: 0, ...byD[d] });
   }
+  // previous period, day by day (for the dashed comparison line and sparklines)
+  const pvs = await db.all('SELECT substr(started,1,10) AS d, COUNT(*) AS sessions, COUNT(DISTINCT vid) AS visitors FROM visits WHERE started BETWEEN ? AND ? GROUP BY substr(started,1,10)', [r.pa, r.pb]);
+  const pos = await db.all(`SELECT substr(created_at,1,10) AS d, COUNT(*) AS orders, SUM(total_base) AS revenue FROM orders WHERE status IN ${PAID} AND created_at BETWEEN ? AND ? GROUP BY substr(created_at,1,10)`, [r.pa, r.pb]);
+  const pByD = {};
+  for (const x of pvs) pByD[x.d] = { ...pByD[x.d], sessions: num(x.sessions), visitors: num(x.visitors) };
+  for (const x of pos) pByD[x.d] = { ...pByD[x.d], orders: num(x.orders), revenue: num(x.revenue) };
+  const pStart = new Date(`${r.pa.slice(0, 10)}T00:00:00Z`).getTime();
+  series.forEach((row, i) => { const d = day(new Date(pStart + i * 86400e3)); const p = pByD[d] || {}; row.prev = { d, sessions: p.sessions || 0, visitors: p.visitors || 0, orders: p.orders || 0, revenue: p.revenue || 0 }; });
+  for (const row of series) { row.conversion = row.sessions ? (row.orders / row.sessions) * 100 : 0; row.aov = row.orders ? row.revenue / row.orders : 0; }
   const channels = (await db.all(`SELECT channel AS k, COUNT(*) AS sessions, SUM(CASE WHEN order_id IS NOT NULL THEN 1 ELSE 0 END) AS orders, COALESCE(SUM(revenue),0) AS revenue FROM visits WHERE started BETWEEN ? AND ? GROUP BY channel ORDER BY sessions DESC`, [r.a, r.b]))
     .map((x) => ({ ...x, sessions: num(x.sessions), orders: num(x.orders), revenue: num(x.revenue) }));
   const live = await db.all("SELECT sid, last_seen, source, channel, country, device, landing FROM visits WHERE last_seen >= ? ORDER BY last_seen DESC LIMIT 50", [new Date(Date.now() - 5 * 60e3).toISOString().slice(0, 19).replace('T', ' ')]);

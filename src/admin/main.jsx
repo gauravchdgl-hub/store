@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState, createContext, useContext } from 'react';
 import { createRoot } from 'react-dom/client';
 import './admin.css';
-import { Ico, Home, Analytics } from './insights.jsx';
+import { Ico, Home, Analytics, CommandPalette } from './insights.jsx';
 
 // ---------- api + helpers ----------
 async function call(path, body, isForm) {
@@ -911,6 +911,18 @@ const NAV = [
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
 ];
 const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
+const COMMANDS = [
+  ...NAV.flatMap(([g, items]) => items.map(([to, icon, label]) => ({ group: 'Go to', label, icon, to }))),
+  { group: 'Go to', label: 'Settings', icon: 'gear', to: '/settings' },
+  { group: 'Actions', label: 'Add a product', icon: 'tag', to: '/products/new', keys: 'new create' },
+  { group: 'Actions', label: 'Orders to ship', icon: 'truck', to: '/orders?status=paid', keys: 'paid fulfil' },
+  { group: 'Actions', label: 'Orders awaiting payment', icon: 'card', to: '/orders?status=pending' },
+  { group: 'Actions', label: 'Parcels that need attention', icon: 'alert', to: '/tracking', keys: 'delay exception' },
+  { group: 'Actions', label: 'Out-of-stock products', icon: 'alert', to: '/products?stock=out', keys: 'inventory' },
+  { group: 'Actions', label: 'Who is on the site now', icon: 'pulse', to: '/analytics?tab=live', keys: 'live realtime' },
+  { group: 'Actions', label: 'Open the store', icon: 'external', href: '/', keys: 'view shop' },
+  ...SETTINGS_NAV.map(([k, label, icon]) => ({ group: 'Settings', label, icon, to: k.startsWith('/') ? k : `/settings?tab=${k}` })),
+];
 function SettingsShell({ active, children }) {
   return (
     <div className="setwrap">
@@ -972,6 +984,8 @@ function Admin() {
   const [setup, setSetup] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [menu, setMenu] = useState(false);
+  const [cmd, setCmd] = useState(false);
+  useEffect(() => { const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCmd((v) => !v); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const load = async () => { try { setMe(await call('/me')); } catch { const s = await call('/setup').catch(() => ({ needed: false })); setSetup(s.needed); setMe(null); } };
   useEffect(() => {
     load();
@@ -998,7 +1012,7 @@ function Admin() {
         <div className="main">
           <header className="top">
             <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" s={22} /></button>
-            <form className="gsearch" onSubmit={(e) => { e.preventDefault(); const v = e.target.q.value.trim(); if (!v) return; go(/^[A-Z]{1,4}[A-Z0-9]{5,}$/i.test(v) || v.includes('@') ? `/orders?q=${encodeURIComponent(v)}` : `/products?q=${encodeURIComponent(v)}`); e.target.reset(); }}><Ico n="search" s={16} /><input name="q" placeholder="Search orders, emails or products" /></form>
+            <button type="button" className="gsearch" onClick={() => setCmd(true)}><Ico n="search" s={16} /><span>Search or jump to…</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
             <span className="sp" />
             <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
             <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
@@ -1006,6 +1020,8 @@ function Admin() {
           <div className={`content${path === '/theme' ? ' full' : ''}`}>{route(path)}</div>
         </div>
       </div>
+      <CommandPalette open={cmd} onClose={() => setCmd(false)} go={go} commands={COMMANDS} />
+      <nav className="bottomnav">{[['/', 'home', 'Home'], ['/orders', 'orders', 'Orders'], ['/products', 'tag', 'Products'], ['/analytics', 'chart', 'Analytics']].map(([to, ic, l]) => <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} s={20} /><span>{l}</span></A>)}<button type="button" onClick={() => setMenu(true)}><Ico n="menu" s={20} /><span>More</span></button></nav>
       <div className="toasts">{toasts.map((t) => <div key={t.id} className={`toast${t.err ? ' err' : ''}`}>{t.msg}</div>)}</div>
     </Ctx.Provider>
   );

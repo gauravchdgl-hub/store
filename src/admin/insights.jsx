@@ -65,7 +65,7 @@ export function RangePicker({ value, onChange }) {
 export const rangeQS = (r) => new URLSearchParams(r.from ? { from: r.from, to: r.to } : { days: r.days }).toString();
 
 // ---------- area chart: one measure over time, crosshair + tooltip ----------
-export function AreaChart({ data, k, label, fmtV = (v) => nf(v), height = 220, color = 'var(--accent)' }) {
+export function AreaChart({ data, k, label, fmtV = (v) => nf(v), height = 220, color = 'var(--accent)', compare = false }) {
   const ref = useRef(null);
   const box = useRef(null);
   const [hover, setHover] = useState(null);
@@ -77,13 +77,15 @@ export function AreaChart({ data, k, label, fmtV = (v) => nf(v), height = 220, c
   }, []);
   const H = height, L = 44, R = 12, T = 14, B = 26;
   const vals = data.map((d) => d[k] || 0);
-  const maxRaw = Math.max(1, ...vals);
+  const pvals = compare ? data.map((d) => d.prev?.[k] || 0) : [];
+  const maxRaw = Math.max(1, ...vals, ...pvals);
   const step = niceStep(maxRaw / 4);
   const max = Math.ceil(maxRaw / step) * step;
   const x = (i) => L + (data.length <= 1 ? (W - L - R) / 2 : (i / (data.length - 1)) * (W - L - R));
   const y = (v) => T + (1 - v / max) * (H - T - B);
   const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const area = `${line}L${x(vals.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+  const pline = pvals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const ticks = [0, 1, 2, 3, 4].map((i) => (max / 4) * i);
   const every = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(W / 110))));
   const onMove = (e) => {
@@ -99,16 +101,28 @@ export function AreaChart({ data, k, label, fmtV = (v) => nf(v), height = 220, c
         <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".22" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
         {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid" /><text x={L - 8} y={y(t) + 4} className="axis" textAnchor="end">{compact(t)}</text></g>)}
         {data.map((d, i) => ((i % every === 0 && data.length - 1 - i >= every * 0.7) || i === data.length - 1 ? <text key={d.d} x={x(i)} y={H - 6} className="axis" textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}>{short(d.d)}</text> : null))}
+        {compare ? <path d={pline} fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="5 5" strokeLinejoin="round" /> : null}
         <path d={area} fill={`url(#${id})`} />
         <path d={line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         {hover != null ? <g><line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="cross" /><circle cx={x(hover)} cy={y(vals[hover])} r="4.5" fill={color} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" /></g> : null}
       </svg>
-      {hover != null ? <div className="tip" style={{ left: `${(x(hover) / W) * 100}%` }}><small>{short(data[hover].d)}</small><b>{fmtV(vals[hover])}</b><span>{label}</span></div> : null}
+      {hover != null ? <div className="tip" style={{ left: Math.min(Math.max(x(hover), 90), W - 90) }}><small>{short(data[hover].d)}</small><b>{fmtV(vals[hover])}</b><span>{label}</span>{compare ? <span className="tip-prev">{short(data[hover].prev.d)}: {fmtV(pvals[hover])}</span> : null}</div> : null}
+      {compare ? <div className="legend"><span><i className="lg-solid" />This period</span><span><i className="lg-dash" />Previous period</span></div> : null}
     </div>
   );
 }
 function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-9))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
 const compact = (v) => (v >= 1e6 ? `${nf(v / 1e6, 1)}M` : v >= 1e3 ? `${nf(v / 1e3, v >= 1e4 ? 0 : 1)}k` : nf(v, v % 1 ? 1 : 0));
+
+// ---------- tiny trend line for KPI cards ----------
+export function Spark({ vals, w = 120, h = 36, color = 'var(--accent)' }) {
+  if (!vals.length) return null;
+  const max = Math.max(1e-9, ...vals), min = Math.min(...vals, 0);
+  const x = (i) => (vals.length <= 1 ? w / 2 : (i / (vals.length - 1)) * w);
+  const y = (v) => h - 3 - ((v - min) / (max - min || 1)) * (h - 6);
+  const d = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  return <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path d={`${d}L${w},${h}L0,${h}Z`} fill={color} opacity=".08" /><path d={d} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+}
 
 // ---------- ranked bars (one hue, magnitude) ----------
 export function BarList({ rows, label = (r) => r.k, value = (r) => r.sessions, fmtV = nf, extra, empty = 'No data yet.', limit = 8 }) {
@@ -151,13 +165,15 @@ export function Home({ call, useLoad, me, go, A, Badge, date, fmt, ops }) {
   const hour = new Date().getHours();
   const hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const [metric, setMetric] = useState('revenue');
-  const M = { revenue: ['Sales', (v) => money(v, base)], orders: ['Orders', nf], sessions: ['Visits', nf], visitors: ['Visitors', nf] };
+  const M = { revenue: ['Sales', (v) => money(v, base)], orders: ['Orders', nf], sessions: ['Visits', nf], visitors: ['Visitors', nf], conversion: ['Conversion rate', (v) => pct(v, 2)], aov: ['Average order', (v) => money(v, base)] };
   return (
     <>
-      <div className="pagehead hero-h">
-        <div><h1>{hi}, {me.admin.name || me.admin.email.split('@')[0]}</h1><p className="muted">Here is how your store is doing.</p></div>
-        <RangePicker value={range} onChange={setRange} />
+      <div className="welcome">
+        <div className="welcome-t"><span className="welcome-k">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span><h1>{hi}, {me.admin.name || me.admin.email.split('@')[0]} 👋</h1>
+          <p>{data ? <>You made <b>{money(data.cur.revenue, base)}</b> from <b>{nf(data.cur.orders)}</b> order{data.cur.orders === 1 ? '' : 's'} in this period{data.live.count ? <> · <b>{data.live.count}</b> people are browsing right now</> : null}.</> : 'Loading your numbers…'}</p></div>
+        <div className="welcome-a"><A to="/products/new" className="btn wbtn"><Ico n="tag" s={16} />Add product</A><A to="/orders?status=paid" className="btn wbtn"><Ico n="truck" s={16} />Ship orders</A><a href="/" target="_blank" rel="noreferrer" className="btn wbtn ghostw"><Ico n="external" s={16} />View store</a></div>
       </div>
+      <div className="pagehead hero-h"><div><h2 className="h2">Performance</h2></div><RangePicker value={range} onChange={setRange} /></div>
       {ops ? <div className="attn">
         <A to="/orders?status=paid" className={`attn-i${ops.toShip ? ' hot' : ''}`}><Ico n="orders" /><div><b>{ops.toShip}</b><span>orders to ship</span></div></A>
         <A to="/orders?status=pending" className="attn-i"><Ico n="card" /><div><b>{ops.pending}</b><span>awaiting payment</span></div></A>
@@ -168,14 +184,15 @@ export function Home({ call, useLoad, me, go, A, Badge, date, fmt, ops }) {
         <>
           <div className="kpis">
             {[['revenue', 'Sales', money(data.cur.revenue, base), data.cur.revenue, data.prev.revenue], ['orders', 'Orders', nf(data.cur.orders), data.cur.orders, data.prev.orders], ['sessions', 'Visits', nf(data.cur.sessions), data.cur.sessions, data.prev.sessions], ['visitors', 'Visitors', nf(data.cur.visitors), data.cur.visitors, data.prev.visitors]].map(([k, l, v, c, p]) => (
-              <button type="button" key={k} className={`kpi${metric === k ? ' on' : ''}`} onClick={() => setMetric(k)}><small>{l}</small><b>{v}</b><Delta cur={c} prev={p} /></button>
+              <button type="button" key={k} className={`kpi${metric === k ? ' on' : ''}`} onClick={() => setMetric(k)}><small>{l}</small><b>{v}</b><div className="kpi-f"><Delta cur={c} prev={p} /><Spark vals={data.series.map((x) => x[k])} /></div></button>
             ))}
-            <div className="kpi"><small>Conversion rate</small><b>{pct(data.cur.conversion, 2)}</b><Delta cur={data.cur.conversion} prev={data.prev.conversion} /></div>
-            <div className="kpi"><small>Average order</small><b>{money(data.cur.aov, base)}</b><Delta cur={data.cur.aov} prev={data.prev.aov} /></div>
+            {[['conversion', 'Conversion rate', pct(data.cur.conversion, 2), data.cur.conversion, data.prev.conversion], ['aov', 'Average order', money(data.cur.aov, base), data.cur.aov, data.prev.aov]].map(([k, l, v, c, p]) => (
+              <button type="button" key={k} className={`kpi${metric === k ? ' on' : ''}`} onClick={() => setMetric(k)}><small>{l}</small><b>{v}</b><div className="kpi-f"><Delta cur={c} prev={p} /><Spark vals={data.series.map((x) => x[k])} /></div></button>
+            ))}
           </div>
           <div className="card">
             <div className="card-h"><h3>{M[metric][0]} · {data.range.from === data.range.to ? short(data.range.from) : `${short(data.range.from)} – ${short(data.range.to)}`}</h3><span className="muted small">vs previous {data.range.days} day{data.range.days > 1 ? 's' : ''}</span></div>
-            <AreaChart data={data.series} k={metric} label={M[metric][0]} fmtV={M[metric][1]} />
+            <AreaChart data={data.series} k={metric} label={M[metric][0]} fmtV={M[metric][1]} compare={!['conversion', 'aov'].includes(metric)} height={260} />
           </div>
           <div className="cols">
             <div className="card"><div className="card-h"><h3>Where visitors come from</h3><A to="/analytics?tab=sources" className="lnk">All sources →</A></div>
@@ -250,5 +267,38 @@ export function Analytics({ call, useLoad, go, A, me }) {
         </>
       )}
     </>
+  );
+}
+
+
+// ---------- Ctrl/⌘ + K: jump anywhere ----------
+export function CommandPalette({ open, onClose, go, commands }) {
+  const [q, setQ] = useState('');
+  const [i, setI] = useState(0);
+  const input = useRef(null);
+  useEffect(() => { if (open) { setQ(''); setI(0); setTimeout(() => input.current?.focus(), 10); } }, [open]);
+  if (!open) return null;
+  const t = q.trim().toLowerCase();
+  let list = commands.filter((c) => !t || `${c.group} ${c.label} ${c.keys || ''}`.toLowerCase().includes(t));
+  if (t) list = [...list, { group: 'Search', label: `Orders matching “${q.trim()}”`, icon: 'orders', to: `/orders?q=${encodeURIComponent(q.trim())}` }, { group: 'Search', label: `Products matching “${q.trim()}”`, icon: 'tag', to: `/products?q=${encodeURIComponent(q.trim())}` }];
+  const run = (c) => { onClose(); if (c.href) window.open(c.href, '_blank'); else go(c.to); };
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setI((v) => Math.min(list.length - 1, v + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setI((v) => Math.max(0, v - 1)); }
+    else if (e.key === 'Enter' && list[i]) { e.preventDefault(); run(list[i]); }
+    else if (e.key === 'Escape') onClose();
+  };
+  let last = '';
+  return (
+    <div className="cmdk-veil" onMouseDown={onClose}>
+      <div className="cmdk" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="Command menu">
+        <div className="cmdk-in"><Ico n="search" /><input ref={input} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={key} placeholder="Jump to a page, setting or action…" /><kbd>Esc</kbd></div>
+        <div className="cmdk-list">{list.map((c, k) => { const head = c.group !== last ? (last = c.group) : null; return (
+          <React.Fragment key={k}>{head ? <div className="cmdk-g">{head}</div> : null}
+            <button type="button" className={k === i ? 'on' : ''} onMouseEnter={() => setI(k)} onClick={() => run(c)}><Ico n={c.icon} s={16} /><span>{c.label}</span>{c.hint ? <small>{c.hint}</small> : null}</button>
+          </React.Fragment>); })}
+          {!list.length ? <p className="muted small" style={{ padding: 16 }}>Nothing found.</p> : null}</div>
+      </div>
+    </div>
   );
 }
