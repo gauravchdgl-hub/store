@@ -1,0 +1,214 @@
+[
+ {
+  "id": "hero",
+  "type": "yd-brands-hero",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "point",
+    "settings": {
+     "icon": "leaf",
+     "title": "Authentic\nIndian Brands"
+    }
+   },
+   {
+    "type": "point",
+    "settings": {
+     "icon": "shield",
+     "title": "Genuine & Quality\nProducts"
+    }
+   },
+   {
+    "type": "point",
+    "settings": {
+     "icon": "box",
+     "title": "Wide Range for\nYour Daily Needs"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cats",
+  "type": "yd-categories",
+  "settings": {
+   "heading": "Shop by Indian Product Categories",
+   "view_all_label": "View All Categories",
+   "view_all_link": "/collections",
+   "per_row": 9,
+   "pt": 28
+  },
+  "blocks": [
+   {
+    "type": "category",
+    "settings": {
+     "title": "Atta, Rice & Grains"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Spices & Masalas"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Snacks & Namkeen"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Sweets & Desserts"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Tea, Coffee & Beverages"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Ayurveda & Health"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Pooja Essentials"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Personal & Beauty Care"
+    }
+   },
+   {
+    "type": "category",
+    "settings": {
+     "title": "Baby & Kids Care"
+    }
+   }
+  ]
+ },
+ {
+  "id": "featured",
+  "type": "yd-brands",
+  "settings": {
+   "heading": "Featured Brands",
+   "source": "blocks",
+   "show_grid": true,
+   "view_all_label": "View All Brands",
+   "pt": 28
+  },
+  "blocks": [
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Patanjali"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Haldiram's"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Aashirvaad"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "MDH"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Tata"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Dabur"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Himalaya"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Amul"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Bikano"
+    }
+   },
+   {
+    "type": "brand",
+    "settings": {
+     "name": "Vicco"
+    }
+   }
+  ]
+ },
+ {
+  "id": "shop",
+  "type": "yd-brand-shop",
+  "settings": {
+   "pt": 28
+  },
+  "blocks": []
+ },
+ {
+  "id": "reviews",
+  "type": "yd-testimonials",
+  "settings": {
+   "style": "light",
+   "top_stars": false,
+   "pt": 28,
+   "pb": 32
+  },
+  "blocks": [
+   {
+    "type": "review",
+    "settings": {
+     "name": "Aarav S.",
+     "place": "New York, NY",
+     "text": "Fast delivery to my door and everything was perfectly packed!"
+    }
+   },
+   {
+    "type": "review",
+    "settings": {
+     "name": "Priya M.",
+     "place": "San Francisco, CA",
+     "text": "Tastes just like back home! The Aashirvaad Atta is always fresh."
+    }
+   },
+   {
+    "type": "review",
+    "settings": {
+     "name": "Rahul K.",
+     "place": "Chicago, IL",
+     "text": "Loved the quick response and genuine products."
+    }
+   }
+  ]
+ }
+]

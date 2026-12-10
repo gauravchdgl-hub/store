@@ -1,0 +1,50 @@
+[
+ {
+  "id": "main",
+  "type": "yd-contact",
+  "settings": {
+   "email": "support@desistoreeurope.store",
+   "phone": "+91 85955 53056",
+   "whatsapp": "918595553056",
+   "ways_title": ""
+  },
+  "blocks": [
+   {
+    "type": "way",
+    "settings": {
+     "icon": "box",
+     "title": "Track Your Order",
+     "text": "Check your order status",
+     "link": "/pages/track-order"
+    }
+   },
+   {
+    "type": "way",
+    "settings": {
+     "icon": "returns",
+     "title": "Returns & Refunds",
+     "text": "Easy returns and refunds",
+     "link": "/pages/returns-refunds"
+    }
+   },
+   {
+    "type": "way",
+    "settings": {
+     "icon": "question",
+     "title": "FAQs",
+     "text": "Find quick answers",
+     "link": "/pages/faqs"
+    }
+   },
+   {
+    "type": "way",
+    "settings": {
+     "icon": "support",
+     "title": "Customer Support",
+     "text": "Need more help? Talk to us",
+     "link": "/pages/contact#yd-contact-form"
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "id": "main",
+  "type": "yd-main-collection",
+  "settings": {
+   "category_menu": "main-menu"
+  },
+  "blocks": []
+ }
+]
