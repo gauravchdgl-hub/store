@@ -154,6 +154,51 @@ Order confirmation, shipped email aur owner ke liye new-order alert yahin se jaa
 - Google Search Console mein `sitemap.xml` submit karo.
 - Food products: ingredients/allergen info English mein.
 
+## 7. Mobile OTP login (Firebase) – naya project
+Code mein OTP pehle se bana hai (email code, mobile SMS, Google). Sirf naye Firebase project ki keys daalni hain.
+1. console.firebase.google.com → **Create a project** (Analytics zaroori nahi).
+2. **Upgrade → Blaze plan** (asli SMS ke liye zaroori). Google Cloud Billing mein budget alert laga do.
+3. Project Overview → **`</>` Web app** → register → `apiKey`, `authDomain`, `projectId`, `appId` copy karo.
+4. **Security/Build → Authentication → Sign-in method** → **Phone** enable (aur chaho to **Google**).
+5. **Authentication → Settings → SMS region policy** → **United States** aur **Canada** allow karo (naye project mein koi country allowed nahi hoti).
+6. **Settings → Authorized domains** → `yamunadesistore.com` (aur `www.` wala) add karo.
+7. Test ke liye: Sign-in method → Phone → **Phone numbers for testing** (fake number + 6-digit code, SMS free).
+8. Store Admin → **Settings → Login (OTP)** → chaaro keys paste karo → Save. Purani `yamuna-desi-store` project ki keys yahin badal jaati hain.
+
+## 8. Order tracking – multiple logistics
+Har order mein ek se zyada shipment (parcel) ho sakte hain, har ek alag logistics partner ka. Customer ko sirf aapka apna tracking page dikhta hai – **courier ka naam kahin nahi** (updates mein se naam hata kar "our delivery partner" likha jaata hai).
+
+Updates 3 tarah se aate hain (har shipment ke liye chuno):
+| Source | Kab use karein |
+|---|---|
+| **Automatic (17TRACK)** | DHL, FedEx, UPS, USPS, Canada Post, Aramex, India Post, DTDC… 3,000+ couriers. Number daalo, baaki khud. |
+| **Apna app (webhook)** | Aapka ShipGlobal tracking app (Render wala) updates `/hooks/tracking` pe bhejta hai. |
+| **Haath se** | Admin mein status + text khud daalo. |
+
+Setup:
+1. 17track.net → API → account → **Security key** copy karo.
+2. Admin → **Settings → Tracking** → key paste karo. 17TRACK dashboard → Webhook URL: `https://yamunadesistore.com/hooks/17track`.
+3. Usi page pe **Logistics partners** list edit karo (naam sirf admin ko dikhte hain).
+4. Apne app ke liye ek lamba random **secret** daalo. App se bhejo:
+```
+POST https://yamunadesistore.com/hooks/tracking
+Authorization: Bearer <secret>
+Content-Type: application/json
+
+{ "order": "YD12AB34", "number": "AWB123", "carrier": "shipglobal",
+  "status": "in_transit", "eta": "2026-12-20",
+  "events": [{ "time": "2026-12-12T10:00:00Z", "description": "Departed origin hub", "location": "Delhi" }] }
+```
+   Pehli baar `order` bhejne se shipment khud ban jaata hai; baad mein sirf `number` kaafi hai. Status: `info_received, in_transit, out_for_delivery, available_for_pickup, delivery_failed, delivered, exception`.
+5. (Optional) **Send every tracking change to** → apne WhatsApp bot ka URL. Har change pe JSON jaata hai (`shipment.shipped`, `shipment.out_for_delivery`, `shipment.delivered`…), header `X-Signature` = HMAC-SHA256(body, secret).
+
+Roz ka kaam:
+- Order kholo → **Shipments → Add shipment** → partner + AWB → Add. Order khud **Shipped** ho jaata hai aur customer ko email jaata hai.
+- Saare parcel deliver hote hi order khud **Delivered**.
+- Admin → **Tracking** page: saare active parcels, "Out for delivery", "Needs attention" (delay / missed delivery), "Check all now".
+- Customer: order page / My Account / Track Order page pe progress bar, expected date, saare updates aur Refresh button.
+- Emails: shipped, out for delivery, delivered, missed delivery, delay (Settings → Tracking mein on/off).
+
 ## Apne computer pe chalana (test)
 ```bash
 npm install

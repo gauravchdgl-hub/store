@@ -232,7 +232,7 @@ function OrderRow({ o }) {
       <span className="ya-r-imgs">{(o.items || []).slice(0, 2).map((i, k) => (i.image ? <img key={k} src={/cdn\.shopify/.test(i.image) ? `${i.image}${i.image.includes('?') ? '&' : '?'}width=120` : i.image} alt="" loading="lazy" /> : null))}</span>
       <span className="ya-r-info"><b>Order {o.number}</b><small>{String(o.created_at).slice(0, 10)} <i>|</i> {n} Item{n !== 1 ? 's' : ''}</small></span>
       <b className="ya-r-total">{o.currency} {Number(o.total).toFixed(2)}</b>
-      <span className={`ya-dot ${cls}`}>{label}</span>
+      <span className={`ya-dot ${cls}`}>{o.track && !['cancelled', 'refunded'].includes(o.status) ? o.track : label}</span>
       <a className={`ya-btn ${cls === 'is-ok' || cls === 'is-cancel' ? 'ya-btn-line' : 'ya-btn-orange'} ya-btn-sm`} href={`/orders/${o.token}`}>{cls === 'is-ok' || cls === 'is-cancel' ? 'View Details' : <><Icon name="truck" size={16} /> Track Order</>}</a>
     </li>
   );

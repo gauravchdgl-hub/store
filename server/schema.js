@@ -35,6 +35,7 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS subscribers (email ${S()} PRIMARY KEY, source ${S(40)}, created_at DATETIME)${E}`,
     `CREATE TABLE IF NOT EXISTS otp_codes (k ${S()} PRIMARY KEY, code_hash ${S(80)} NOT NULL, tries INT NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS jobs (k ${S(60)} PRIMARY KEY, status ${S(20)}, done INT NOT NULL DEFAULT 0, total INT NOT NULL DEFAULT 0, message TEXT, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS shipments (id ${ID}, order_id BIGINT NOT NULL, carrier ${S(40)} NOT NULL DEFAULT 'other', carrier_code INT NULL, number ${S(120)}, source ${S(12)} NOT NULL DEFAULT 'manual', registered TINYINT NOT NULL DEFAULT 0, status ${S(30)} NOT NULL DEFAULT 'info_received', sub_status ${S(60)}, eta ${S(40)}, last_event TEXT, events ${TXT}, providers TEXT, notified ${S(200)}, last_sync DATETIME NULL, delivered_at DATETIME NULL, created_at DATETIME, updated_at DATETIME)${E}`,
     `CREATE TABLE IF NOT EXISTS messages (id ${ID}, name ${S(120)}, email ${S()}, phone ${S(40)}, subject ${S(200)}, body TEXT, created_at DATETIME)${E}`,
   ];
   for (const t of tables) await db.exec(t);
@@ -56,6 +57,9 @@ export async function migrate() {
     ['idx_items_order', 'order_items', 'order_id'],
     ['idx_events_order', 'order_events', 'order_id'],
     ['idx_sessions_exp', 'sessions', 'expires_at'],
+    ['idx_ship_order', 'shipments', 'order_id'],
+    ['idx_ship_number', 'shipments', 'number'],
+    ['idx_ship_status', 'shipments', 'status, last_sync'],
   ];
   for (const [name, table, cols] of idx) {
     if (my) {

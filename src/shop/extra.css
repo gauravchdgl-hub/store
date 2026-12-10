@@ -42,3 +42,45 @@ body{display:block}
 .yd-nohover .yd-mega,.yd-nohover .yd-menu .yd-drop,.yd-nohover .yd-acc-drop{display:none!important}
 
 .ya-namerow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.ya-nav a.is-on{background:var(--ya-soft,#fdf3ec);color:var(--yd-orange)}#ya-recaptcha{height:0}
+
+/* ---- live order tracking ---- */
+.yd-trk{padding:24px;margin:0 0 16px;border-radius:16px;border:1px solid #E5E7EB;background:#fff}
+.yd-trk-head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.yd-trk-head>div{flex:1;min-width:200px}
+.yd-trk-head h2{margin:0;font-size:24px;line-height:1.3;color:#071D49}
+.yd-trk-head p{margin:4px 0 0;font-size:14px;color:#64748B}.yd-trk-head p b{color:#111827}
+.yd-trk-kicker{margin:0 0 2px!important;font-size:12px!important;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F56600!important}
+.yd-trk-ic{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:#FFF4E8;color:#F56600}
+.yd-trk.is-delivered .yd-trk-ic{background:#DCFCE7;color:#16A34A}
+.yd-trk.is-exception .yd-trk-ic,.yd-trk.is-delivery_failed .yd-trk-ic{background:#FEF3C7;color:#B45309}
+.yd-trk-no{display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:center;text-align:left;padding:8px 12px;border:1px solid #E5E7EB;border-radius:10px;background:#FFF9F2;font:inherit;cursor:pointer;color:#111827}
+.yd-trk-no small{grid-column:1/-1;font-size:12px;color:#64748B}.yd-trk-no b{font-size:14px;letter-spacing:.02em}.yd-trk-no span{font-size:12px;color:#F56600;display:inline-flex}
+.yd-trk-no:hover{border-color:#F56600}
+.yd-trk-steps{--n:5;list-style:none;margin:24px 0 8px;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr);counter-reset:s}
+.yd-trk-steps li{position:relative;text-align:center;font-size:12px;font-weight:600;color:#94A3B8;padding-top:28px;line-height:1.3}
+.yd-trk-steps li i{position:absolute;top:0;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:2px solid #CBD5E1;z-index:1}
+.yd-trk-steps li:before{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:#E5E7EB}
+.yd-trk-steps li:first-child:before{display:none}
+.yd-trk-steps li.is-done{color:#071D49}
+.yd-trk-steps li.is-done i{background:#F56600;border-color:#F56600;box-shadow:0 0 0 4px #FFF4E8}
+.yd-trk-steps li.is-done:before{background:#F56600}
+.yd-trk.is-delivered .yd-trk-steps li.is-done i,.yd-trk.is-delivered .yd-trk-steps li.is-done:before{background:#16A34A;border-color:#16A34A;box-shadow:0 0 0 4px #DCFCE7}
+.yd-trk-events{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid #E5E7EB}
+.yd-trk-events li{position:relative;display:flex;gap:16px;padding:12px 0 12px 0}
+.yd-trk-events li:after{content:"";position:absolute;left:5px;top:28px;bottom:-12px;width:2px;background:#E5E7EB}
+.yd-trk-events li:last-child:after{display:none}
+.yd-trk-dot{flex:none;width:12px;height:12px;margin-top:4px;border-radius:50%;background:#CBD5E1;position:relative;z-index:1}
+.yd-trk-events li.is-last .yd-trk-dot{background:#F56600;box-shadow:0 0 0 4px #FFF4E8}
+.yd-trk-events b{display:block;font-size:14px;font-weight:600;color:#111827;line-height:1.45}
+.yd-trk-events li:not(.is-last) b{font-weight:500;color:#334155}
+.yd-trk-events small{display:block;margin-top:2px;font-size:12px;color:#64748B}
+.yd-trk-empty{margin:16px 0 0;padding:12px 16px;border-radius:10px;background:#FFF9F2;font-size:14px;color:#64748B}
+.yd-trk-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:8px;padding-top:12px;border-top:1px solid #E5E7EB;font-size:12px;color:#64748B;flex-wrap:wrap}
+.yd-trk-upd{display:inline-flex;gap:12px;align-items:center}
+.yd-trk-link{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:#F56600;cursor:pointer}
+.yd-trk-link:hover{text-decoration:underline}.yd-trk-link:disabled{opacity:.6;cursor:wait}
+@media (max-width:640px){
+  .yd-trk{padding:16px}.yd-trk-head h2{font-size:20px}
+  .yd-trk-steps li{font-size:11px}
+  .yd-trk-no{width:100%}
+}

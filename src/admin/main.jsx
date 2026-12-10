@@ -135,12 +135,116 @@ function Orders() {
   );
 }
 
+// ---------- shipments (many logistics partners per order) ----------
+const SHIP_SRC = [['17track', 'Automatic (17TRACK)'], ['push', 'From my own app (webhook)'], ['manual', 'I update it by hand']];
+const ShipBadge = ({ s, label }) => <span className={`badge sb-${s}`}>{label || s}</span>;
+function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
+  const toast = useToast();
+  const parts = meta?.partners || [];
+  const [f, setF] = useState({ carrier: parts[0]?.key || 'other', number: '', source: meta?.auto ? '17track' : 'manual', notify: true });
+  const [open, setOpen] = useState(null);
+  const [ev, setEv] = useState({ status: 'in_transit', description: '', location: '', time: '' });
+  const [busy, setBusy] = useState('');
+  const run = async (key, fn, ok) => { setBusy(key); try { await fn(); if (ok) toast(ok); reload(); } catch (e) { toast(e.message, true); } setBusy(''); };
+  const add = (e) => { e.preventDefault(); run('add', () => call(`/orders/${orderId}/shipments`, f), 'Shipment added').then(() => setF({ ...f, number: '' })); };
+  return (
+    <Card title={`Shipments${list.length ? ` (${list.length})` : ''}`}>
+      {legacy && !list.length ? <p className="muted small">Old tracking field: <b>{legacy}</b> – add it below as a shipment to track it live.</p> : null}
+      {list.map((sh) => (
+        <div className="ship" key={sh.id}>
+          <div className="ship-top">
+            <div><b>{sh.carrierName}</b> {sh.link ? <a href={sh.link} target="_blank" rel="noreferrer">{sh.number} ↗</a> : <span>{sh.number || '—'}</span>}<br />
+              <small className="muted">{SHIP_SRC.find((x) => x[0] === sh.source)?.[1]}{sh.eta ? ` · ETA ${sh.eta.slice(0, 10)}` : ''}{sh.last_sync ? ` · checked ${date(sh.last_sync)}` : ''}</small>
+              {sh.sub_status ? <><br /><small className="muted">{sh.sub_status}</small></> : null}</div>
+            <ShipBadge s={sh.status} label={sh.statusLabel} />
+          </div>
+          {sh.events[0] ? <p className="small ship-last">{sh.events[0].d} <span className="muted">{sh.events[0].l} · {date(sh.events[0].t?.replace('T', ' '))}</span></p> : null}
+          <div className="row">
+            {sh.source === '17track' ? <button className="btn" disabled={busy === `s${sh.id}`} onClick={() => run(`s${sh.id}`, () => call(`/shipments/${sh.id}`, { action: 'sync' }), 'Updated')}>{busy === `s${sh.id}` ? 'Checking…' : 'Refresh now'}</button> : null}
+            <button className="btn" onClick={() => setOpen(open === sh.id ? null : sh.id)}>{open === sh.id ? 'Close' : `Updates (${sh.events.length})`}</button>
+            <button className="btn danger" onClick={() => { if (confirm('Remove this shipment?')) run('d', () => call(`/shipments/${sh.id}`, { action: 'delete' }), 'Removed'); }}>Remove</button>
+          </div>
+          {open === sh.id ? (
+            <div className="ship-more">
+              <ul className="timeline">{sh.events.map((e, i) => <li key={i}><b>{e.d}</b> <small className="muted">{date(String(e.t || '').replace('T', ' '))}{e.l ? ` · ${e.l}` : ''}</small></li>)}</ul>
+              <h4>Add an update by hand</h4>
+              <Select label="Status" value={ev.status} onChange={(v) => setEv({ ...ev, status: v })} options={Object.entries(meta?.statuses || {})} />
+              <Input label="What happened" value={ev.description} onChange={(v) => setEv({ ...ev, description: v })} placeholder="Arrived at the destination country" />
+              <div className="row"><Input label="Place" value={ev.location} onChange={(v) => setEv({ ...ev, location: v })} placeholder="New York, US" /><Input label="Time" type="datetime-local" value={ev.time} onChange={(v) => setEv({ ...ev, time: v })} /></div>
+              <button className="btn primary" onClick={() => run('e', () => call(`/shipments/${sh.id}`, { action: 'event', ...ev, time: ev.time ? new Date(ev.time).toISOString() : '' }), 'Update added').then(() => setEv({ ...ev, description: '', location: '' }))}>Add update</button>
+              <p className="muted small">Customers see this text on their tracking page (courier names are removed automatically).</p>
+            </div>
+          ) : null}
+        </div>
+      ))}
+      <form onSubmit={add} className="ship-add">
+        <h4>{list.length ? 'Add another shipment' : 'Add shipment'}</h4>
+        <Select label="Logistics partner" value={f.carrier} onChange={(v) => setF({ ...f, carrier: v })} options={parts.map((p) => [p.key, p.name])} />
+        <Input label="Tracking / AWB number" value={f.number} onChange={(v) => setF({ ...f, number: v })} />
+        <Select label="Updates come from" value={f.source} onChange={(v) => setF({ ...f, source: v })} options={SHIP_SRC} help={f.source === '17track' && !meta?.auto ? 'Add your 17TRACK key in Settings → Tracking first.' : ''} />
+        <Check label="E-mail the customer" value={f.notify} onChange={(v) => setF({ ...f, notify: v })} />
+        <button className="btn primary" disabled={busy === 'add'}>{busy === 'add' ? 'Adding…' : 'Add shipment'}</button>
+      </form>
+    </Card>
+  );
+}
+
+function Tracking() {
+  const toast = useToast();
+  const [f, setF] = useState({ status: 'active', q: '', carrier: '', page: 1 });
+  const { data, reload } = useLoad(() => call(`/shipments?${new URLSearchParams(f)}`), [f.status, f.carrier, f.page]);
+  const [busy, setBusy] = useState(false);
+  const c = data?.counts || {};
+  const sum = (...k) => k.reduce((a, x) => a + (c[x] || 0), 0);
+  const TABS = [['active', 'Active', sum('info_received', 'in_transit', 'out_for_delivery', 'available_for_pickup', 'delivery_failed', 'exception', 'not_found', 'pending')], ['out_for_delivery', 'Out for delivery', sum('out_for_delivery')], ['problem', 'Needs attention', sum('exception', 'delivery_failed', 'not_found', 'expired')], ['delivered', 'Delivered', sum('delivered')], ['', 'All', Object.values(c).reduce((a, b) => a + b, 0)]];
+  const syncAll = async () => { setBusy(true); try { const r = await call('/shipments/sync', {}); toast(`Checked – ${r.updated} updated`); reload(); } catch (e) { toast(e.message, true); } setBusy(false); };
+  return (
+    <>
+      <div className="pagehead"><h1>Tracking</h1>{data?.auto ? <button className="btn" disabled={busy} onClick={syncAll}>{busy ? 'Checking…' : 'Check all now'}</button> : <A to="/settings?tab=tracking" className="btn">Connect 17TRACK</A>}</div>
+      <div className="tabs">{TABS.map(([k, l, n]) => <button key={k} className={f.status === k ? 'on' : ''} onClick={() => setF({ ...f, status: k, page: 1 })}>{l} <small className="muted">{n}</small></button>)}</div>
+      <Card pad={false}>
+        <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); reload(); }}>
+          <input placeholder="Search tracking number, order number, email" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+          <select value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value, page: 1 })}><option value="">All partners</option>{(data?.partners || []).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</select>
+          <button className="btn">Search</button>
+        </form>
+        <table className="tbl"><thead><tr><th>Order</th><th>Partner</th><th>Tracking no.</th><th>Status</th><th>Latest update</th><th>ETA</th></tr></thead>
+          <tbody>{data?.rows.map((r) => <tr key={r.id} className="click" onClick={() => go(`/orders/${r.order_id}`)}><td><b>{r.order_number}</b><br /><small className="muted">{r.email}</small></td><td>{r.carrierName}<br /><small className="muted">{r.source}</small></td><td>{r.link ? <a href={r.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{r.number}</a> : r.number}</td><td><ShipBadge s={r.status} label={r.statusLabel} /></td><td className="small">{r.last_event || '—'}<br /><small className="muted">{date(r.updated_at)}</small></td><td>{r.eta ? r.eta.slice(0, 10) : '—'}</td></tr>)}</tbody></table>
+        {data && !data.rows.length ? <Empty>No shipments here.</Empty> : null}
+        {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
+      </Card>
+    </>
+  );
+}
+
+function PartnersEditor({ value, onChange }) {
+  const [list, setList] = useState(() => { try { const v = JSON.parse(value || '[]'); return Array.isArray(v) && v.length ? v : null; } catch { return null; } });
+  const { data } = useLoad(() => call('/tracking/defaults'), []);
+  const rows = list || data?.partners || [];
+  const set = (n) => { setList(n); onChange(JSON.stringify(n)); };
+  const up = (i, k, v) => set(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  return (
+    <>
+      <table className="tbl"><thead><tr><th>Key</th><th>Name (admin only)</th><th>17TRACK carrier code</th><th>Tracking link ({'{number}'})</th><th /></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>
+          <td><input value={r.key} onChange={(e) => up(i, 'key', e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))} style={{ width: 110 }} /></td>
+          <td><input value={r.name} onChange={(e) => up(i, 'name', e.target.value)} /></td>
+          <td><input value={r.code17} onChange={(e) => up(i, 'code17', e.target.value.replace(/\D/g, ''))} placeholder="auto-detect" style={{ width: 110 }} /></td>
+          <td><input value={r.url} onChange={(e) => up(i, 'url', e.target.value)} placeholder="https://…{number}" /></td>
+          <td><button type="button" className="btn ghost" onClick={() => set(rows.filter((_, j) => j !== i))}>✕</button></td>
+        </tr>)}</tbody></table>
+      <div className="row"><button type="button" className="btn" onClick={() => set([...rows, { key: `partner${rows.length + 1}`, name: '', code17: '', url: '' }])}>+ Add partner</button>{list ? <button type="button" className="btn ghost" onClick={() => { setList(null); onChange(''); }}>Reset to default list</button> : null}</div>
+      <p className="muted small">Leave the 17TRACK code empty and 17TRACK finds the courier from the number. Names and links are only shown here in the admin – never to customers.</p>
+    </>
+  );
+}
+
 function OrderView({ id }) {
   const { data, reload } = useLoad(() => call(`/orders/${id}`), [id]);
   const { me } = useAdmin();
   const toast = useToast();
   const [f, setF] = useState(null);
-  useEffect(() => { if (data) setF({ status: data.order.status, tracking: data.order.tracking || '', carrier: data.order.carrier || '', note: '' }); }, [data]);
+  useEffect(() => { if (data) setF({ status: data.order.status, note: '' }); }, [data]);
   if (!data || !f) return <Empty>Loading…</Empty>;
   const o = data.order, a = o.shipping_address || {};
   const save = async () => { try { await call(`/orders/${id}`, f); toast('Order updated'); reload(); } catch (e) { toast(e.message, true); } };
@@ -158,12 +262,11 @@ function OrderView({ id }) {
         <div>
           <Card title="Update order">
             <Select label="Status" value={f.status} onChange={(v) => setF({ ...f, status: v })} options={Object.entries(me.statuses)} />
-            <Input label="Tracking number" value={f.tracking} onChange={(v) => setF({ ...f, tracking: v })} />
-            <Input label="Carrier" value={f.carrier} onChange={(v) => setF({ ...f, carrier: v })} placeholder="DHL, FedEx, India Post…" />
             <Area label="Internal note" rows={2} value={f.note} onChange={(v) => setF({ ...f, note: v })} />
             <button className="btn primary" onClick={save}>Save</button>
-            <p className="muted small">Paid → stock goes down. Cancelled/Refunded → stock comes back; Stripe payments are refunded automatically. Shipped → customer gets an email.</p>
+            <p className="muted small">Paid → stock goes down. Cancelled/Refunded → stock comes back; Stripe payments are refunded automatically. Adding a shipment marks the order Shipped and e-mails the customer.</p>
           </Card>
+          <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
           <Card title="Customer"><p><b>{a.first_name} {a.last_name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</p>
             <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{a.zip} {a.city} {a.province}<br />{a.country_name || o.country}</p>
             {o.note ? <><h4>Note</h4><p>{o.note}</p></> : null}</Card>
@@ -608,7 +711,7 @@ function SettingsPage() {
   const up = (k) => (v) => setS({ ...s, [k]: typeof v === 'boolean' ? (v ? '1' : '0') : v });
   const save = async () => { try { await call('/settings', { settings: s }); toast('Settings saved'); reload(); } catch (e) { toast(e.message, true); } };
   const base = location.origin;
-  const TABS = [['general', 'General'], ['login', 'Login (OTP)'], ['payments', 'Payments'], ['seo', 'SEO'], ['marketing', 'Marketing & Ads'], ['email', 'E-mail'], ['advanced', 'Advanced']];
+  const TABS = [['general', 'General'], ['login', 'Login (OTP)'], ['payments', 'Payments'], ['tracking', 'Tracking'], ['seo', 'SEO'], ['marketing', 'Marketing & Ads'], ['email', 'E-mail'], ['advanced', 'Advanced']];
   return (
     <>
       <div className="pagehead"><h1>Settings</h1></div>
@@ -626,6 +729,35 @@ function SettingsPage() {
           <Area label="Country codes for mobile login (ISO:+code, comma separated)" rows={3} value={s.login_countries} onChange={up('login_countries')} /></Card>
         <Card title="Firebase (Project settings → Your apps → Web app)"><Input label="apiKey" value={s.firebase_api_key} onChange={up('firebase_api_key')} /><Input label="authDomain" value={s.firebase_auth_domain} onChange={up('firebase_auth_domain')} /><Input label="projectId" value={s.firebase_project_id} onChange={up('firebase_project_id')} /><Input label="appId" value={s.firebase_app_id} onChange={up('firebase_app_id')} />
           <p className="small">Firebase console → Authentication → Settings → <b>Authorized domains</b> → add <code>{location.host}</code>. Sign-in method → enable <b>Phone</b> and <b>Google</b>. SMS region policy → allow your countries.</p></Card>
+      </div> : null}
+      {tab === 'tracking' ? <div className="cols">
+        <Card title="Automatic tracking – 17TRACK (DHL, FedEx, UPS, USPS, Canada Post, Aramex, India Post, DTDC and 3,000+ more)">
+          <p className="muted small">17track.net → API → sign up → Settings → <b>Security key</b>. The free plan has a monthly number limit; buy more when you need it.</p>
+          <Input label="17TRACK security key" type="password" value={s.track17_key} onChange={up('track17_key')} autoComplete="off" />
+          <p className="small">Webhook URL (17TRACK → Settings → Webhook): <code>{base}/hooks/17track</code></p>
+          <Select label="Back-up check for parcels without news" value={s.tracking_poll_hours} onChange={up('tracking_poll_hours')} options={[['3', 'Every 3 hours'], ['6', 'Every 6 hours'], ['12', 'Every 12 hours'], ['24', 'Once a day']]} help="Updates normally come in by webhook straight away." />
+        </Card>
+        <Card title="Your own apps (e.g. the ShipGlobal tracking app)">
+          <Input label="Secret for incoming updates" type="password" value={s.tracking_push_secret} onChange={up('tracking_push_secret')} autoComplete="off" help="Any long random text. Your app sends it as: Authorization: Bearer <secret>" />
+          <p className="small">Send updates to: <code>{base}/hooks/tracking</code></p>
+          <pre className="code small">{`POST ${base}/hooks/tracking
+Authorization: Bearer <secret>
+{ "order": "YD12AB34", "number": "AWB123", "carrier": "shipglobal",
+  "status": "in_transit", "eta": "2026-12-20",
+  "events": [{ "time": "2026-12-12T10:00:00Z",
+    "description": "Departed origin hub", "location": "Delhi" }] }`}</pre>
+          <Input label="Send every tracking change to (optional)" value={s.tracking_webhook_url} onChange={up('tracking_webhook_url')} placeholder="https://…/whatsapp/tracking" help="For example your WhatsApp bot. Signed with the same secret (header X-Signature, HMAC-SHA256)." />
+        </Card>
+        <Card title="What customers see">
+          <Check label="Show the tracking number on the order page" value={s.tracking_show_number === '1'} onChange={up('tracking_show_number')} />
+          <p className="small"><b>E-mail the customer when a parcel…</b></p>
+          {[['shipped', 'ships'], ['out_for_delivery', 'is out for delivery'], ['delivered', 'is delivered'], ['delivery_failed', 'has a missed delivery'], ['exception', 'is delayed'], ['available_for_pickup', 'is ready for pickup']].map(([k, l]) => {
+            const on = String(s.tracking_notify || '').split(',').includes(k);
+            return <Check key={k} label={l} value={on} onChange={(v) => { const cur = String(s.tracking_notify || '').split(',').filter((x) => x && x !== k); up('tracking_notify')((v ? [...cur, k] : cur).join(',')); }} />;
+          })}
+          <Area label="Words removed from tracking updates (courier names)" rows={3} value={s.tracking_hide_words} onChange={up('tracking_hide_words')} placeholder="ShipGlobal, DHL, FedEx, UPS, USPS…" help="Partner names below are removed too. Customers see “our delivery partner” instead." />
+        </Card>
+        <Card title="Logistics partners"><PartnersEditor value={s.logistics} onChange={up('logistics')} /></Card>
       </div> : null}
       {tab === 'payments' ? <div className="cols">
         <Card title="Stripe (cards, Apple Pay, Google Pay, Klarna, iDEAL…)"><p className="muted small">Stripe dashboard → Developers → API keys. Use <b>test</b> keys first.</p>
@@ -771,12 +903,13 @@ function MediaTools() {
 }
 
 // ================= shell =================
-const NAV = [['/', '⌂', 'Home'], ['/orders', '🧾', 'Orders'], ['/products', '🏷', 'Products'], ['/categories', '🗂', 'Categories'], ['/brands', '★', 'Brands'], ['/customers', '👥', 'Customers'], ['/discounts', '％', 'Discounts'], null, ['/theme', '🎨', 'Theme editor'], ['/pages', '📄', 'Pages'], ['/navigation', '☰', 'Navigation'], null, ['/settings', '⚙', 'Settings']];
+const NAV = [['/', '⌂', 'Home'], ['/orders', '🧾', 'Orders'], ['/tracking', '🚚', 'Tracking'], ['/products', '🏷', 'Products'], ['/categories', '🗂', 'Categories'], ['/brands', '★', 'Brands'], ['/customers', '👥', 'Customers'], ['/discounts', '％', 'Discounts'], null, ['/theme', '🎨', 'Theme editor'], ['/pages', '📄', 'Pages'], ['/navigation', '☰', 'Navigation'], null, ['/settings', '⚙', 'Settings']];
 function route(path) {
   let m;
   if (path === '/' || path === '') return <Dashboard />;
   if (path === '/orders') return <Orders />;
   if ((m = path.match(/^\/orders\/(\d+)$/))) return <OrderView id={m[1]} />;
+  if (path === '/tracking') return <Tracking />;
   if (path === '/products') return <Products />;
   if ((m = path.match(/^\/products\/(\w+)$/))) return <ProductEdit id={m[1]} key={m[1]} />;
   if (path === '/categories') return <Categories />;

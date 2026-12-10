@@ -16,6 +16,7 @@ import { handleAdminApi } from './admin-api.js';
 import { serveFile } from './files.js';
 import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
 import { esc, redirect, LRU } from './util.js';
+import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 
 async function main() {
 // ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
@@ -43,6 +44,7 @@ if (startError) {
   }).listen(config.port, () => console.log('Setup-problem page on port', config.port));
 } else {
 setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
+startTrackingJobs();
 
 // ---------- static files (theme pictures, css, js) with gzip/brotli kept in memory ----------
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.map': 'application/json' };
@@ -152,6 +154,8 @@ async function handle(req, res) {
     return res.end();
   }
   if (p === '/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
+  if (p === '/hooks/17track' && req.method === 'POST') return webhook17(req, res);
+  if (p === '/hooks/tracking' && req.method === 'POST') return pushWebhook(req, res);
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
   if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);
   if (p === '/admin' || p.startsWith('/admin/')) return adminShell(req, res);

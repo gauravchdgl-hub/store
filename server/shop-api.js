@@ -9,6 +9,7 @@ import { createOrder, stripeCheckout, verifyStripe, markPaid, metaEvent, sendMai
 import { loadPage } from './loaders.js';
 import { config } from './config.js';
 import { startEmail, checkEmail, verifyFirebase, customerFor } from './otp.js';
+import { refreshForOrder, publicShipments } from './tracking.js';
 
 const siteBase = (req) => setting('public_url') || config.publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
 
@@ -168,6 +169,14 @@ export async function handleShopApi(req, res, path, query) {
         await db.insert('messages', { name: String(body.name || '').slice(0, 120), email: String(body.email).slice(0, 190), phone: String(body.phone || '').slice(0, 40), subject: String(body.subject || '').slice(0, 200), body: String(body.message).slice(0, 5000), created_at: now() });
         if (setting('notify_email')) sendMail(setting('notify_email'), `Contact form: ${body.subject || body.name || body.email}`, `<p><b>${body.name || ''}</b> (${body.email}) ${body.phone || ''}</p><p>${String(body.message).replace(/</g, '&lt;')}</p>`).catch(() => {});
         return send({ ok: true });
+      }
+      case 'POST /track/refresh': {
+        limit(`trackr:${clientIp(req)}`, 30);
+        const o = await db.get('SELECT * FROM orders WHERE token = ?', [String(body.token || '')]);
+        if (!o) fail(404, 'Order not found.');
+        await refreshForOrder(o.id);
+        const st = await db.val('SELECT status FROM orders WHERE id = ?', [o.id]);
+        return send({ shipments: await publicShipments(o), status: st });
       }
       case 'POST /track': {
         limit(`track:${clientIp(req)}`, 20);

@@ -494,14 +494,80 @@ export function Checkout({ page }) {
 }
 
 // ================= order (thank-you page + invoice) =================
+// ---------- live tracking (our own page – courier names are removed on the server) ----------
+const TRK_STEPS = ['Order placed', 'Shipped', 'In transit', 'Out for delivery', 'Delivered'];
+const fmtWhen = (t) => {
+  if (!t) return '';
+  const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : String(t).replace(' ', 'T') + 'Z');
+  return Number.isNaN(d.getTime()) ? String(t) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+};
+function OrderTracking({ page }) {
+  const o = page.order;
+  const [list, setList] = useState(page.shipments || []);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState({});
+  const [copied, setCopied] = useState('');
+  const [ready, setReady] = useState(false); // dates in the visitor's own time zone, after hydration
+  useEffect(() => { setReady(true); }, []);
+  const when = (t) => (ready ? fmtWhen(t) : '');
+  const refresh = async () => {
+    setBusy(true);
+    const r = await api('/track/refresh', { token: page.token });
+    if (r.shipments) setList(r.shipments);
+    setBusy(false);
+  };
+  if (!list.length) {
+    // paid / processing, nothing shipped yet
+    const pre = o.status === 'processing' ? 1 : 0;
+    const steps = ['Order confirmed', 'Packing your order', 'Shipped', 'Delivered'];
+    return (
+      <section className="yd-ccard yd-trk">
+        <div className="yd-trk-head"><span className="yd-trk-ic"><Icon name="box" size={22} /></span><div><h2>{pre ? 'We are packing your order' : 'Order confirmed'}</h2><p>You will get an e-mail with your tracking link as soon as your parcel ships.</p></div></div>
+        <ol className="yd-trk-steps" style={{ '--n': steps.length }}>{steps.map((s, i) => <li key={s} className={i <= pre ? 'is-done' : ''}><i />{s}</li>)}</ol>
+      </section>
+    );
+  }
+  return (
+    <>
+      {list.map((sh, k) => {
+        const evs = sh.events || [];
+        const show = open[sh.id] ? evs : evs.slice(0, 4);
+        const bad = ['delivery_failed', 'exception'].includes(sh.status);
+        return (
+          <section className={`yd-ccard yd-trk is-${sh.status}`} key={sh.id || k}>
+            <div className="yd-trk-head">
+              <span className="yd-trk-ic"><Icon name={sh.status === 'delivered' ? 'checkcircle' : bad ? 'info' : 'truck'} size={22} /></span>
+              <div>
+                <p className="yd-trk-kicker">{list.length > 1 ? `Parcel ${k + 1} of ${list.length}` : 'Your parcel'}</p>
+                <h2>{sh.label}</h2>
+                {sh.eta ? <p>Expected delivery: <b>{sh.eta}</b></p> : sh.status === 'delivered' && sh.delivered ? <p>Delivered on <b>{when(sh.delivered)}</b></p> : null}
+              </div>
+              {sh.number ? <button type="button" className="yd-trk-no" onClick={() => { navigator.clipboard?.writeText(sh.number); setCopied(sh.number); setTimeout(() => setCopied(''), 1500); }} title="Copy tracking number"><small>Tracking no.</small><b>{sh.number}</b><span>{copied === sh.number ? 'Copied' : <Icon name="copy" size={14} />}</span></button> : null}
+            </div>
+            <ol className="yd-trk-steps" style={{ '--n': TRK_STEPS.length }}>{TRK_STEPS.map((s, i) => <li key={s} className={i <= sh.stage ? 'is-done' : ''}><i />{s}</li>)}</ol>
+            {evs.length ? (
+              <ul className="yd-trk-events">
+                {show.map((e, i) => <li key={i} className={i === 0 ? 'is-last' : ''}><span className="yd-trk-dot" /><div><b>{e.d}</b><small>{when(e.t)}{e.l ? `${ready ? ' · ' : ''}${e.l}` : ''}</small></div></li>)}
+              </ul>
+            ) : <p className="yd-trk-empty">Tracking updates will appear here within a few hours of dispatch.</p>}
+            <div className="yd-trk-foot">
+              {evs.length > 4 ? <button type="button" className="yd-trk-link" onClick={() => setOpen({ ...open, [sh.id]: !open[sh.id] })}>{open[sh.id] ? 'Show less' : `Show all ${evs.length} updates`}</button> : <span />}
+              <span className="yd-trk-upd">{sh.updated && ready ? `Updated ${when(sh.updated)}` : ''}{sh.status !== 'delivered' ? <button type="button" className="yd-trk-link" disabled={busy} onClick={refresh}>{busy ? 'Refreshing…' : 'Refresh'}</button> : null}</span>
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 export function Order({ page }) {
   const o = page.order;
   const ctx = { symbol: o.symbol, decimals: o.decimals };
   const m = (v) => `${ctx.symbol}${Number(v).toFixed(ctx.decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
   const a = o.address || {};
   useEffect(() => { if (page.paidParam && o.status !== 'pending') track('Purchase', { value: o.total, currency: o.currency }, `Purchase-${o.number}`); }, []);
-  const steps = ['paid', 'processing', 'shipped', 'delivered'];
-  const at = steps.indexOf(o.status);
+  const at = ['paid', 'processing', 'shipped', 'delivered'].indexOf(o.status);
   return (
     <div className="yd yd-cpage yd-orderpage"><div className="yd-wrap">
       <Crumbs items={[{ title: `Order ${o.number}` }]} />
@@ -513,8 +579,7 @@ export function Order({ page }) {
           {o.status === 'pending' && page.paidParam ? <p className="yd-co-tax">This page updates in a few seconds. <a href="" onClick={(e) => { e.preventDefault(); location.reload(); }}>Refresh</a></p> : null}
         </div>
       </div>
-      {at > -1 ? <ol className="yd-otrack">{steps.map((s2, i) => <li key={s2} className={i <= at ? 'is-done' : ''}><span>{i + 1}</span>{s2[0].toUpperCase() + s2.slice(1)}</li>)}</ol> : null}
-      {o.tracking ? <p className="yd-ccard yd-mini"><Icon name="truck" size={20} /> Tracking: <b>{o.tracking}</b> {o.carrier}</p> : null}
+      {at > -1 || page.shipments?.length ? <OrderTracking page={page} /> : null}
       <div className="yd-cart-layout">
         <div className="yd-ccard yd-ctable">
           {page.items.map((i, k) => <div className="yd-crow" key={k}><span className="yd-crow-img"><Img src={i.image} w={160} alt="" /></span><div className="yd-crow-info"><b className="yd-crow-title">{i.title}</b>{i.variant_title ? <p className="yd-crow-meta">{i.variant_title}</p> : null}</div><div className="yd-crow-price">{i.qty} × {m(i.price)}</div><div className="yd-crow-total"><b>{m(i.total)}</b></div></div>)}

@@ -10,8 +10,9 @@ import { saveFile } from './files.js';
 import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail } from './orders.js';
 import SCHEMAS from '../seed/theme/schemas.json' with { type: 'json' };
+import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
-const SECRET_KEYS = ['stripe_secret', 'stripe_webhook', 'meta_capi_token', 'smtp_pass'];
+const SECRET_KEYS = ['stripe_secret', 'stripe_webhook', 'meta_capi_token', 'smtp_pass', 'track17_key', 'tracking_push_secret'];
 const R = [];
 const route = (method, path, fn, open = false) => R.push({ method, re: new RegExp(`^${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), fn, open });
 const pageOf = (q) => Math.max(1, Number(q.page) || 1);
@@ -67,7 +68,7 @@ route('GET', '/orders', async ({ q }) => {
 });
 route('GET', '/orders/:id', async ({ params }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
-  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]) };
+  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta() };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
@@ -81,10 +82,11 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
     }
     await db.update('orders', { status: st }, 'id = ?', [o.id]);
     await db.insert('order_events', { order_id: o.id, kind: st, message: `${ORDER_STATUSES[st]} (${admin.email})`, created_at: now() });
-    if (st === 'shipped' && body.notify !== false) {
+    // shipments send their own "on its way" mail; this one is only for orders marked shipped without a tracking number
+    if (st === 'shipped' && body.notify !== false && !(await db.val('SELECT COUNT(*) FROM shipments WHERE order_id = ?', [o.id]))) {
       const s = settings();
       const link = `${s.public_url || ''}/orders/${o.token}`;
-      sendMail(o.email, `Your order ${o.number} is on its way`, `<p>Good news – your order <b>${o.number}</b> has shipped.</p>${body.tracking || o.tracking ? `<p>Tracking: <b>${body.tracking || o.tracking}</b> ${body.carrier || o.carrier || ''}</p>` : ''}<p><a href="${link}">View order</a></p><p>${s.store_name}</p>`).catch(() => {});
+      sendMail(o.email, `Your order ${o.number} is on its way`, `<p>Good news – your order <b>${o.number}</b> has shipped.</p><p><a href="${link}">Track your order</a></p><p>${s.store_name}</p>`).catch(() => {});
     }
   }
   const upd = {};
@@ -94,6 +96,42 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (body.note) await db.insert('order_events', { order_id: o.id, kind: 'note', message: `${body.note} (${admin.email})`, created_at: now() });
   return { ok: true };
 });
+
+// ---------- shipments / tracking ----------
+const shipOut = (sh) => ({ ...sh, events: parseJSON(sh.events, []), statusLabel: SHIP_STATUSES_ADMIN[sh.status] || sh.status, carrierName: (partners().find((p) => p.key === sh.carrier) || {}).name || sh.carrier, link: adminLink(sh) });
+const trackingMeta = () => ({ partners: partners(), statuses: SHIP_STATUSES_ADMIN, auto: !!setting('track17_key'), push: !!setting('tracking_push_secret') });
+route('POST', '/orders/:id/shipments', async ({ params, body, admin }) => {
+  const id = await addShipment(Number(params.id), { carrier: body.carrier, number: body.number, source: body.source, notify: body.notify !== false, by: admin.email });
+  return { ok: true, id };
+});
+route('GET', '/shipments', async ({ q }) => {
+  const w = ['1=1'], p = [];
+  if (q.status === 'active') w.push("s.status NOT IN ('delivered','expired')");
+  else if (q.status === 'problem') w.push("s.status IN ('exception','delivery_failed','not_found','expired')");
+  else if (q.status) { w.push('s.status = ?'); p.push(q.status); }
+  if (q.carrier) { w.push('s.carrier = ?'); p.push(q.carrier); }
+  if (q.q) { w.push('(s.number LIKE ? OR o.number LIKE ? OR o.email LIKE ?)'); p.push(`%${q.q}%`, `%${q.q}%`, `%${q.q}%`); }
+  const where = w.join(' AND ');
+  const total = Number(await db.val(`SELECT COUNT(*) FROM shipments s JOIN orders o ON o.id = s.order_id WHERE ${where}`, p));
+  const rows = await db.all(`SELECT s.id, s.order_id, s.carrier, s.number, s.source, s.status, s.sub_status, s.eta, s.last_event, s.last_sync, s.updated_at, s.created_at, o.number AS order_number, o.email, o.country FROM shipments s JOIN orders o ON o.id = s.order_id WHERE ${where} ORDER BY s.updated_at DESC, s.id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
+  const counts = Object.fromEntries((await db.all('SELECT status, COUNT(*) AS n FROM shipments GROUP BY status')).map((r) => [r.status, Number(r.n)]));
+  return { total, rows: rows.map((r) => ({ ...r, statusLabel: SHIP_STATUSES_ADMIN[r.status] || r.status, carrierName: (partners().find((x) => x.key === r.carrier) || {}).name || r.carrier, link: adminLink(r) })), counts, ...trackingMeta() };
+});
+route('POST', '/shipments/sync', async () => ({ updated: await syncDue({ force: true, limitN: 400 }) }));
+route('POST', '/shipments/:id', async ({ params, body, admin }) => {
+  const id = Number(params.id);
+  if (body.action === 'delete') { await deleteShipment(id, admin.email); return { ok: true }; }
+  if (body.action === 'sync') {
+    const sh = await getShipment(id) || fail(404, 'Shipment not found');
+    if (sh.source !== '17track') fail(400, 'This shipment gets its updates by hand or from your own app.');
+    await sync17([sh]);
+    return { ok: true, shipment: shipOut(await getShipment(id)) };
+  }
+  if (body.action === 'event') { await addEvent(id, body); return { ok: true }; }
+  await updateShipment(id, body, admin.email);
+  return { ok: true };
+});
+route('GET', '/tracking/defaults', async () => ({ partners: DEFAULT_PARTNERS }));
 
 // ---------- products ----------
 route('GET', '/products', async ({ q }) => {

@@ -1,3 +1,4 @@
+import { publicShipments, trackLabels } from './tracking.js';
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
@@ -206,22 +207,25 @@ export async function loadPage(path, query, ctx, user) {
   if (path === '/cart') return { type: 'cart', seo: seo({ title: `Your Cart – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/checkout') return { type: 'checkout', manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/account' || path === '/account/login' || path === '/account/register') {
-    const orders = user && !user.admin ? await db.all('SELECT number, token, status, total, currency, created_at, tracking, carrier FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
+    const orders = user && !user.admin ? await db.all('SELECT id, number, token, status, total, currency, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
+    const tl = await trackLabels(orders.map((o) => o.id));
+    for (const o of orders) { o.track = tl[o.id] || ''; }
     if (orders.length) {
       const its = await db.all(`SELECT o.number, i.title, i.image, i.qty FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.customer_id = ? ORDER BY i.id`, [user.id]);
       for (const o of orders) o.items = its.filter((i) => i.number === o.number).map(({ number, ...x }) => x);
     }
-    return { type: 'account', mode: path.split('/')[2] || (user ? 'home' : 'login'), orders: orders.map((o) => ({ ...o, statusLabel: ORDER_STATUSES[o.status] || o.status })), seo: seo({ title: `My Account – ${s.store_name}`, description: '', path, noindex: true }) };
+    return { type: 'account', mode: path.split('/')[2] || (user ? 'home' : 'login'), orders: orders.map(({ id, ...o }) => ({ ...o, statusLabel: ORDER_STATUSES[o.status] || o.status })), seo: seo({ title: `My Account – ${s.store_name}`, description: '', path, noindex: true }) };
   }
   if ((m = path.match(/^\/orders\/([A-Za-z0-9_-]{20,})$/))) {
     const o = await db.get('SELECT * FROM orders WHERE token = ?', [m[1]]);
     if (!o) return notFound();
     const items = await db.all('SELECT title, variant_title, qty, price, total, image, tax_rate FROM order_items WHERE order_id = ?', [o.id]);
-    const events = await db.all('SELECT kind, message, created_at FROM order_events WHERE order_id = ? ORDER BY id', [o.id]);
+    // customers only get the plain status history – internal notes and shipment/courier lines stay in the admin
+    const events = await db.all("SELECT kind, created_at FROM order_events WHERE order_id = ? AND kind IN ('created','paid','processing','shipped','delivered','cancelled','refunded') ORDER BY id", [o.id]);
     const cur = await db.get('SELECT symbol, decimals FROM currencies WHERE code = ?', [o.currency]);
     return { type: 'order', order: { number: o.number, status: o.status, statusLabel: ORDER_STATUSES[o.status], email: o.email, country: o.country, currency: o.currency, symbol: cur?.symbol || o.currency + ' ', decimals: cur?.decimals ?? 2,
-      subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax), total: Number(o.total), taxIncluded: !!o.tax_included, code: o.discount_code, address: parseJSON(o.shipping_address, {}), tracking: o.tracking, carrier: o.carrier, createdAt: o.created_at, paidAt: o.paid_at, method: o.payment_method },
-      items, events, store: { name: s.store_name, address: s.store_address, taxNumber: s.tax_number, email: s.store_email }, manualText: s.manual_payment_text, paidParam: query.paid === '1',
+      subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax), total: Number(o.total), taxIncluded: !!o.tax_included, code: o.discount_code, address: parseJSON(o.shipping_address, {}), createdAt: o.created_at, paidAt: o.paid_at, method: o.payment_method },
+      items, events, shipments: await publicShipments(o), token: o.token, store: { name: s.store_name, address: s.store_address, taxNumber: s.tax_number, email: s.store_email }, manualText: s.manual_payment_text, paidParam: query.paid === '1',
       seo: seo({ title: `Order ${o.number}`, description: '', path, noindex: true }) };
   }
   return notFound();

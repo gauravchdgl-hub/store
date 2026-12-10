@@ -5,6 +5,9 @@ import { db, now } from './db.js';
 import { ROOT } from './config.js';
 
 export const DEFAULT_SETTINGS = {
+  // shipment tracking (Admin → Settings → Tracking). Secrets stay empty until you add them.
+  track17_key: '', tracking_push_secret: '', tracking_webhook_url: '', tracking_poll_hours: '6', tracking_show_number: '1',
+  tracking_notify: 'shipped,out_for_delivery,delivered,delivery_failed,exception', logistics: '',
   store_name: 'Yamuna Desi Store', public_url: '', menu_auto: '1',
   store_tagline: 'Authentic Indian products, delivered worldwide',
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',
