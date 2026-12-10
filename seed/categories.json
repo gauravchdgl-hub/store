@@ -1,0 +1,669 @@
+[
+  {
+    "name": "Health & Wellness",
+    "handle": "health-wellness",
+    "children": [
+      {
+        "name": "Ayurvedic Supplements",
+        "children": [
+          {
+            "name": "Digestive Health",
+            "handle": "digestive-health"
+          },
+          {
+            "name": "Immunity Boosters",
+            "handle": "immunity-boosters"
+          },
+          {
+            "name": "Women's Health",
+            "handle": "womens-health"
+          },
+          {
+            "name": "Men's Health",
+            "handle": "mens-health"
+          },
+          {
+            "name": "Weight Management",
+            "handle": "weight-management"
+          },
+          {
+            "name": "Raw Herbs",
+            "handle": "raw-herbs"
+          },
+          {
+            "name": "Herbal Formulations",
+            "handle": "herbal-formulations"
+          },
+          {
+            "name": "Ayurvedic Churna",
+            "handle": "aurvedic-churna"
+          },
+          {
+            "name": "Detox & Cleansing",
+            "handle": "detox-cleansing"
+          }
+        ],
+        "handle": "ayurvedic-supplements"
+      },
+      {
+        "name": "Medicinal Products",
+        "children": [
+          {
+            "name": "Cold & Flu Medications",
+            "handle": "cold-and-flu-medications"
+          },
+          {
+            "name": "Pain Relief",
+            "handle": "medicinal-products-pain-relief"
+          },
+          {
+            "name": "Arthritis & Joint Care",
+            "handle": "arthritis-and-joint-care"
+          },
+          {
+            "name": "Pain Relief Solutions",
+            "handle": "pain-relief-solutions"
+          },
+          {
+            "name": "Muscle & Back Support",
+            "handle": "muscle-and-back-support"
+          },
+          {
+            "name": "Recovery & Rehabilitation",
+            "handle": "recovery-and-rehabilitation"
+          },
+          {
+            "name": "Supplement & Therapy Products",
+            "handle": "supplement-and-therapy-products"
+          },
+          {
+            "name": "Hormonal Balance",
+            "handle": "hormonal-balance"
+          }
+        ],
+        "handle": "medicinal-products"
+      },
+      {
+        "name": "Homeopathy",
+        "children": [
+          {
+            "name": "Homeopathic Supplements",
+            "handle": "homeopathic-supplements"
+          }
+        ],
+        "handle": "homeopathy"
+      },
+      {
+        "name": "Skin Care",
+        "children": [
+          {
+            "name": "Face Care",
+            "handle": "skin-care-face-care"
+          },
+          {
+            "name": "Eye Care",
+            "handle": "eye-care"
+          },
+          {
+            "name": "Body Care",
+            "handle": "skin-care-body-care"
+          },
+          {
+            "name": "Anti-Aging Products",
+            "handle": "anti-aging-products"
+          },
+          {
+            "name": "Skin Oils",
+            "handle": "skin-oils"
+          },
+          {
+            "name": "Ear Care",
+            "handle": "ear-care"
+          }
+        ],
+        "handle": "skin-care"
+      },
+      {
+        "name": "Sports & Fitness",
+        "children": [
+          {
+            "name": "Sports Supplements",
+            "handle": "sports-supplements"
+          },
+          {
+            "name": "Sports Equipment",
+            "handle": "sports-equipments"
+          },
+          {
+            "name": "Yoga",
+            "handle": "yoga"
+          }
+        ],
+        "handle": "sports-fitness"
+      },
+      {
+        "name": "Diet & Nutrition",
+        "children": [
+          {
+            "name": "Vitamins & Minerals",
+            "handle": "vitamins-minerals"
+          },
+          {
+            "name": "Nutrition",
+            "handle": "nutrition"
+          },
+          {
+            "name": "Herbal Teas",
+            "handle": "herbal-teas"
+          },
+          {
+            "name": "Stress Management Formulas",
+            "handle": "stress-management-formulas"
+          },
+          {
+            "name": "Sexual Wellness",
+            "handle": "sexual-wellness"
+          },
+          {
+            "name": "Diabetes Management",
+            "handle": "diabetes-management"
+          },
+          {
+            "name": "Health Drinks",
+            "handle": "diet-nutrition-health-drinks"
+          }
+        ],
+        "handle": "diet-nutrition"
+      }
+    ]
+  },
+  {
+    "name": "Beauty & Personal Care",
+    "handle": "beauty-and-personal-care",
+    "children": [
+      {
+        "name": "Body Care",
+        "children": [
+          {
+            "name": "Face Care",
+            "handle": "body-care-face-care"
+          },
+          {
+            "name": "Eyes",
+            "handle": "eyes"
+          },
+          {
+            "name": "Nails",
+            "handle": "nails"
+          },
+          {
+            "name": "Lips",
+            "handle": "lips"
+          },
+          {
+            "name": "Hand & Feet",
+            "handle": "hand-feet"
+          }
+        ],
+        "handle": "beauty-and-personal-care-body-care"
+      },
+      {
+        "name": "Bath & Body",
+        "children": [
+          {
+            "name": "Men's Grooming",
+            "handle": "mens-grooming"
+          },
+          {
+            "name": "Cleansers & Washes",
+            "handle": "cleansers-washes"
+          }
+        ],
+        "handle": "bath-and-body"
+      },
+      {
+        "name": "Oral Care",
+        "children": [
+          {
+            "name": "Basic Oral Care",
+            "handle": "basic-oral-care"
+          },
+          {
+            "name": "Natural & Supplementary Care",
+            "handle": "natural-supplementary-care"
+          }
+        ],
+        "handle": "oral-care"
+      },
+      {
+        "name": "Hair Care",
+        "children": [
+          {
+            "name": "Shampoo & Conditioning",
+            "handle": "shampoo-conditioning"
+          },
+          {
+            "name": "Styling Products",
+            "handle": "styling-products"
+          },
+          {
+            "name": "Color & Treatments",
+            "handle": "color-treatments"
+          },
+          {
+            "name": "Hair Accessories",
+            "handle": "hair-accessories"
+          }
+        ],
+        "handle": "hair-care"
+      },
+      {
+        "name": "Beauty Tools & Accessories",
+        "children": [
+          {
+            "name": "Facial & Skincare Tools",
+            "handle": "facial-skincare-tools"
+          }
+        ],
+        "handle": "beauty-tools-and-accessories"
+      }
+    ]
+  },
+  {
+    "name": "Groceries",
+    "handle": "groceries",
+    "children": [
+      {
+        "name": "Baking & Cooking Ingredients",
+        "children": [
+          {
+            "name": "Spices",
+            "handle": "spices"
+          },
+          {
+            "name": "Cooking Oils",
+            "handle": "cooking-oils"
+          },
+          {
+            "name": "Sauces & Chutneys",
+            "handle": "sauces-chutneys"
+          },
+          {
+            "name": "Vinegar & Lemon Juices",
+            "handle": "vineger-lemon-juices"
+          },
+          {
+            "name": "Ghee",
+            "handle": "ghee"
+          },
+          {
+            "name": "Hing",
+            "handle": "hing"
+          },
+          {
+            "name": "Grains & Flours",
+            "handle": "grains-flours"
+          }
+        ],
+        "handle": "baking-cooking-ingredients"
+      },
+      {
+        "name": "Beverages",
+        "children": [
+          {
+            "name": "Juices",
+            "handle": "juices"
+          },
+          {
+            "name": "Coffee",
+            "handle": "coffee"
+          },
+          {
+            "name": "Tea",
+            "handle": "tea"
+          }
+        ],
+        "handle": "beverages"
+      },
+      {
+        "name": "Snacks & Confectionery",
+        "children": [
+          {
+            "name": "Namkeen",
+            "handle": "namkeen"
+          },
+          {
+            "name": "Chips",
+            "handle": "chips"
+          },
+          {
+            "name": "Cookies",
+            "handle": "cookies"
+          },
+          {
+            "name": "Papad",
+            "handle": "papad"
+          },
+          {
+            "name": "Healthy Snacks",
+            "handle": "healthy-snacks"
+          },
+          {
+            "name": "Instant Food & Breakfast",
+            "handle": "instand-food-breakfast"
+          }
+        ],
+        "handle": "snacks-confectionery"
+      },
+      {
+        "name": "Honey & Sweeteners",
+        "children": [
+          {
+            "name": "Honey",
+            "handle": "honey"
+          },
+          {
+            "name": "Indian Sweets",
+            "handle": "indian-sweets"
+          },
+          {
+            "name": "Chocolate",
+            "handle": "chocolate"
+          },
+          {
+            "name": "Mouth Freshener",
+            "handle": "mouth-freshner"
+          },
+          {
+            "name": "Kesar",
+            "handle": "kesar"
+          }
+        ],
+        "handle": "honey-sweetners"
+      },
+      {
+        "name": "Nuts",
+        "children": [],
+        "handle": "nuts"
+      }
+    ]
+  },
+  {
+    "name": "Baby & Kids",
+    "handle": "baby-kids",
+    "children": [
+      {
+        "name": "Baby Bath & Skin",
+        "children": [
+          {
+            "name": "Baby Oils & Lotions",
+            "handle": "baby-oils-lotions"
+          },
+          {
+            "name": "Baby Bathing",
+            "handle": "baby-bathing"
+          },
+          {
+            "name": "Baby Hair Care",
+            "handle": "baby-hair-care"
+          },
+          {
+            "name": "Baby Powder",
+            "handle": "baby-powder"
+          }
+        ],
+        "handle": "baby-bath-skin"
+      },
+      {
+        "name": "Diapering",
+        "children": [
+          {
+            "name": "Baby Diapers",
+            "handle": "baby-diapers"
+          },
+          {
+            "name": "Baby Wipes",
+            "handle": "baby-wipes"
+          }
+        ],
+        "handle": "diapering"
+      },
+      {
+        "name": "Baby Health Care",
+        "children": [
+          {
+            "name": "Pain Relief",
+            "handle": "baby-health-care-pain-relief"
+          },
+          {
+            "name": "Children's Vitamins",
+            "handle": "childrens-vitamins"
+          },
+          {
+            "name": "Health Drinks",
+            "handle": "baby-health-care-health-drinks"
+          },
+          {
+            "name": "Cold & Flu Remedies",
+            "handle": "cold-flu-remedies"
+          },
+          {
+            "name": "Baby Oral Care",
+            "handle": "baby-oral-care"
+          }
+        ],
+        "handle": "baby-health-care"
+      }
+    ]
+  },
+  {
+    "name": "Pets",
+    "handle": "pets",
+    "children": [
+      {
+        "name": "Dogs",
+        "children": [
+          {
+            "name": "Dry Food",
+            "handle": "dogs-dry-food"
+          },
+          {
+            "name": "Other Food",
+            "handle": "other-food"
+          }
+        ],
+        "handle": "dogs"
+      },
+      {
+        "name": "Cats",
+        "children": [
+          {
+            "name": "Dry Food",
+            "handle": "cats-dry-food"
+          }
+        ],
+        "handle": "cats"
+      }
+    ]
+  },
+  {
+    "name": "Home & Kitchen",
+    "handle": "home-kitchen",
+    "children": [
+      {
+        "name": "Kitchen Tools",
+        "children": [
+          {
+            "name": "Bathroom Essentials",
+            "handle": "bathroom-essentials"
+          },
+          {
+            "name": "Dishwash Bar",
+            "handle": "dishwash-bar"
+          },
+          {
+            "name": "Kitchen Essentials",
+            "handle": "kitchen-essentials"
+          }
+        ],
+        "handle": "kitchen-tools"
+      },
+      {
+        "name": "Home Cleaner",
+        "children": [
+          {
+            "name": "Detergent Powder",
+            "handle": "detergent-powder"
+          },
+          {
+            "name": "Floor Cleaner",
+            "handle": "floor-cleaner"
+          },
+          {
+            "name": "Room Freshener",
+            "handle": "room-fresher"
+          },
+          {
+            "name": "Garden Essentials",
+            "handle": "garden-essentials"
+          },
+          {
+            "name": "Room Essentials",
+            "handle": "room-essentials"
+          }
+        ],
+        "handle": "home-cleaner"
+      }
+    ]
+  },
+  {
+    "name": "Fashion",
+    "handle": "fashion",
+    "children": [
+      {
+        "name": "Women's Clothing",
+        "children": [
+          {
+            "name": "Ethnic Wear",
+            "handle": "ethnic-wear"
+          }
+        ],
+        "handle": "womens-clothing"
+      },
+      {
+        "name": "Accessories",
+        "children": [
+          {
+            "name": "Watches",
+            "handle": "watches"
+          },
+          {
+            "name": "Sunglasses",
+            "handle": "sunglasses"
+          },
+          {
+            "name": "Belts For Girls",
+            "handle": "belts-for-girls"
+          },
+          {
+            "name": "Hair Clips & Hair Band",
+            "handle": "hair-clips-hair-band"
+          },
+          {
+            "name": "Handbags & Clutches",
+            "handle": "handbags-clutches"
+          },
+          {
+            "name": "Jewellery Set",
+            "handle": "jewellery-set"
+          },
+          {
+            "name": "Bracelets & Bangles",
+            "handle": "bracelets-bangles"
+          },
+          {
+            "name": "Earrings",
+            "handle": "earrings"
+          },
+          {
+            "name": "Nose Ring",
+            "handle": "nose-ring"
+          },
+          {
+            "name": "Rings",
+            "handle": "rings"
+          },
+          {
+            "name": "Toe Rings",
+            "handle": "toe-rings"
+          },
+          {
+            "name": "Anklet for Girls",
+            "handle": "anklet-for-girls"
+          },
+          {
+            "name": "MaangTikka",
+            "handle": "maangtikka"
+          },
+          {
+            "name": "Kamarbandh",
+            "handle": "kamarbandh"
+          },
+          {
+            "name": "Brooch for Women",
+            "handle": "brooch-for-women"
+          },
+          {
+            "name": "Crown for Girls",
+            "handle": "crown-for-girls"
+          },
+          {
+            "name": "Jewellery Box",
+            "handle": "jewellery-box"
+          },
+          {
+            "name": "Rakhi & Gift Hamper",
+            "handle": "rakhi-gift-hamper"
+          }
+        ],
+        "handle": "accessories"
+      },
+      {
+        "name": "Men's Clothing",
+        "children": [
+          {
+            "name": "Sport Clothing",
+            "handle": "sport-clothing"
+          }
+        ],
+        "handle": "mens-clothing"
+      },
+      {
+        "name": "Men's Accessories",
+        "children": [
+          {
+            "name": "Cufflinks",
+            "handle": "cufflinks"
+          },
+          {
+            "name": "Tie",
+            "handle": "tie"
+          },
+          {
+            "name": "Brooch",
+            "handle": "brooch"
+          },
+          {
+            "name": "Boy's Chain",
+            "handle": "boys-chain"
+          },
+          {
+            "name": "Ring for Men",
+            "handle": "ring-for-men"
+          }
+        ],
+        "handle": "mens-accessories"
+      }
+    ]
+  }
+]

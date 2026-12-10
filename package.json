@@ -1,0 +1,26 @@
+{
+  "name": "yamuna-desi-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yamuna Desi Store \u2013 custom e-commerce (Node.js + React, server-rendered, MySQL)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.js",
+    "dev": "node server.js",
+    "import": "node scripts/import.mjs",
+    "admin": "node scripts/admin.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "mysql2": "^3.11.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.5"
+  }
+}
