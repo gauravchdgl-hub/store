@@ -264,10 +264,10 @@ export function Product({ page }) {
         <Crumbs items={[...page.trail.slice(0, 2).map((t) => ({ title: t.title, url: `/collections/${t.handle}` })), { title: p.title }]} />
         <div className="yd-pdp-top ys-pdp-top">
           <div className="ys-pdp-left">
-            <div className="yd-gallery">
+            <div className={`yd-gallery${images.length > 1 ? '' : ' is-single'}`}>
               <div className="yd-gallery-thumbs">{images.length > 1 && images.map((im, i) => <button type="button" key={i} className={`yd-thumb${i === img ? ' is-active' : ''}`} aria-label={`Media ${i + 1}`} onClick={() => setImg(i)}><Img src={im.url} w={160} alt="" /></button>)}</div>
               <div className="yd-gallery-main">
-                {images.map((im, i) => <div className={`yd-gallery-slide${i === img ? ' is-active' : ''}`} key={i}>{im.url ? <Img src={im.url} w={1200} widths={[600, 900, 1200, 1600]} sizes="(min-width:990px) 40vw, 100vw" alt={(im.alt || p.title).split('#')[0]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} /> : <img src={asset('yd-product-1.jpg')} alt="" />}</div>)}
+                {images.map((im, i) => <div className={`yd-gallery-slide${i === img ? ' is-active' : ''}`} key={i}>{im.url ? <Img src={im.url} w={1200} widths={[600, 900, 1200, 1600]} sizes="(min-width:990px) 50vw, 100vw" alt={(im.alt || p.title).split('#')[0]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} /> : <img src={asset('yd-product-1.jpg')} alt="" />}</div>)}
                 {images.length > 1 ? <><button type="button" className="yd-gallery-nav prev" aria-label="Previous" onClick={() => setImg((img - 1 + images.length) % images.length)}>‹</button><button type="button" className="yd-gallery-nav next" aria-label="Next" onClick={() => setImg((img + 1) % images.length)}>›</button></> : null}
               </div>
               {images.length > 1 ? <div className="yd-gallery-dots">{images.map((_, i) => <button type="button" key={i} className={i === img ? 'is-active' : ''} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)} />)}</div> : null}
