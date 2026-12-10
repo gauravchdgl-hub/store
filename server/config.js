@@ -2,9 +2,10 @@
 // or from a local .env file. Nothing secret is ever stored in git.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
-export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function loadEnvFile(file) {
   if (!fs.existsSync(file)) return;
