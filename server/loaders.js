@@ -68,6 +68,21 @@ async function sectionData(sec, ctx) {
       }
       return { items };
     }
+    case 'yd-offer-deals': {
+      const n = Math.max(4, Math.min(24, (Number(s.cols) || 6) * 2));
+      let list = await cat.productCards('p.compare_max > p.price_min', [], 'p.sold DESC, p.id DESC', n);
+      if (list.length < 4) list = await cat.productCards('1=1', [], 'p.sold DESC, p.id DESC', n);
+      return { products: cards(list, ctx), url: '/collections/all' };
+    }
+    case 'yd-offer-cats': {
+      const items = [];
+      for (const b of sec.blocks) {
+        const handle = b.settings.collection || guessHandle(b.settings.title || '');
+        const c = handle ? await cat.categoryByHandle(handle) : null;
+        items.push({ url: c ? `/collections/${c.handle}` : `/search?q=${encodeURIComponent(b.settings.title || '')}`, image: '' });
+      }
+      return { items };
+    }
     default: return null;
   }
 }

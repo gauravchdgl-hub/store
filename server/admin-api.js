@@ -613,7 +613,10 @@ route('POST', '/inbox/:id', async ({ params, body, admin }) => {
 });
 route('POST', '/inbox-test-ai', async ({ body }) => {
   if (!aiReady()) fail(400, 'Add an AI key first (AI_API_KEY in Hostinger, or here) and switch the AI on.');
-  const r = await aiChat('You are a test. Reply with one short friendly sentence.', [{ role: 'user', content: String(body.text || 'Say hello') }], { maxTokens: 60 });
+  let r;
+  try { r = await aiChat('You are a test. Reply with one short friendly sentence.', [{ role: 'user', content: String(body.text || 'Say hello') }], { maxTokens: 200 }); }
+  catch (e) { console.error('[AI test]', e.message); fail(400, /abort|timeout/i.test(e.message) ? 'The AI provider did not answer in time – try again.' : /fetch failed|ENOTFOUND|ECONNREFUSED/i.test(e.message) ? 'The server could not reach the AI provider – try again in a minute.' : e.message.startsWith('AI:') ? e.message : `AI: ${e.message}`); }
+  if (!r) fail(400, 'AI answered with empty text – check the model name (or leave Model empty for the default).');
   return { ok: true, reply: r };
 });
 

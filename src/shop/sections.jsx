@@ -106,7 +106,7 @@ function Header({ s }) {
             </ul>
           </div>
           <MenuRow menu={menu} />
-          {s.offers_label ? <a className="yd-offers" href={s.offers_link || '#'}><Icon name="tag" size={22} /> {s.offers_label}</a> : null}
+          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}><Icon name="tag" size={22} /> {s.offers_label}</a> : null}
         </div>
       </nav>
     </header>
@@ -748,35 +748,63 @@ function Track({ s }) {
   );
 }
 
-function Contact({ s }) {
+function Contact({ s, blocks = [] }) {
   const { layout } = useApp();
-  const [f, setF] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+  const me = layout?.customer;
+  const [f, setF] = useState({ name: me?.name || '', email: me?.email || '', phone: '', subject: '', message: '' });
   const [state, setState] = useState('');
   const send = async (e) => { e.preventDefault(); setState('…'); const r = await api('/contact', f); setState(r.error ? r.error : 'ok'); };
-  const wa = String(s.whatsapp || layout.store.whatsapp || '').replace(/\D/g, '');
+  const up = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const wa = String(s.whatsapp || layout?.store?.whatsapp || '').replace(/\D/g, '');
+  const subjects = String(s.subjects || 'Order Support, Product Information, Shipping & Delivery, Returns & Refunds, Payment Issue, Feedback, Other').split(',').map((x) => x.trim()).filter(Boolean);
+  const why = String(s.why_list || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const title = s.title || 'Contact Us';
   return (
-    <div className="yd yd-cpage yd-contactpage"><div className="yd-wrap">
-      <nav className="yd-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><b className="is-current">Contact Us</b></nav>
+    <div className="yd yd-cpage yd-contact"><div className="yd-wrap">
+      <nav className="yd-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><b className="is-current">{title}</b></nav>
+      <div className="yd-phero yd-phero-bar">
+        <div className="yd-phero-text"><h1>{title}</h1>{s.text ? <p>{s.text}</p> : null}</div>
+        <img className="yd-phero-img" src={pic(s.hero_image) || asset('yd-contact-hero2.png')} alt="" width="590" height="120" />
+      </div>
       <div className="yd-contact-grid">
-        <div className="yd-ccard">
-          <h1>{s.title || 'Contact Us'}</h1>{s.text ? <p>{s.text}</p> : null}
-          {state === 'ok' ? <p className="yd-form-ok"><Icon name="checkcircle" size={18} /> Thanks! We will reply soon.</p> : (
-            <form className="yd-contact-form" onSubmit={send}>
-              <div className="yd-row2"><label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label><label>Email *<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label></div>
-              <div className="yd-row2"><label>Phone<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label><label>Subject<input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></label></div>
-              <label>Message *<textarea rows="5" required value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></label>
-              {state && state !== '…' ? <p className="yd-form-err">{state}</p> : null}
-              <button className="yd-btn yd-btn-orange" type="submit" disabled={state === '…'}>Send Message <Icon name="arrow" size={18} /></button>
+        <div className="yd-ccard yd-contact-info">
+          <h2>{s.info_title || 'Get in Touch'}</h2>
+          <ul className="yd-cinfo">
+            {s.address ? <li><span className="yd-cinfo-ic"><Icon name="pin" size={24} /></span><div><b>Our Address</b><p>{nl2br(s.address)}</p></div></li> : null}
+            {s.email ? <li><span className="yd-cinfo-ic"><Icon name="mail" size={24} /></span><div><b>Email Us</b><p><a href={`mailto:${s.email}`}>{s.email}</a></p></div></li> : null}
+            {s.phone || wa ? <li><span className="yd-cinfo-ic"><Icon name="phone" size={24} /></span><div><b>Call / WhatsApp</b><p>{s.phone ? <a href={`tel:${String(s.phone).replace(/\s/g, '')}`}>{s.phone}</a> : `+${wa}`}</p></div>
+              {wa ? <a className="yd-cinfo-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#25d366" /><path fill="#fff" d="M17 8.2a8.7 8.7 0 0 0-7.5 13.2L8.3 25.8l4.5-1.2A8.7 8.7 0 1 0 17 8.2Zm0 15.9a7.2 7.2 0 0 1-3.7-1l-.3-.2-2.6.7.7-2.6-.2-.3A7.2 7.2 0 1 1 17 24.1Zm4-5.4c-.2-.1-1.3-.6-1.5-.7-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a5.9 5.9 0 0 1-2.9-2.6c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.6 2.6 0 0 0-.8 1.9 4.5 4.5 0 0 0 1 2.4 10.3 10.3 0 0 0 4 3.5c1.5.6 2 .7 2.8.6a2.3 2.3 0 0 0 1.5-1.1 1.9 1.9 0 0 0 .1-1.1c0-.1-.2-.2-.4-.3Z" /></svg></a> : null}</li> : null}
+            {s.hours ? <li><span className="yd-cinfo-ic"><Icon name="clock" size={24} /></span><div><b>Support Hours</b><p>{nl2br(s.hours)}</p></div></li> : null}
+          </ul>
+        </div>
+        <div className="yd-ccard yd-contact-form" id="yd-contact-form">
+          <div className="yd-cform-head"><span className="yd-cform-ic"><Icon name="mail" size={30} /></span><div><h2>{s.form_title || 'Send Us a Message'}</h2>{s.form_text ? <p className="yd-muted">{s.form_text}</p> : null}</div></div>
+          {state === 'ok' ? <p className="yd-alert yd-alert-ok" role="status"><Icon name="checkcircle" size={20} /> {s.success || "Thanks for contacting us! We'll get back to you as soon as possible."}</p> : (
+            <form className="yd-form" onSubmit={send}>
+              {state && state !== '…' ? <div className="yd-alert yd-alert-err" role="alert">{state}</div> : null}
+              <div className="yd-form-row">
+                <label className="yd-field"><span>Your Name <i>*</i></span><span className="yd-inp"><Icon name="user" size={20} /><input type="text" required placeholder="Enter your name" autoComplete="name" value={f.name} onChange={up('name')} /></span></label>
+                <label className="yd-field"><span>Email Address <i>*</i></span><span className="yd-inp"><Icon name="mail" size={20} /><input type="email" required placeholder="Enter your email" autoComplete="email" value={f.email} onChange={up('email')} /></span></label>
+              </div>
+              <div className="yd-form-row">
+                <label className="yd-field"><span>Phone Number</span><span className="yd-inp"><Icon name="phone" size={20} /><input type="tel" placeholder="Enter your phone number" autoComplete="tel" value={f.phone} onChange={up('phone')} /></span></label>
+                <label className="yd-field"><span>Subject <i>*</i></span><span className="yd-inp yd-inp-sel"><Icon name="tag" size={20} /><select required value={f.subject} onChange={up('subject')}><option value="">Select a subject</option>{subjects.map((x) => <option key={x} value={x}>{x}</option>)}</select></span></label>
+              </div>
+              <label className="yd-field"><span>Your Message <i>*</i></span><span className="yd-inp yd-inp-ta"><Icon name="edit" size={20} /><textarea rows={4} required placeholder="Write your message here..." value={f.message} onChange={up('message')} /></span></label>
+              <button type="submit" className="yd-btn yd-btn-orange yd-btn-square" disabled={state === '…'}><Icon name="send" size={20} /> {state === '…' ? 'Sending…' : s.button || 'Send Message'}</button>
             </form>
           )}
         </div>
-        <aside className="yd-contact-side">
-          {s.email ? <div className="yd-ccard yd-mini"><h3><Icon name="mail" size={22} /> Email</h3><a href={`mailto:${s.email}`}>{s.email}</a></div> : null}
-          {s.phone ? <div className="yd-ccard yd-mini"><h3><Icon name="phone" size={22} /> Phone</h3><a href={`tel:${s.phone}`}>{s.phone}</a></div> : null}
-          {wa ? <div className="yd-ccard yd-mini"><h3><Icon name="chat" size={22} /> WhatsApp</h3><a className="yd-btn yd-btn-sm" style={{ background: '#25d366', color: '#fff' }} href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></div> : null}
-          {s.address ? <div className="yd-ccard yd-mini"><h3><Icon name="pin" size={22} /> Address</h3><p>{nl2br(s.address)}</p></div> : null}
-        </aside>
+        <div className="yd-ccard yd-contact-why">
+          <h2><Icon name="support" size={32} /> {s.why_title || 'Why Contact Us?'}</h2>
+          {why.length ? <ul>{why.map((w, i) => <li key={i}><i><Icon name="check" size={14} /></i>{w}</li>)}</ul> : null}
+          <div className="yd-contact-img"><img src={pic(s.side_image) || asset('yd-contact-why.png')} width="672" height="360" alt="" loading="lazy" /></div>
+        </div>
       </div>
+      {blocks.length ? <>
+        {s.ways_title ? <h2 className="yd-h2">{s.ways_title}</h2> : null}
+        <div className="yd-ways yd-ways-one">{blocks.map((b, i) => <a className="yd-way" key={i} href={b.settings.link === '/pages/returns-refunds' ? '/pages/refund-policy' : b.settings.link || '#'}><span className="yd-way-ic"><Icon name={b.settings.icon || 'box'} size={30} /></span><span><b>{b.settings.title}</b><small>{b.settings.text}</small></span><Icon name="chevron" size={20} /></a>)}</div>
+      </> : null}
     </div></div>
   );
 }
@@ -802,12 +830,273 @@ function Faq({ s, blocks }) {
   );
 }
 
+
+/* ---------- shared bits for the Why / Offers pages ---------- */
+const SHORT = { US: 'USA', GB: 'UK', AE: 'UAE' };
+function useCountryNames() {
+  const { layout } = useApp();
+  const list = (layout?.countries || []).map((c) => SHORT[c.code] || c.name);
+  if (list.length > 4) return `${list.slice(0, 3).join(', ')} & more`;
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} & ${list.at(-1)}` : list[0] || 'your country';
+}
+const fillC = (t, names) => String(t || '').replace(/\[countries\]/g, names);
+const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const secStyle = (s) => ({ '--pt': `${s.pt ?? 32}px`, '--pb': `${s.pb ?? 32}px` });
+function CountryFlags({ size = 44 }) {
+  const { layout } = useApp();
+  return <>{(layout?.countries || []).slice(0, 4).map((c) => <Flag key={c.code} code={c.code} size={size} />)}</>;
+}
+
+function World({ s, blocks }) {
+  const names = useCountryNames();
+  const full = s.layout === 'full';
+  return (
+    <section className={`yd ywd${full ? ' ywd-full' : ''}`} style={secStyle(s)}>
+      <div className={full ? 'ywd-fullwrap' : 'yd-wrap'}>
+        <div className="ywd-box">
+          <div className="ywd-top">
+            <div className="ywd-bg"><img src={pic(s.image) || asset(s.art === 'offer' ? 'yd-offer-world.jpg' : 'yd-world-bg.jpg')} alt="" width="2172" height="592" /></div>
+            <div className="ywd-text">
+              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={pic(s.logo) || asset('yd-logo.png')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
+              <h2>{fillC(s.title_1, names)}<span>{fillC(s.title_2, names)}</span>{s.title_3 ? <span className="ywd-h3">{fillC(s.title_3, names)}</span> : null}</h2>
+              {s.text ? <Html className="ywd-p" html={fillC(s.text, names)} /> : null}
+              {s.button ? <a className="yd-btn yd-btn-orange" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={18} /></a> : null}
+              {s.tagline ? <p className="ywd-tagline">{nl2br(s.tagline)}</p> : null}
+            </div>
+          </div>
+          {blocks.length ? <ul className="ywd-bar">{blocks.map((b, i) => <li key={i}><Icon name={b.settings.icon} size={40} /><span>{nl2br(b.settings.title)}</span></li>)}</ul> : null}
+          {s.checks || s.ribbon ? <div className="ywd-foot">
+            {s.checks ? <ul className="ywd-checks">{lines(s.checks).map((c, i) => <li key={i}><Icon name="checkcircle" size={22} /><span>{fillC(c, names)}</span></li>)}</ul> : null}
+            {s.ribbon ? <div className="ywd-ribbon"><span>{nl2br(fillC(s.ribbon, names))}</span><Icon name="heart" size={26} /></div> : null}
+          </div> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Why({ s, blocks }) {
+  const names = useCountryNames();
+  const feats = blocks.filter((b) => b.type === 'feature');
+  const highs = blocks.filter((b) => b.type === 'highlight');
+  const trust = blocks.filter((b) => b.type === 'trust');
+  return (
+    <div className="yd yd-cpage yd-why">
+      <div className="yd-wrap"><nav className="yd-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><b className="is-current">{s.crumb || 'Why Choose Us'}</b></nav></div>
+      {s.show_hero ? <section className="ywy-hero"><div className="yd-wrap ywy-hero-in">
+        <div className="ywy-hero-text"><h1>{s.title_1}<span>{s.title_2}</span></h1>{s.text ? <p>{fillC(s.text, names)}</p> : null}<i className="ywy-swoosh" aria-hidden="true" /></div>
+        <div className="ywy-hero-img"><img src={pic(s.hero_image) || asset('yd-why-hero.png')} alt="" width="1318" height="540" /></div>
+      </div></section> : null}
+      <div className="yd-wrap">
+        {s.head_1 || s.head_2 ? <div className="ywy-head"><h2>{s.head_1} <span>{s.head_2}</span></h2>{s.head_text ? <p>{s.head_text}</p> : null}</div> : null}
+        {feats.length ? <div className="ywy-feats">{feats.map((b, i) => { const t = b.settings; const img = pic(t.image) || (t.default_image ? asset(t.default_image) : ''); return (
+          <div key={i} className={`ywy-feat${img || t.stars ? ' has-pic' : ''}`}>
+            <div className="ywy-feat-top"><span className="ywy-feat-ic"><Icon name={t.icon} size={34} /></span><b>{nl2br(t.title)}</b></div>
+            <p>{t.text}</p>
+            {img ? <span className="ywy-feat-pic"><img src={img} alt="" loading="lazy" /></span> : null}
+            {t.stars ? <span className="ywy-feat-stars" aria-label="5 stars">{[1, 2, 3, 4, 5].map((k) => <Icon key={k} name="star" size={30} />)}</span> : null}
+          </div>); })}</div> : null}
+        {highs.length ? <div className="ywy-highs">{highs.map((b, i) => { const t = b.settings; const img = pic(t.image) || (t.default_image ? asset(t.default_image) : ''); return (
+          <div className="ywy-high" key={i}>
+            <div className="ywy-high-img">{img ? <img src={img} alt="" loading="lazy" /> : null}</div>
+            <div className="ywy-high-txt"><h3>{t.title}<span>{t.accent}</span></h3><ul>{lines(t.points).map((pt, k) => <li key={k}><Icon name="check" size={18} />{fillC(pt, names)}</li>)}</ul></div>
+          </div>); })}</div> : null}
+        <div className="ywy-stats">
+          <div className="ywy-stat ywy-laurel"><img src={asset('yd-why-laurel-l.png')} alt="" width="186" height="300" loading="lazy" /><p>{s.trust_top}<b>{s.trust_number}</b>{s.trust_bottom}</p><img src={asset('yd-why-laurel-r.png')} alt="" width="168" height="300" loading="lazy" /></div>
+          <div className="ywy-stat ywy-rating"><p><b>{s.rating}</b> / 5</p><span>{s.rating_label}</span><i aria-hidden="true">{[1, 2, 3, 4, 5].map((k) => <Icon key={k} name="star" size={22} />)}</i></div>
+          <div className="ywy-stat ywy-where"><span className="ywy-where-ic"><Icon name="users" size={34} /></span><p>{fillC(s.where_text, names)}</p><span className="ywy-flags"><CountryFlags size={54} /></span></div>
+        </div>
+      </div>
+      <section className="yd-wrap">
+        <div className="ywy-cta">
+          <img className="ywy-cta-l" src={asset('yd-why-cta-l.png')} alt="" width="600" height="364" loading="lazy" />
+          <h2>{s.cta_title_1}<span>{s.cta_title_2}</span></h2>
+          <div className="ywy-cta-r"><p>{fillC(s.cta_text, names)}</p><a className="yd-btn yd-btn-orange" href={s.cta_link || '/collections/all'}>{s.cta_button} <Icon name="arrow" size={20} /></a></div>
+          <img className="ywy-cta-img" src={asset('yd-why-cta-r.png')} alt="" width="428" height="376" loading="lazy" />
+        </div>
+        {trust.length ? <ul className="ywy-trust" style={{ '--n': trust.length }}>{trust.map((b, i) => <li key={i}><Icon name={b.settings.icon} size={36} /><span><b>{b.settings.title}</b>{b.settings.text}</span></li>)}</ul> : null}
+      </section>
+    </div>
+  );
+}
+
+function OfferShowcase({ s, blocks }) {
+  const names = useCountryNames();
+  return (
+    <section className="yd yow" style={secStyle(s)}>
+      <div className="yow-box">
+        <div className="yow-top">
+          <picture className="yow-bg">{s.image_mobile ? <source media="(max-width: 767px)" srcSet={pic(s.image_mobile)} /> : null}<img src={pic(s.image) || asset('yd-offer-hero.jpg')} alt="" width="1672" height="736" fetchpriority="high" /></picture>
+          <div className="yow-text">
+            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={pic(s.logo) || asset('yd-logo.png')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
+            <h2 className="yow-h"><span className="yow-l1">{fillC(s.line_1, names)}</span><span className="yow-l2">{fillC(s.line_2, names)}</span><span className="yow-l3">{fillC(s.line_3, names)}</span></h2>
+            {s.sub ? <p className="yow-sub">{nl2br(s.sub)}</p> : null}
+            {s.button ? <a className="yow-btn" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={22} /></a> : null}
+            {s.script ? <p className="yow-script">{nl2br(s.script)}</p> : null}
+          </div>
+        </div>
+        {blocks.length ? <div className="yow-bar">
+          <svg className="yow-wave" viewBox="0 0 1672 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C300 8 700 4 1100 26 C1350 40 1550 30 1672 6 L1672 60 L0 60Z" fill="#F36A0A" /><path d="M0 48 C300 18 700 14 1100 36 C1350 50 1550 40 1672 16 L1672 60 L0 60Z" fill="#0B2457" /></svg>
+          <ul style={{ '--n': blocks.length }}>{blocks.map((b, i) => <li key={i}><Icon name={b.settings.icon} size={56} /><span>{nl2br(b.settings.title)}</span></li>)}</ul>
+        </div> : null}
+        {s.checks || s.ribbon ? <div className="yow-foot">
+          <ul className="yow-checks">{lines(s.checks).map((c, i) => <li key={i}><Icon name="checkcircle" size={30} /><span>{fillC(c, names)}</span></li>)}</ul>
+          {s.ribbon ? <div className="yow-ribbon"><span>{nl2br(fillC(s.ribbon, names))}</span><Icon name="heart" size={34} /></div> : null}
+        </div> : null}
+      </div>
+    </section>
+  );
+}
+
+function OfferHero({ s }) {
+  return (
+    <section className="yd yd-ohero" style={{ '--c1': s.bg_1, '--c2': s.bg_2, '--h': `${s.min_h || 480}px`, '--hm': `${s.min_h_m || 300}px` }}>
+      {pic(s.bg_image) ? <picture className="yd-ohero-bg">{s.bg_image_m ? <source media="(max-width:749px)" srcSet={pic(s.bg_image_m)} /> : null}<img src={pic(s.bg_image)} alt="" /></picture> : null}
+      <div className="yd-wrap yd-ohero-inner">
+        <div className="yd-ohero-content">
+          {s.tag ? <span className="yd-ohero-tag">{s.tag}</span> : null}
+          <h1 className="yd-ohero-title">{s.title_1} {s.title_2 ? <em>{s.title_2}</em> : null}</h1>
+          {s.subtitle ? <p className="yd-ohero-sub">{nl2br(s.subtitle)}</p> : null}
+          {s.chip_1 || s.chip_2 || s.chip_3 ? <ul className="yd-ohero-chips">
+            {s.chip_1 ? <li><Icon name="tag" size={20} />{s.chip_1}</li> : null}{s.chip_2 ? <li><Icon name="percent" size={20} />{s.chip_2}</li> : null}{s.chip_3 ? <li><Icon name="clock" size={20} />{s.chip_3}</li> : null}
+          </ul> : null}
+          {s.btn_label ? <a className="yd-btn yd-btn-orange yd-ohero-btn" href={s.btn_link || '#yd-deals'}>{s.btn_label} <Icon name="arrow" size={20} /></a> : null}
+        </div>
+        <div className="yd-ohero-media">
+          {pic(s.product_image) ? <img className="yd-ohero-img" src={pic(s.product_image)} alt="" /> : !pic(s.bg_image) ? <img className="yd-ohero-img" src={asset('yd-off-hero.png')} alt="" /> : null}
+          {s.show_badge !== false && s.badge_big ? <div className="yd-ohero-badge"><small>{s.badge_top}</small><b>{s.badge_big}</b><small>{s.badge_bottom}</small></div> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OfferCoupons({ s, blocks }) {
+  const [copied, setCopied] = useState('');
+  const copy = async (code) => {
+    try { await navigator.clipboard.writeText(code); } catch { const t = document.createElement('textarea'); t.value = code; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
+    setCopied(code); setTimeout(() => setCopied(''), 1500);
+  };
+  return (
+    <section className="yd yd-sec yd-coupons-sec" style={secStyle(s)}>
+      <div className="yd-wrap"><div className="yd-coupons">
+        <div className="yd-coupons-intro"><span className="yd-coupons-ico"><Icon name="percent" size={46} /></span><div><h2>{s.heading}</h2>{s.text ? <p>{nl2br(s.text)}</p> : null}</div></div>
+        <div className="yd-coupons-list">{blocks.map((b, i) => { const t = b.settings; return (
+          <div className="yd-coupon" key={i}>
+            <strong className="yd-coupon-title">{t.title}</strong>{t.subtitle ? <span className="yd-coupon-sub">{t.subtitle}</span> : null}
+            {t.code ? <>
+              <div className="yd-coupon-code"><span>{s.code_label || 'Code:'}</span><b>{t.code}</b><button type="button" className={`yd-coupon-copy${copied === t.code ? ' is-copied' : ''}`} onClick={() => copy(t.code)} aria-label={`Copy code ${t.code}`}><Icon name={copied === t.code ? 'check' : 'copy'} size={18} /></button></div>
+              {s.show_apply !== false ? <a className="yd-coupon-apply" href={`/discount/${encodeURIComponent(t.code)}?redirect=/cart`}>{s.apply_label || 'Apply now'}</a> : null}
+            </> : null}
+          </div>); })}</div>
+      </div></div>
+      {copied ? <div className="yd-toast is-on" role="status">{String(s.copied_text || 'Code [code] copied!').replace('[code]', copied)}</div> : null}
+    </section>
+  );
+}
+
+function OfferDeals({ s, data }) {
+  const { layout } = useApp();
+  const list = data?.products || [];
+  const [left, setLeft] = useState(null);
+  useEffect(() => {
+    if (s.timer_mode === 'off') return undefined;
+    const end = () => { if (s.timer_mode === 'date' && s.end_date) return new Date(String(s.end_date).replace(' ', 'T')).getTime(); const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
+    const tick = () => setLeft(Math.max(0, end() - Date.now()));
+    tick(); const t = setInterval(tick, 1000); return () => clearInterval(t);
+  }, [s.timer_mode, s.end_date]);
+  if (!list.length) return null;
+  const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+  return (
+    <section className="yd yd-sec yd-deals" id={s.anchor || 'yd-deals'} style={{ ...secStyle(s), '--cols': s.cols || 6, '--cols-t': s.cols_t || 3, '--cols-m': s.cols_m || 2 }}>
+      <div className="yd-wrap">
+        <div className="yd-deals-head">
+          <h2 className="yd-deals-title"><Icon name="bolt" size={40} /><span>{s.heading}</span></h2>
+          {s.timer_mode !== 'off' && left !== null ? <div className="yd-timer">
+            <span className="yd-timer-label"><Icon name="clock" size={24} />{s.timer_label}</span>
+            {left > 0 ? <><span className="yd-timer-box"><b>{pad(left / 3600000)}</b><small>{s.lbl_h}</small></span><i>:</i><span className="yd-timer-box"><b>{pad((left / 60000) % 60)}</b><small>{s.lbl_m}</small></span><i>:</i><span className="yd-timer-box"><b>{pad((left / 1000) % 60)}</b><small>{s.lbl_s}</small></span></> : <span className="yd-timer-ended">{s.ended_text}</span>}
+          </div> : null}
+          {s.view_all_label ? <a className="yd-viewall" href={s.view_all_link || data?.url || '/collections/all'}>{s.view_all_label} <Icon name="arrow" size={20} /></a> : null}
+        </div>
+        <div className="yd-deals-grid yd-grid">{list.map((p) => <ProductCard key={p.id || p.handle} p={p} layout={layout} />)}</div>
+      </div>
+    </section>
+  );
+}
+
+function OfferCats({ s, blocks, data }) {
+  return (
+    <section className="yd yd-sec yd-ocats" style={secStyle(s)}>
+      <div className="yd-wrap">
+        <SecHead title={s.heading || 'Shop by Offer Category'} align="left" link={s.link} label={s.link_label} />
+        <div className="yd-ocats-grid">{blocks.map((b, i) => { const t = b.settings; const d = data?.items?.[i] || {}; const img = pic(t.image) || pic(d.image) || (t.default_image ? asset(t.default_image) : ''); return (
+          <a className="yd-ocat" key={i} href={t.link || d.url || '#'} style={{ '--tile': t.bg }}>
+            <span className="yd-ocat-img">{img ? <img src={img} alt={t.title} loading="lazy" /> : null}</span>
+            <b>{t.title}</b>{t.offer ? <em>{t.offer}</em> : null}
+          </a>); })}</div>
+      </div>
+    </section>
+  );
+}
+
+function OfferPromos({ s, blocks }) {
+  return (
+    <section className="yd yd-sec yd-opromos" style={secStyle(s)}>
+      <div className="yd-wrap yd-opromos-grid">{blocks.map((b, i) => { const t = b.settings; const img = pic(t.image) || (t.default_image ? asset(t.default_image) : ''); return (
+        <a className={`yd-opromo yd-opromo-${t.tone || 'green'}`} key={i} href={t.link || '#'}>
+          <div className="yd-opromo-txt"><h3>{nl2br(t.title)}</h3>{t.text ? <p>{t.text}</p> : null}{t.button ? <span className="yd-btn yd-btn-orange">{t.button} <Icon name="arrow" size={16} /></span> : null}</div>
+          {t.badge_big ? <span className="yd-opromo-badge"><small>{t.badge_top}</small><b>{t.badge_big}</b><small>{t.badge_bottom}</small></span> : null}
+          <span className="yd-opromo-img">{img ? <img src={img} alt="" loading="lazy" /> : null}</span>
+        </a>); })}</div>
+    </section>
+  );
+}
+
+function OfferNews({ s }) {
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState(null);
+  const send = async (e) => { e.preventDefault(); const r = await api('/newsletter', { email, tags: s.tags }); setMsg(r.error ? { err: r.error } : { ok: true }); };
+  return (
+    <section className="yd yd-sec" style={secStyle(s)}>
+      <div className="yd-wrap"><div className="yd-onews" style={{ '--g1': s.bg_1, '--g2': s.bg_2 }}>
+        {pic(s.bg_image) ? <img className="yd-onews-bg" src={pic(s.bg_image)} alt="" loading="lazy" /> : <><img className="yd-onews-left" src={pic(s.left_image) || asset('yd-festive-left.jpg')} alt="" loading="lazy" /><img className="yd-onews-right" src={pic(s.right_image) || '/t/yd-festive-right.jpg'} alt="" loading="lazy" /></>}
+        <div className="yd-onews-content">
+          <h2>{s.title}</h2>{s.text ? <p>{s.text}</p> : null}{s.ribbon ? <span className="yd-onews-ribbon">{s.ribbon}</span> : null}
+          {msg?.ok ? <p className="yd-onews-msg is-ok" role="status"><Icon name="checkcircle" size={20} /> {s.success_text}</p> : <form className="yd-onews-form" onSubmit={send}>
+            <div className="yd-onews-field"><input type="email" required autoComplete="email" aria-label="Email" placeholder={s.placeholder} value={email} onChange={(e) => setEmail(e.target.value)} /><button type="submit" className="yd-btn yd-btn-orange">{s.button_label} <Icon name="arrow" size={20} /></button></div>
+            {msg?.err ? <p className="yd-onews-msg is-err" role="alert">{msg.err}</p> : null}
+            {s.note ? <small className="yd-onews-note">{s.note}</small> : null}
+          </form>}
+        </div>
+      </div></div>
+    </section>
+  );
+}
+
+function SecFaq({ s, blocks }) {
+  const [open, setOpen] = useState(0);
+  const items = blocks.map((b) => ({ q: b.settings.q || b.settings.question || b.settings.title, a: b.settings.a || b.settings.answer || b.settings.text })).filter((x) => x.q);
+  if (!items.length) return null;
+  return (
+    <section className="yd yd-sec yd-faqpage" style={secStyle(s)}>
+      <div className="yd-wrap">
+        <SecHead title={s.heading || 'Frequently Asked Questions'} align="center" />
+        <div className="yd-faq-list">{items.map((x, i) => (
+          <details className="yd-faq" key={i} open={open === i} onToggle={(e) => e.target.open && setOpen(i)}><summary>{x.q}<Icon name="chevron" size={18} /></summary><Html className="yd-rte" html={x.a} /></details>
+        ))}</div>
+      </div>
+    </section>
+  );
+}
+
 const MAP = {
   'yd-announcement': Announcement, 'yd-header': Header, 'yd-hero-banners': HeroBanners, 'yd-features': Features, 'yd-categories': Categories,
   'yd-promo-banners': Promos, 'yd-products': Products, 'yd-collections': Collections, 'yd-brands': Brands, 'yd-testimonials': Testimonials,
   'yd-story': Story, 'yd-offer-banner': OfferBanner, 'yd-top-deals': TopDeals, 'yd-india-strip': IndiaStrip, 'yd-footer': Footer,
   'yd-bottom-nav': BottomNav, 'yd-cta-banner': CtaBanner, 'yd-brands-hero': BrandsHero, 'yd-about': About, 'yd-track': Track,
-  'yd-contact': Contact, 'yd-policy': Faq, 'yd-faq': Faq,
+  'yd-contact': Contact, 'yd-policy': Faq, 'yd-faq': SecFaq,
+  'yd-world': World, 'yd-why': Why, 'yd-offer-showcase': OfferShowcase, 'yd-offer-hero': OfferHero, 'yd-offer-coupons': OfferCoupons,
+  'yd-offer-deals': OfferDeals, 'yd-offer-cats': OfferCats, 'yd-offer-promos': OfferPromos, 'yd-offer-newsletter': OfferNews,
 };
 export const SECTION_TYPES = Object.keys(MAP);
 

@@ -10,7 +10,7 @@ import { seed } from './seed.js';
 import { loadStore, visitorCountry, ctxFor, setting, settings, version } from './store.js';
 import { loadPage, layout, setHost } from './loaders.js';
 import { getCustomer, getAdmin, cleanupSessions, startSession } from './auth.js';
-import { getCart, totals } from './cart.js';
+import { getCart, saveCart, totals } from './cart.js';
 import { handleShopApi, stripeWebhook } from './shop-api.js';
 import { handleAdminApi } from './admin-api.js';
 import { serveFile } from './files.js';
@@ -181,6 +181,13 @@ async function handleRequest(req, res) {
   if (p === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }); return res.end(SW); }
   if (p === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(OFFLINE(esc(setting('store_name')))); }
   if (p === '/.well-known/assetlinks.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(assetLinks())); }
+  // coupon links (/discount/SAVE10?redirect=/cart) put the code on the cart
+  if (/^\/discount\/[^/]+$/.test(p)) {
+    const cart = await getCart(req, res, true);
+    cart.code = decodeURIComponent(p.slice(10)).trim().toUpperCase().slice(0, 40);
+    await saveCart(cart);
+    return redirect(res, /^\/[^/]/.test(query.redirect || '') ? query.redirect : '/cart', 302);
+  }
   if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });
   let m = p.match(/^\/sitemap-([a-z0-9-]+)\.xml$/);

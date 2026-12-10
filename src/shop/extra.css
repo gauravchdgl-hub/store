@@ -340,3 +340,6 @@ html body .ya-pane{min-width:0}
 html body .yac-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
 html body .yac-chips::-webkit-scrollbar{display:none}
 html body .yac-chips button{flex:none;white-space:nowrap}
+html body .yd-contact .yd-cinfo a[href^="mailto:"]{white-space:nowrap;font-size:14px}
+html body .ywy-flags{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+html body .ywy-where{min-width:0}

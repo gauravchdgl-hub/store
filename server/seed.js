@@ -105,6 +105,7 @@ export async function seed() {
     };
     for (const [handle, title] of Object.entries(text)) await db.insert('pages', { handle, title, template: 'page', body: `<p>Edit this page in Admin → Pages → ${title}.</p>`, updated_at: now() });
   }
+  if (!(await db.get('SELECT handle FROM pages WHERE handle = ?', ['offers']))) await db.insert('pages', { handle: 'offers', title: 'Offers & Deals', template: 'sections', sections: JSON.stringify(readJSON('theme/page.offer.json')), body: '', updated_at: now() });
   if (!(await db.val('SELECT COUNT(*) FROM categories'))) await seedCategories(readJSON('categories.json'));
   await rebuildMainMenu(false);
 }
