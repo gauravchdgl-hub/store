@@ -84,3 +84,120 @@ body{display:block}
   .yd-trk-steps li{font-size:11px}
   .yd-trk-no{width:100%}
 }
+
+/* checkout sign-in gate */
+.yd-co-gate { max-width: 520px; margin: 32px auto 64px; text-align: center; padding: 36px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.yd-co-gate h1 { font-size: 26px; color: #071D49; margin: 4px 0 0; }
+.yd-co-gate p { color: #64748B; margin: 0 0 8px; line-height: 1.6; }
+.yd-co-gate-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #FFF4E8; color: #F56600; }
+.yd-co-gate .yd-btn { min-height: 48px; padding: 0 28px; }
+.yd-co-gate-back { color: #64748B; font-size: 14px; }
+
+/* ===== customer account: order detail, addresses, returns (Shopify-style) ===== */
+html body .yac-back{display:inline-flex;align-items:center;gap:6px;color:#071D49;font-weight:700;font-size:15px;text-decoration:none;justify-self:start}
+html body .yac-back:hover{color:#F56600}
+html body .yac-muted{color:#64748B;margin:0}
+html body .yac-h2{font-size:20px!important;color:#071D49;margin:0 0 8px}
+html body .yac-notice{display:flex;gap:8px;align-items:center;padding:12px 16px;border-radius:10px;background:#E8F6EC;color:#16A34A;font-weight:700}
+html body .yac-od-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:24px 32px;border-radius:16px;background:linear-gradient(90deg,#FFF4E8,#FFF9F2)}
+html body .yac-od-head h1{margin:0 0 4px;font-size:30px!important;color:#071D49}
+html body .yac-od-head p{margin:0;color:#111827}
+html body .yac-od-actions{display:flex;gap:12px;flex-wrap:wrap}
+html body .yac-od-actions .ya-btn{width:auto;min-height:44px!important;gap:8px;display:inline-flex;align-items:center}
+html body .yac-od-ret{display:flex;gap:12px;align-items:flex-start;padding:16px 20px;color:#071D49}
+html body .yac-od-ret small{display:block;color:#64748B;margin-top:2px}
+html body .yac-od-ret p{margin:6px 0 0;color:#111827}
+html body .yac-od-track{display:grid;gap:16px}
+html body .yac-od-track .yd-ccard{margin:0}
+html body .yac-od-load{padding:20px 24px;color:#64748B}
+html body .yac-od-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+html body .yac-od-items{padding:24px}
+html body .yac-od-items h2,html body .yac-od-side h2{display:flex;align-items:center;gap:8px;font-size:20px!important;color:#071D49;margin:0 0 12px}
+html body .yac-od-items ul,html body .yac-ret-items,html body .yac-ret-list{list-style:none;margin:0;padding:0}
+html body .yac-od-items li,html body .yac-ret-items li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #E5E7EB}
+html body .yac-od-items li:first-child,html body .yac-ret-items li:first-child{border-top:0}
+html body .yac-od-img{position:relative;width:72px;height:72px;border-radius:12px;border:1px solid #E5E7EB;background:#FFF9F2;display:grid;place-items:center}
+html body .yac-od-img img{width:100%;height:100%;object-fit:contain;border-radius:12px}
+html body .yac-od-img em{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:#071D49;color:#fff;font-size:12px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 6px}
+html body .yac-od-name{display:grid;gap:2px;min-width:0}
+html body .yac-od-name a,html body .yac-od-name b{color:#111827;font-weight:700;text-decoration:none;line-height:1.35}
+html body .yac-od-name a:hover{color:#F56600}
+html body .yac-od-name small{color:#64748B;font-size:13px}
+html body .yac-od-sum{margin:12px 0 0;padding:16px 0 0;border-top:1px solid #E5E7EB;display:grid;gap:8px}
+html body .yac-od-sum div,html body .yac-od-info div{display:flex;justify-content:space-between;gap:12px}
+html body .yac-od-sum dt,html body .yac-od-info dt{color:#64748B}
+html body .yac-od-sum dd,html body .yac-od-info dd{margin:0;font-weight:700;color:#111827;text-align:right}
+html body .yac-od-sum .is-disc dd{color:#16A34A}
+html body .yac-od-sum .is-total{padding-top:10px;border-top:1px solid #E5E7EB;font-size:18px}
+html body .yac-od-sum .is-total dt{color:#071D49;font-weight:700}
+html body .yac-od-side{display:grid;gap:24px}
+html body .yac-od-side .ya-card{padding:20px 24px}
+html body .yac-od-info{margin:0;display:grid;gap:8px;font-size:14px}
+html body .yac-addr-txt{font-style:normal;display:grid;gap:2px;color:#111827;line-height:1.5}
+html body .yac-addr-txt b{color:#071D49}
+/* order filter chips */
+html body .yac-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+html body .yac-chips button{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid #E5E7EB;background:#fff;color:#111827;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+html body .yac-chips button em{font-style:normal;color:#64748B;font-weight:600}
+html body .yac-chips button.is-on{background:#071D49;border-color:#071D49;color:#fff}
+html body .yac-chips button.is-on em{color:#FFD9BA}
+/* dashboard right column */
+html body .yac-dcol{display:grid;gap:24px}
+html body .yac-defaddr{padding:16px 24px}
+html body .yac-defaddr h2{display:flex;align-items:center;gap:8px;font-size:20px!important}
+/* addresses */
+html body .yac-addr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+html body .yac-addr{position:relative;padding:24px;display:grid;gap:16px;align-content:space-between}
+html body .yac-addr.is-default{border-color:#F56600}
+html body .yac-addr-badge{position:absolute;top:16px;right:16px;display:inline-flex;gap:4px;align-items:center;padding:3px 10px;border-radius:12px;background:#FFF4E8;color:#F56600;font-size:12px;font-weight:700}
+html body .yac-addr-act{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid #E5E7EB;padding-top:12px}
+html body .yac-addr-act button{background:none;border:0;padding:0;min-height:32px;display:inline-flex;gap:4px;align-items:center;color:#071D49;font-weight:700;font-size:14px;cursor:pointer}
+html body .yac-addr-act button:hover{color:#F56600}
+html body .yac-addr-act .is-del{color:#DC2626}
+html body .yac-addr-form,html body .yac-retform{padding:24px 32px;display:grid;gap:16px}
+html body .yac-addr-form .ya-inp,html body .yac-retform .ya-inp{padding:0 14px;display:flex;align-items:center}
+html body .yac-addr-form .ya-inp input,html body .yac-addr-form .ya-inp select,html body .yac-retform .ya-inp select{width:100%;border:0;outline:0;background:transparent}
+html body .yac-inp-area{align-items:stretch!important}
+html body .yac-inp-area textarea{width:100%}
+html body .yac-frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+html body .yac-frow3{grid-template-columns:1fr 1fr 1fr}
+html body .yac-chk{display:flex;gap:10px;align-items:center;font-weight:600;color:#111827}
+html body .yac-chk input{width:18px;height:18px;accent-color:#F56600}
+html body .yac-addr-form .ya-prof2-btns,html body .yac-retform .ya-prof2-btns{grid-column:auto}
+/* returns */
+html body .yac-retform h2{font-size:20px!important;color:#071D49;margin:0}
+html body .yac-ret-items li{grid-template-columns:72px minmax(0,1fr) auto}
+html body .yac-qty{display:inline-flex;align-items:center;border:1px solid #E5E7EB;border-radius:10px;overflow:hidden}
+html body .yac-qty button{width:40px;height:40px;border:0;background:#FFF9F2;color:#071D49;cursor:pointer;display:grid;place-items:center}
+html body .yac-qty b{min-width:36px;text-align:center}
+html body .ya-card>.yac-ret-list{padding:8px 24px}
+html body .yac-ret-list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #E5E7EB}
+html body .yac-ret-list li:first-child{border-top:0}
+html body .yac-ret-ic{width:44px;height:44px;border-radius:50%;background:#FFF4E8;color:#F56600;display:grid;place-items:center}
+html body .yac-ret-reply{color:#071D49!important}
+html body .ya-card>.yac-h2{padding:20px 24px 0}
+html body .ya-card>.yac-h2+.ya-rlist{padding:0 24px 8px}
+html body .yac-wish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1100px){html body .yac-od-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:767px){
+  html body .yac-od-head{padding:16px}
+  html body .yac-od-head h1{font-size:24px!important}
+  html body .yac-od-actions .ya-btn{flex:1 1 calc(50% - 6px);justify-content:center;padding:0 10px!important;font-size:14px!important}
+  html body .yac-od-items,html body .yac-addr-form,html body .yac-retform{padding:16px}
+  html body .yac-od-items li{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}
+  html body .yac-od-img{width:60px;height:60px}
+  html body .yac-frow,html body .yac-frow3{grid-template-columns:minmax(0,1fr)}
+  html body .yac-ret-items li{grid-template-columns:56px minmax(0,1fr);row-gap:8px}
+  html body .yac-ret-items .yac-qty{grid-column:2;justify-self:start}
+  html body .yac-ret-list li{grid-template-columns:40px minmax(0,1fr)}
+  html body .yac-ret-list li>.ya-dot,html body .yac-ret-list li>.ya-btn{grid-column:2;justify-self:start}
+  html body .ya-card>.yac-ret-list{padding:4px 16px}
+  html body .yac-wish-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .yac-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  html body .yac-chips button{flex:none}
+}
+html body .yac-od-state{display:flex;gap:16px;align-items:center;padding:20px 24px}
+html body .yac-od-state>span{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E8F0FE;color:#2563EB}
+html body .yac-od-state.is-ok>span{background:#E8F6EC;color:#16A34A}
+html body .yac-od-state b{font-size:20px;color:#071D49}
+html body .yac-od-state p{margin:4px 0 0;color:#64748B}

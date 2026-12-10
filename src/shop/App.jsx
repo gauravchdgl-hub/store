@@ -30,7 +30,7 @@ export default function App({ initial }) {
       if (!opts.replace) history.pushState({}, '', u.pathname + u.search + u.hash);
       setSt((s) => ({ ...s, page, path: u.pathname, query: Object.fromEntries(u.searchParams) }));
       document.title = page.seo?.title || document.title;
-      if (u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: 'smooth' }), 50);
+      if (u.hash) setTimeout(() => { try { document.querySelector(u.hash)?.scrollIntoView({ behavior: 'smooth' }); } catch { /* hash is not a selector (e.g. #order/YD123) */ } }, 50);
       else if (!opts.keepScroll) window.scrollTo(0, 0);
       else document.querySelector('.yd-plp-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       track('PageView');

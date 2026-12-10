@@ -235,3 +235,12 @@ scripts/       build, import, admin password
 ## Backup
 - Hostinger hPanel → Databases → **phpMyAdmin → Export**, ya automatic backups.
 - Pictures bhi database mein hain, isliye ek backup mein sab aa jata hai.
+
+## 10. Customer accounts (Shopify-style)
+
+- Sign-in with email code, mobile SMS (Firebase) or Google – no passwords.
+- **Checkout needs sign-in** (Admin → Settings → Login → *Customer accounts*; switch off to allow guest checkout).
+- **My Account**: Dashboard · My Orders (search + filters) · order detail page (items, totals, address, live tracking, **Buy again**, **Request a return**, Get help) · Track Order · **Addresses** (add / edit / delete / default – filled in at checkout; the first order's address is saved automatically) · **Returns** · My Wishlist · My Profile · Logout.
+- Old Shopify links `/account/orders` and `/account/addresses` open the right tab.
+- **Returns**: customers can ask within *N* days of delivery (setting `returns_days`, default 7, 0 = off). The request shows on the order in Admin → Orders → (order) → *Returns*: Approve / Received / Refunded / Not accepted, with a message – the customer is e-mailed each time. Refund the money with the order status *Refunded*.
+- New table `returns` is created automatically on start (MySQL and SQLite).

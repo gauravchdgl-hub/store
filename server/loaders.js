@@ -1,4 +1,5 @@
 import { publicShipments, trackLabels } from './tracking.js';
+import { addressesOf, defaultAddress, customerReturns, returnReasons, returnWindow } from './customer-account.js';
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
@@ -205,16 +206,24 @@ export async function loadPage(path, query, ctx, user) {
     return { type: 'page', page: { title: pg.title, handle: pg.handle, body: pg.body, template: pg.template }, sections: list, seo: seo({ title: pg.seo_title || `${pg.title} – ${s.store_name}`, description: pg.seo_description || stripHtml(pg.body) || pg.title, path: `/pages/${pg.handle}` }) };
   }
   if (path === '/cart') return { type: 'cart', seo: seo({ title: `Your Cart – ${s.store_name}`, description: '', path, noindex: true }) };
-  if (path === '/checkout') return { type: 'checkout', manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
+  if (path === '/checkout') return { type: 'checkout', needLogin: s.checkout_login !== '0' && !(user && !user.admin), addresses: user && !user.admin ? addressesOf(user) : [], manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/account' || path === '/account/login' || path === '/account/register') {
-    const orders = user && !user.admin ? await db.all('SELECT id, number, token, status, total, currency, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
+    const me = user && !user.admin;
+    const orders = me ? await db.all('SELECT id, number, token, status, subtotal, discount, discount_code, shipping, tax, tax_included, total, currency, shipping_address, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
     const tl = await trackLabels(orders.map((o) => o.id));
-    for (const o of orders) { o.track = tl[o.id] || ''; }
+    for (const o of orders) { o.track = tl[o.id] || ''; o.ret = await returnWindow(o); }
     if (orders.length) {
-      const its = await db.all(`SELECT o.number, i.title, i.image, i.qty FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.customer_id = ? ORDER BY i.id`, [user.id]);
+      const its = await db.all(`SELECT o.number, i.id, i.title, i.variant_title, i.image, i.qty, i.price, i.total, p.handle FROM order_items i JOIN orders o ON o.id = i.order_id LEFT JOIN products p ON p.id = i.product_id WHERE o.customer_id = ? ORDER BY i.id`, [user.id]);
       for (const o of orders) o.items = its.filter((i) => i.number === o.number).map(({ number, ...x }) => x);
     }
-    return { type: 'account', mode: path.split('/')[2] || (user ? 'home' : 'login'), orders: orders.map(({ id, ...o }) => ({ ...o, statusLabel: ORDER_STATUSES[o.status] || o.status })), seo: seo({ title: `My Account – ${s.store_name}`, description: '', path, noindex: true }) };
+    const out = orders.map(({ id, shipping_address, ...o }) => {
+      const a = parseJSON(shipping_address, {}) || {};
+      return { ...o, statusLabel: ORDER_STATUSES[o.status] || o.status, address: { first_name: a.first_name || '', last_name: a.last_name || '', company: a.company || '', address1: a.address1 || '', address2: a.address2 || '', city: a.city || '', province: a.province || '', zip: a.zip || '', country: a.country || '', phone: a.phone || '' } };
+    });
+    return { type: 'account', mode: path.split('/')[2] || (me ? 'home' : 'login'), orders: out,
+      addresses: me ? addressesOf(user) : [], returns: me ? await customerReturns(user.id) : [], returnReasons: returnReasons(), returnsDays: Number(s.returns_days || 0),
+      since: me ? String(user.created_at || '').slice(0, 10) : '',
+      seo: seo({ title: `My Account – ${s.store_name}`, description: '', path, noindex: true }) };
   }
   if ((m = path.match(/^\/orders\/([A-Za-z0-9_-]{20,})$/))) {
     const o = await db.get('SELECT * FROM orders WHERE token = ?', [m[1]]);

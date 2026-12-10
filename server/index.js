@@ -128,7 +128,7 @@ function adminShell(req, res) {
 }
 
 // ---------- redirects (old Shopify URLs etc.) ----------
-const SHOPIFY_PATHS = [[/^\/collections\/[^/]+\/products\/([^/]+)$/, '/products/$1'], [/^\/collections\/vendors$/, '/pages/brands'], [/^\/pages\/account$/, '/account'], [/^\/account\/(orders|addresses)(\/.*)?$/, '/account'], [/^\/blogs\/[^/]+.*$/, '/']];
+const SHOPIFY_PATHS = [[/^\/collections\/[^/]+\/products\/([^/]+)$/, '/products/$1'], [/^\/collections\/vendors$/, '/pages/brands'], [/^\/pages\/account$/, '/account'], [/^\/account\/orders(\/.*)?$/, '/account#orders'], [/^\/account\/addresses(\/.*)?$/, '/account#addresses'], [/^\/blogs\/[^/]+.*$/, '/']];
 async function findRedirect(p) {
   const r = await db.get('SELECT to_path, code FROM redirects WHERE from_path = ?', [p.slice(0, 190)]);
   if (r) return r;

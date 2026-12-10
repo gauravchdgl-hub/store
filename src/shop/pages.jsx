@@ -429,7 +429,25 @@ export function Checkout({ page }) {
   const { cart, layout } = useApp();
   const money = useMoney();
   const t = cart.data;
-  const [f, setF] = useState({ email: layout.customer?.email || '', first_name: '', last_name: '', company: '', address1: '', address2: '', city: '', province: '', zip: '', phone: '', country: layout.ctx.country, note: '', marketing: true });
+  const saved = page.addresses || [];
+  const here = saved.filter((a) => a.country === layout.ctx.country);
+  const first = here.find((a) => a.default) || here[0] || null;
+  const fromAddr = (a) => ({ first_name: a.first_name || '', last_name: a.last_name || '', company: a.company || '', address1: a.address1 || '', address2: a.address2 || '', city: a.city || '', province: a.province || '', zip: a.zip || '', phone: a.phone || layout.customer?.phone || '' });
+  const [f, setF] = useState({ email: layout.customer?.email || '', first_name: layout.customer?.first_name || '', last_name: layout.customer?.last_name || '', company: '', address1: '', address2: '', city: '', province: '', zip: '', phone: layout.customer?.phone || '', ...(first ? fromAddr(first) : {}), country: layout.ctx.country, note: '', marketing: true });
+  const [addrId, setAddrId] = useState(first ? first.id : '');
+  useEffect(() => {
+    // an address from another country was picked → the page reloaded in that country; fill it in now
+    let id = ''; try { id = sessionStorage.getItem('yd-co-addr') || ''; sessionStorage.removeItem('yd-co-addr'); } catch {}
+    const a = id && saved.find((x) => x.id === id && x.country === layout.ctx.country);
+    if (a) { setF((v) => ({ ...v, ...fromAddr(a) })); setAddrId(a.id); }
+  }, []);
+  const pickAddr = async (e) => {
+    const id = e.target.value; setAddrId(id);
+    const a = saved.find((x) => x.id === id);
+    if (!a) { setF({ ...f, first_name: '', last_name: '', company: '', address1: '', address2: '', city: '', province: '', zip: '' }); return; }
+    if (a.country && a.country !== f.country && layout.countries.some((c) => c.code === a.country)) { try { sessionStorage.setItem('yd-co-addr', id); } catch {} await api('/country', { code: a.country }); location.reload(); return; }
+    setF({ ...f, ...fromAddr(a) });
+  };
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -441,9 +459,22 @@ export function Checkout({ page }) {
     e.preventDefault(); setErr(''); setBusy(true);
     const { email, note, marketing, ...address } = f;
     const r = await api('/checkout', { email, note, marketing, address, eventId: eid(), vs: visitId().id });
+    if (r.login) { location.href = r.login; return; }
     if (r.error) { setErr(r.error); setBusy(false); if (r.cart) cart.refresh(); return; }
     location.href = r.redirect;
   };
+  if (page.needLogin && !layout.customer) return (
+    <div className="yd yd-cpage"><div className="yd-wrap">
+      <Crumbs items={[{ title: 'Cart', url: '/cart' }, { title: 'Checkout' }]} />
+      <div className="yd-ccard yd-co-gate">
+        <span className="yd-co-gate-ic"><Icon name="user" size={30} /></span>
+        <h1>Sign in to check out</h1>
+        <p>Use your email or mobile number – we'll send you a one-time code. No password needed. Your orders, tracking and saved addresses stay in your account.</p>
+        <a className="yd-btn yd-btn-orange yd-btn-square" href="/account/login?return=/checkout"><Icon name="lock" size={18} /> Sign in &amp; continue</a>
+        <a className="yd-co-gate-back" href="/cart">Back to cart</a>
+      </div>
+    </div></div>
+  );
   if (!t) return <div className="yd yd-cpage"><div className="yd-wrap" style={{ padding: 60 }}>Loading…</div></div>;
   if (!t.lines.length) return <div className="yd yd-cpage"><div className="yd-wrap"><div className="yd-ccard yd-cart-empty" style={{ margin: '40px auto' }}><h2>Your cart is empty</h2><a className="yd-btn yd-btn-orange" href="/collections/all">Start Shopping</a></div></div></div>;
   return (
@@ -459,6 +490,7 @@ export function Checkout({ page }) {
           </div>
           <div className="yd-ccard yd-co-card">
             <h2 className="yd-csum-title"><Icon name="truck" size={22} /> Delivery address</h2>
+            {saved.length ? <label className="yd-co-f">Saved addresses<select value={addrId} onChange={pickAddr}>{saved.map((a) => <option key={a.id} value={a.id}>{[`${a.first_name} ${a.last_name}`.trim(), a.address1, a.city, a.zip, a.country].filter(Boolean).join(', ')}{a.default ? ' (default)' : ''}</option>)}<option value="">+ Use a new address</option></select></label> : null}
             <label className="yd-co-f">Country *<select value={f.country} onChange={changeCountry} autoComplete="country">{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
             <div className="yd-co-row"><label className="yd-co-f">First name *<input required autoComplete="given-name" value={f.first_name} onChange={set('first_name')} /></label><label className="yd-co-f">Last name *<input required autoComplete="family-name" value={f.last_name} onChange={set('last_name')} /></label></div>
             <label className="yd-co-f">Address *<input required autoComplete="address-line1" placeholder="Street and house number" value={f.address1} onChange={set('address1')} /></label>
@@ -501,7 +533,7 @@ const fmtWhen = (t) => {
   const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : String(t).replace(' ', 'T') + 'Z');
   return Number.isNaN(d.getTime()) ? String(t) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 };
-function OrderTracking({ page }) {
+export function OrderTracking({ page }) {
   const o = page.order;
   const [list, setList] = useState(page.shipments || []);
   const [busy, setBusy] = useState(false);

@@ -1,6 +1,7 @@
 // Account page in the Yamuna theme design: OTP sign-in (email code, mobile SMS via Firebase, Google) + dashboard.
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon, Crumbs, Html, asset, pic, useApp, api, ProductCard } from './ui.jsx';
+import { OrderTracking } from './pages.jsx';
 
 const FB = 'https://www.gstatic.com/firebasejs/11.10.0/'; // Fraud Defense (SMS defense) needs web SDK 11+
 let fbReady = null;
@@ -224,50 +225,262 @@ function SignIn({ page }) {
 
 // ---------------- signed in ----------------
 const ST = { pending: ['Awaiting payment', 'is-proc'], paid: ['Processing', 'is-proc'], processing: ['Processing', 'is-proc'], shipped: ['Out for Delivery', 'is-ship'], delivered: ['Delivered', 'is-ok'], cancelled: ['Cancelled', 'is-cancel'], refunded: ['Refunded', 'is-cancel'] };
-function OrderRow({ o }) {
+const cur = (o, v) => `${o.currency} ${Number(v || 0).toFixed(2)}`;
+const thumb = (src, w = 160) => (src ? (/cdn\.shopify/.test(src) ? `${src}${src.includes('?') ? '&' : '?'}width=${w}` : src) : '');
+const fmtDate = (d) => { const t = new Date(String(d || '').replace(' ', 'T') + 'Z'); return isNaN(t) ? String(d || '').slice(0, 10) : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+const FILTERS = [['all', 'All'], ['open', 'In progress'], ['delivered', 'Delivered'], ['closed', 'Cancelled / Refunded']];
+const inFilter = (o, f) => f === 'all' || (f === 'open' && ['pending', 'paid', 'processing', 'shipped'].includes(o.status)) || (f === 'delivered' && o.status === 'delivered') || (f === 'closed' && ['cancelled', 'refunded'].includes(o.status));
+
+function OrderRow({ o, open }) {
   const [label, cls] = ST[o.status] || [o.statusLabel, 'is-proc'];
   const n = (o.items || []).reduce((s, i) => s + i.qty, 0);
+  const view = (e) => { if (open) { e.preventDefault(); open(o.number); } };
   return (
     <li className="ya-r" data-st={cls}>
-      <span className="ya-r-imgs">{(o.items || []).slice(0, 2).map((i, k) => (i.image ? <img key={k} src={/cdn\.shopify/.test(i.image) ? `${i.image}${i.image.includes('?') ? '&' : '?'}width=120` : i.image} alt="" loading="lazy" /> : null))}</span>
+      <span className="ya-r-imgs">{(o.items || []).slice(0, 2).map((i, k) => (i.image ? <img key={k} src={thumb(i.image, 120)} alt="" loading="lazy" /> : null))}</span>
       <span className="ya-r-info"><b>Order {o.number}</b><small>{String(o.created_at).slice(0, 10)} <i>|</i> {n} Item{n !== 1 ? 's' : ''}</small></span>
-      <b className="ya-r-total">{o.currency} {Number(o.total).toFixed(2)}</b>
+      <b className="ya-r-total">{cur(o, o.total)}</b>
       <span className={`ya-dot ${cls}`}>{o.track && !['cancelled', 'refunded'].includes(o.status) ? o.track : label}</span>
-      <a className={`ya-btn ${cls === 'is-ok' || cls === 'is-cancel' ? 'ya-btn-line' : 'ya-btn-orange'} ya-btn-sm`} href={`/orders/${o.token}`}>{cls === 'is-ok' || cls === 'is-cancel' ? 'View Details' : <><Icon name="truck" size={16} /> Track Order</>}</a>
+      <a className={`ya-btn ${cls === 'is-ok' || cls === 'is-cancel' ? 'ya-btn-line' : 'ya-btn-orange'} ya-btn-sm`} href={open ? `#order/${o.number}` : `/orders/${o.token}`} onClick={view}>{cls === 'is-ok' || cls === 'is-cancel' ? 'View Details' : <><Icon name="truck" size={16} /> Track Order</>}</a>
     </li>
   );
 }
 
+function AddressText({ a }) {
+  return <address className="yac-addr-txt"><b>{`${a.first_name || ''} ${a.last_name || ''}`.trim()}</b>{a.company ? <span>{a.company}</span> : null}<span>{a.address1}{a.address2 ? `, ${a.address2}` : ''}</span><span>{[a.city, a.province, a.zip].filter(Boolean).join(', ')}</span><span>{a.country}</span>{a.phone ? <span>{a.phone}</span> : null}</address>;
+}
+
+/** Buy again: put the order's items back in the cart */
+function useReorder() {
+  const { cart } = useApp();
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const run = async (number) => {
+    setBusy(number); setMsg('');
+    const r = await api('/account/reorder', { number });
+    setBusy('');
+    if (r.error) return setMsg(r.error);
+    await cart.refresh();
+    location.href = '/cart';
+  };
+  return { busy, msg, run };
+}
+
+function OrderDetail({ o, page, back, reorder, startReturn }) {
+  const [label, cls] = ST[o.status] || [o.statusLabel, 'is-proc'];
+  const [ship, setShip] = useState(null);
+  const tracked = ['paid', 'processing', 'shipped', 'delivered'].includes(o.status);
+  useEffect(() => { if (tracked) api('/track/refresh', { token: o.token }).then((r) => setShip(r.shipments || [])); }, [o.number]);
+  const rets = (page.returns || []).filter((r) => r.number === o.number);
+  const n = (o.items || []).reduce((s, i) => s + i.qty, 0);
+  return (
+    <section className="ya-pane">
+      <a className="yac-back" href="#orders" onClick={(e) => { e.preventDefault(); back(); }}><Icon name="arrowleft" size={18} /> All orders</a>
+      <div className="yac-od-head">
+        <div><h1>Order {o.number}</h1><p>Placed on {fmtDate(o.created_at)} · {n} item{n !== 1 ? 's' : ''}</p></div>
+        <span className={`ya-dot ${cls}`}>{o.track && tracked ? o.track : label}</span>
+      </div>
+      <div className="yac-od-actions">
+        <button type="button" className="ya-btn ya-btn-orange" disabled={reorder.busy === o.number} onClick={() => reorder.run(o.number)}><Icon name="repeat" size={18} /> {reorder.busy === o.number ? 'Adding…' : 'Buy again'}</button>
+        {o.ret?.ok && !rets.some((r) => ['requested', 'approved'].includes(r.status)) ? <button type="button" className="ya-btn ya-btn-line" onClick={() => startReturn(o)}><Icon name="returns" size={18} /> Request a return</button> : null}
+        <a className="ya-btn ya-btn-line" href={`/orders/${o.token}`}><Icon name="doc" size={18} /> Order status page</a>
+        <a className="ya-btn ya-btn-line" href={`/pages/contact?order=${encodeURIComponent(o.number)}`}><Icon name="support" size={18} /> Get help</a>
+      </div>
+      {reorder.msg ? <p className="ya-err">{reorder.msg}</p> : null}
+      {rets.map((r) => <div key={r.id} className="ya-card yac-od-ret"><Icon name="returns" size={22} /><div><b>Return #{r.id} – {r.statusLabel}</b><small>{r.items.map((i) => `${i.qty}× ${i.title}`).join(', ')} · {r.reason}</small>{r.reply ? <p>{r.reply}</p> : null}</div></div>)}
+      {tracked ? <div className="yac-od-track">{!ship ? <div className="ya-card yac-od-load">Loading tracking…</div> : ship.length || ['paid', 'processing'].includes(o.status) ? <OrderTracking page={{ order: { status: o.status }, token: o.token, shipments: ship }} /> : <div className={`ya-card yac-od-state${o.status === 'delivered' ? ' is-ok' : ''}`}><span><Icon name={o.status === 'delivered' ? 'checkcircle' : 'truck'} size={26} /></span><div><b>{o.status === 'delivered' ? 'Delivered' : 'On its way'}</b><p>{o.status === 'delivered' ? 'Your order was delivered. Something wrong? You can request a return from this page.' : 'Your parcel has shipped. Tracking details will appear here as soon as the delivery partner scans it.'}</p></div></div>}</div> : null}
+      <div className="yac-od-grid">
+        <div className="ya-card yac-od-items">
+          <h2>Items</h2>
+          <ul>{(o.items || []).map((i) => <li key={i.id}>
+            <span className="yac-od-img">{i.image ? <img src={thumb(i.image)} alt="" loading="lazy" /> : null}<em>{i.qty}</em></span>
+            <span className="yac-od-name">{i.handle ? <a href={`/products/${i.handle}`}>{i.title}</a> : <b>{i.title}</b>}{i.variant_title ? <small>{i.variant_title}</small> : null}<small>{i.qty} × {cur(o, i.price)}</small></span>
+            <b>{cur(o, i.total)}</b>
+          </li>)}</ul>
+          <dl className="yac-od-sum">
+            <div><dt>Subtotal</dt><dd>{cur(o, o.subtotal)}</dd></div>
+            {Number(o.discount) > 0 ? <div className="is-disc"><dt>Discount{o.discount_code ? ` (${o.discount_code})` : ''}</dt><dd>− {cur(o, o.discount)}</dd></div> : null}
+            <div><dt>Shipping</dt><dd>{Number(o.shipping) ? cur(o, o.shipping) : 'FREE'}</dd></div>
+            {Number(o.tax) ? <div><dt>{o.tax_included ? 'Including tax' : 'Tax'}</dt><dd>{cur(o, o.tax)}</dd></div> : null}
+            <div className="is-total"><dt>Total</dt><dd>{cur(o, o.total)}</dd></div>
+          </dl>
+        </div>
+        <aside className="yac-od-side">
+          <div className="ya-card"><h2><Icon name="pin" size={20} /> Shipping address</h2>{o.address?.address1 ? <AddressText a={o.address} /> : <p className="yac-muted">No address on this order.</p>}</div>
+          <div className="ya-card"><h2><Icon name="info" size={20} /> Order info</h2><dl className="yac-od-info"><div><dt>Status</dt><dd>{label}</dd></div><div><dt>Date</dt><dd>{fmtDate(o.created_at)}</dd></div><div><dt>Returns</dt><dd>{o.ret?.ok ? `Until ${fmtDate(o.ret.until)}` : o.ret?.why || '—'}</dd></div></dl></div>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function ReturnForm({ o, page, done, cancel }) {
+  const [sel, setSel] = useState(() => Object.fromEntries((o.items || []).map((i) => [i.id, 0])));
+  const [reason, setReason] = useState(page.returnReasons?.[0] || 'Other');
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault(); setErr('');
+    const items = Object.entries(sel).filter(([, q]) => q > 0).map(([id, qty]) => ({ id: Number(id), qty }));
+    if (!items.length) return setErr('Choose at least one item to return.');
+    setBusy(true);
+    const r = await api('/account/return', { number: o.number, items, reason, note });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    done();
+  };
+  return (
+    <section className="ya-pane">
+      <a className="yac-back" href="#orders" onClick={(e) => { e.preventDefault(); cancel(); }}><Icon name="arrowleft" size={18} /> Back to order</a>
+      <div className="ya-phead"><div><h1>Request a return</h1><p>Order {o.number} · return window until {fmtDate(o.ret?.until)}</p></div></div>
+      <form className="ya-card yac-retform" onSubmit={submit}>
+        <h2>Which items?</h2>
+        <ul className="yac-ret-items">{(o.items || []).map((i) => <li key={i.id}>
+          <span className="yac-od-img">{i.image ? <img src={thumb(i.image)} alt="" loading="lazy" /> : null}</span>
+          <span className="yac-od-name"><b>{i.title}</b>{i.variant_title ? <small>{i.variant_title}</small> : null}<small>Bought: {i.qty}</small></span>
+          <span className="yac-qty"><button type="button" aria-label="Less" onClick={() => setSel({ ...sel, [i.id]: Math.max(0, sel[i.id] - 1) })}><Icon name="minus" size={16} /></button><b>{sel[i.id]}</b><button type="button" aria-label="More" onClick={() => setSel({ ...sel, [i.id]: Math.min(i.qty, sel[i.id] + 1) })}><Icon name="plus" size={16} /></button></span>
+        </li>)}</ul>
+        <label className="ya-fld"><span>Reason <i>*</i></span><span className="ya-inp"><select value={reason} onChange={(e) => setReason(e.target.value)}>{(page.returnReasons || []).map((r) => <option key={r}>{r}</option>)}</select></span></label>
+        <label className="ya-fld"><span>Tell us more (optional)</span><span className="ya-inp yac-inp-area"><textarea rows="3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="E.g. the jar arrived cracked – photos help, you can send them to support." /></span></label>
+        {err ? <p className="ya-err">{err}</p> : null}
+        <div className="ya-prof2-btns"><button className="ya-btn ya-btn-orange" disabled={busy}>{busy ? 'Sending…' : 'Submit request'}</button><button type="button" className="ya-btn ya-btn-line" onClick={cancel}>Cancel</button></div>
+      </form>
+    </section>
+  );
+}
+
+const EMPTY_ADDR = { first_name: '', last_name: '', company: '', address1: '', address2: '', city: '', province: '', zip: '', country: '', phone: '' };
+function Addresses({ page }) {
+  const { layout } = useApp();
+  const [list, setList] = useState(page.addresses || []);
+  const [edit, setEdit] = useState(null); // address being edited / added
+  const [def, setDef] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const call = async (body) => { setErr(''); setBusy(true); const r = await api('/account/address', body); setBusy(false); if (r.error) { setErr(r.error); return false; } setList(r.addresses); return true; };
+  const open = (a) => { setEdit(a ? { ...a } : { ...EMPTY_ADDR, country: layout.ctx.country, first_name: layout.customer.first_name, last_name: layout.customer.last_name, phone: layout.customer.phone }); setDef(!!a?.default); setErr(''); };
+  const save = async (e) => { e.preventDefault(); if (await call({ action: 'save', address: edit, makeDefault: def })) setEdit(null); };
+  const set = (k) => (e) => setEdit({ ...edit, [k]: e.target.value });
+  const F = (k, l, req, ac) => <label className="ya-fld"><span>{l}{req ? <i> *</i> : null}</span><span className="ya-inp"><input value={edit[k] || ''} onChange={set(k)} required={req} autoComplete={ac} /></span></label>;
+  if (edit) return (
+    <section className="ya-pane">
+      <a className="yac-back" href="#addresses" onClick={(e) => { e.preventDefault(); setEdit(null); }}><Icon name="arrowleft" size={18} /> Addresses</a>
+      <div className="ya-phead"><div><h1>{edit.id ? 'Edit address' : 'Add a new address'}</h1><p>Used to fill in checkout for you.</p></div></div>
+      <form className="ya-card yac-addr-form" onSubmit={save}>
+        <label className="ya-fld"><span>Country <i>*</i></span><span className="ya-inp"><select value={edit.country} onChange={set('country')} required autoComplete="country">{layout.countries.some((c) => c.code === edit.country) ? null : <option value={edit.country}>{edit.country || 'Choose…'}</option>}{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span></label>
+        <div className="yac-frow">{F('first_name', 'First name', true, 'given-name')}{F('last_name', 'Last name', false, 'family-name')}</div>
+        {F('company', 'Company (optional)', false, 'organization')}
+        {F('address1', 'Address', true, 'address-line1')}
+        {F('address2', 'Apartment, suite, etc. (optional)', false, 'address-line2')}
+        <div className="yac-frow yac-frow3">{F('city', 'City', true, 'address-level2')}{F('province', 'State / Province', false, 'address-level1')}{F('zip', 'ZIP / Postal code', true, 'postal-code')}</div>
+        {F('phone', 'Phone', false, 'tel')}
+        <label className="yac-chk"><input type="checkbox" checked={def} onChange={(e) => setDef(e.target.checked)} /> Set as default address</label>
+        {err ? <p className="ya-err">{err}</p> : null}
+        <div className="ya-prof2-btns"><button className="ya-btn ya-btn-navy2" disabled={busy}>{busy ? 'Saving…' : 'Save address'}</button><button type="button" className="ya-btn ya-btn-line" onClick={() => setEdit(null)}>Cancel</button></div>
+      </form>
+    </section>
+  );
+  return (
+    <section className="ya-pane">
+      <div className="ya-phead"><div><h1>Addresses</h1><p>Save your delivery addresses for a faster checkout.</p></div><button type="button" className="ya-btn ya-btn-orange" onClick={() => open(null)}><Icon name="plus" size={18} /> Add address</button></div>
+      {err ? <p className="ya-err">{err}</p> : null}
+      {list.length ? <div className="yac-addr-grid">{list.map((a) => <div key={a.id} className={`ya-card yac-addr${a.default ? ' is-default' : ''}`}>
+        {a.default ? <span className="yac-addr-badge"><Icon name="checkcircle" size={14} /> Default</span> : null}
+        <AddressText a={a} />
+        <div className="yac-addr-act">
+          <button type="button" onClick={() => open(a)}><Icon name="edit" size={16} /> Edit</button>
+          {!a.default ? <button type="button" disabled={busy} onClick={() => call({ action: 'default', id: a.id })}>Set default</button> : null}
+          <button type="button" className="is-del" disabled={busy} onClick={() => { if (confirm('Delete this address?')) call({ action: 'delete', id: a.id }); }}><Icon name="trash" size={16} /> Delete</button>
+        </div>
+      </div>)}</div> : <div className="ya-card yd-dash-empty"><Icon name="pin" size={36} /><p>No saved addresses yet. Your first order's address is saved automatically.</p><button type="button" className="ya-btn ya-btn-orange" onClick={() => open(null)}>Add address</button></div>}
+    </section>
+  );
+}
+
+function Returns({ page, open }) {
+  const list = page.returns || [];
+  const can = page.orders.filter((o) => o.ret?.ok);
+  return (
+    <section className="ya-pane">
+      <div className="ya-phead"><div><h1>Returns</h1><p>{page.returnsDays ? `You can ask for a return up to ${page.returnsDays} days after delivery.` : 'Contact support to return an item.'}</p></div></div>
+      {list.length ? <div className="ya-card"><ul className="yac-ret-list">{list.map((r) => <li key={r.id}>
+        <span className="yac-ret-ic"><Icon name="returns" size={22} /></span>
+        <span className="ya-r-info"><b>Return #{r.id} · Order {r.number}</b><small>{fmtDate(r.created_at)} · {r.items.map((i) => `${i.qty}× ${i.title}`).join(', ')}</small>{r.reply ? <small className="yac-ret-reply">{r.reply}</small> : null}</span>
+        <span className={`ya-dot ${r.status === 'refunded' || r.status === 'received' ? 'is-ok' : r.status === 'rejected' ? 'is-cancel' : 'is-proc'}`}>{r.statusLabel}</span>
+        <a className="ya-btn ya-btn-line ya-btn-sm" href={`#order/${r.number}`} onClick={(e) => { e.preventDefault(); open(r.number); }}>View order</a>
+      </li>)}</ul></div> : <div className="ya-card yd-dash-empty"><Icon name="returns" size={36} /><p>You have no returns.</p></div>}
+      {can.length ? <div className="ya-card"><h2 className="yac-h2">Eligible orders</h2><ul className="ya-rlist">{can.map((o) => <OrderRow key={o.number} o={o} open={open} />)}</ul></div> : null}
+    </section>
+  );
+}
+
+function WishlistPane() {
+  const { wishlist } = useApp();
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    (async () => {
+      const out = [];
+      for (const h of wishlist.list) { const r = await api(`/page?path=/products/${encodeURIComponent(h)}`); if (r.product) { const v = r.variants.find((x) => x.id === r.selected) || r.variants[0]; out.push({ id: r.product.id, handle: h, title: r.product.title, image: r.product.images[0]?.url, price: v.price, compare: v.compare, variantId: v.id, available: v.available }); } }
+      setItems(out);
+    })();
+  }, [wishlist.list.join(',')]);
+  return (
+    <section className="ya-pane">
+      <div className="ya-phead"><div><h1>My Wishlist</h1><p>Products you saved for later.</p></div></div>
+      {!items ? <div className="ya-card">Loading…</div> : items.length ? <div className="yd-plp-grid yac-wish-grid">{items.map((p) => <ProductCard key={p.id} p={p} />)}</div> : <div className="ya-card yd-dash-empty"><Icon name="heart" size={36} /><p>Your wishlist is empty – tap the ♡ on any product.</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}
+    </section>
+  );
+}
+
+const TAB_NAMES = { dashboard: 'Dashboard', orders: 'My Orders', track: 'Track Order', addresses: 'Addresses', returns: 'Returns', profile: 'My Profile', wishlist: 'My Wishlist' };
 function Dashboard({ page }) {
   const { layout, wishlist, navigate } = useApp();
   const c = layout.customer;
   const [tab, setTab] = useState('dashboard');
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
   const [prof, setProf] = useState({ first_name: c.first_name, last_name: c.last_name, email: c.email });
   const [msg, setMsg] = useState('');
   const [track, setTrack] = useState('');
-  useEffect(() => { const h = location.hash.slice(1); if (h) setTab(h); }, []);
-  const go = (t) => { if (t === 'logout') { api('/account/logout', {}).then(() => { location.href = '/'; }); return; } setTab(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const [notice, setNotice] = useState('');
+  const reorder = useReorder();
+  useEffect(() => {
+    const read = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && (TAB_NAMES[h] || /^(order|return)\//.test(h))) setTab(h); else if (!h) setTab('dashboard'); };
+    read(); window.addEventListener('hashchange', read); return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const go = (t) => { if (t === 'logout') { api('/account/logout', {}).then(() => { location.href = '/'; }); return; } setTab(t); setNotice(''); history.pushState(null, '', `#${t}`); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const openOrder = (n) => go(`order/${n}`);
   const ini = ((c.first_name || '')[0] || '') + ((c.last_name || '')[0] || '') || (c.email || 'Y')[0].toUpperCase();
   const transit = page.orders.filter((o) => ['paid', 'processing', 'shipped'].includes(o.status)).length;
-  const tabs = [['dashboard', 'Dashboard', 'homefill'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['profile', 'My Profile', 'user'], ['wishlist', 'My Wishlist', 'heart']];
+  const openReturns = (page.returns || []).filter((r) => ['requested', 'approved'].includes(r.status)).length;
+  const tabs = [['dashboard', 'Dashboard', 'homefill'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['addresses', 'Addresses', 'pin'], ['returns', 'Returns', 'returns'], ['wishlist', 'My Wishlist', 'heart'], ['profile', 'My Profile', 'user']];
   const saveProf = async (e) => { e.preventDefault(); const r = await api('/account/profile', prof); setMsg(r.error || 'Saved ✓'); if (!r.error) setTimeout(() => location.reload(), 600); };
-  const list = page.orders.filter((o) => !q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase())));
+  const list = page.orders.filter((o) => (!q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase()))) && inFilter(o, tab === 'orders' ? filter : 'all'));
+  const orderNo = tab.startsWith('order/') || tab.startsWith('return/') ? tab.split('/')[1] : '';
+  const current = orderNo ? page.orders.find((o) => o.number === orderNo) : null;
+  const navTab = orderNo ? (tab.startsWith('return/') ? 'returns' : 'orders') : tab;
+  const crumb = current ? `Order ${current.number}` : TAB_NAMES[tab] || 'Dashboard';
+  const defAddr = (page.addresses || []).find((a) => a.default);
   return (
     <div className="yd ya"><div className="yd-wrap">
-      <nav className="yd-crumbs ya-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><a href="#dashboard" onClick={(e) => { e.preventDefault(); go('dashboard'); }}>My Account</a><span>›</span><b className="is-current">{tabs.find((t) => t[0] === tab)?.[1] || 'Dashboard'}</b></nav>
+      <nav className="yd-crumbs ya-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><a href="#dashboard" onClick={(e) => { e.preventDefault(); go('dashboard'); }}>My Account</a><span>›</span><b className="is-current">{crumb}</b></nav>
       <div className="ya-dash">
         <aside className="ya-side">
           <div className="ya-card ya-side-card">
             <div className="ya-me"><span className="ya-me-av">{ini.toUpperCase()}</span><div className="ya-me-txt"><b>Hi, {c.first_name || 'there'}</b><small>{c.email || c.phone}</small></div><a className="ya-me-edit" href="#profile" onClick={(e) => { e.preventDefault(); go('profile'); }} aria-label="Edit profile"><Icon name="edit" size={18} /></a></div>
             <nav className="ya-nav">
-              {tabs.map(([k, l, i]) => <a key={k} href={`#${k}`} className={tab === k ? 'is-on' : ''} onClick={(e) => { e.preventDefault(); go(k); }}><Icon name={i} size={22} /><span>{l}</span>{k === 'wishlist' ? <em className="ya-nav-badge">{wishlist.count}</em> : null}</a>)}
+              {tabs.map(([k, l, i]) => <a key={k} href={`#${k}`} className={navTab === k ? 'is-on' : ''} onClick={(e) => { e.preventDefault(); go(k); }}><Icon name={i} size={22} /><span>{l}</span>{k === 'wishlist' ? <em className="ya-nav-badge">{wishlist.count}</em> : k === 'returns' && openReturns ? <em className="ya-nav-badge">{openReturns}</em> : null}</a>)}
               <a href="#logout" className="ya-nav-out" onClick={(e) => { e.preventDefault(); go('logout'); }}><Icon name="logout" size={22} /><span>Logout</span></a>
             </nav>
           </div>
           <div className="ya-card ya-help"><span className="ya-help-ic"><Icon name="support" size={28} /></span><div><b>Need Help?</b><p>Get quick support for your orders, returns or any query.</p><a className="ya-btn ya-btn-line" href="/pages/contact">Contact Support <Icon name="arrow" size={16} /></a></div></div>
         </aside>
         <div className="ya-main">
+          {notice ? <div className="yac-notice"><Icon name="checkcircle" size={20} /> {notice}</div> : null}
+          {orderNo && !current ? <section className="ya-pane"><div className="ya-card yd-dash-empty"><Icon name="box" size={36} /><p>We couldn't find that order in your account.</p><button type="button" className="ya-btn ya-btn-orange" onClick={() => go('orders')}>My Orders</button></div></section> : null}
+          {current && tab.startsWith('order/') ? <OrderDetail o={current} page={page} back={() => go('orders')} reorder={reorder} startReturn={(o) => go(`return/${o.number}`)} /> : null}
+          {current && tab.startsWith('return/') ? (current.ret?.ok && !(page.returns || []).some((r) => r.number === current.number && ['requested', 'approved'].includes(r.status)) ? <ReturnForm o={current} page={page} cancel={() => go(`order/${current.number}`)} done={() => { location.hash = 'returns'; location.reload(); }} /> : <section className="ya-pane"><div className="ya-card yd-dash-empty"><Icon name="returns" size={36} /><p>{current.ret?.ok ? 'There is already an open return for this order – see its status on the order page.' : current.ret?.why || 'This order cannot be returned online.'}</p><button type="button" className="ya-btn ya-btn-line" onClick={() => go(`order/${current.number}`)}>Back to order</button></div></section>) : null}
           {tab === 'dashboard' ? (
             <section className="ya-pane">
               {!c.first_name || !c.phone ? <div className="ya-complete"><Icon name="user" size={26} /><div><b>Complete your profile</b><p>{!c.first_name ? 'Add your name so we can greet you. ' : ''}{!c.phone ? 'Add your mobile number for delivery updates.' : ''}</p></div><button type="button" className="ya-btn ya-btn-line" onClick={() => go('profile')}>Update profile</button></div> : null}
@@ -281,9 +494,12 @@ function Dashboard({ page }) {
               </div>
               <div className="ya-dgrid">
                 <div className="ya-card ya-recent"><div className="ya-bhead"><h2>Recent Orders</h2>{page.orders.length ? <a href="#orders" onClick={(e) => { e.preventDefault(); go('orders'); }}>View All Orders <Icon name="arrow" size={16} /></a> : null}</div>
-                  {page.orders.length ? <ul className="ya-rlist">{page.orders.slice(0, 3).map((o) => <OrderRow key={o.number} o={o} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>You haven't placed any orders yet.</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}</div>
-                <div className="ya-card ya-live"><h2 className="ya-live-h"><Icon name="truck" size={24} /> Live Order Tracking</h2>
-                  <div className="ya-live-body"><form className="ya-live-form" onSubmit={(e) => { e.preventDefault(); const o = page.orders.find((x) => x.number.toUpperCase() === track.trim().toUpperCase().replace('#', '')); if (o) navigate(`/orders/${o.token}`); else go('track'); }}><input type="text" placeholder={`Enter Order Number (e.g. ${page.orders[0]?.number || 'YD1234'})`} aria-label="Order number" value={track} onChange={(e) => setTrack(e.target.value)} required /><button className="ya-btn ya-btn-orange">Track</button></form></div></div>
+                  {page.orders.length ? <ul className="ya-rlist">{page.orders.slice(0, 3).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>You haven't placed any orders yet.</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}</div>
+                <div className="yac-dcol">
+                  <div className="ya-card ya-live"><h2 className="ya-live-h"><Icon name="truck" size={24} /> Live Order Tracking</h2>
+                    <div className="ya-live-body"><form className="ya-live-form" onSubmit={(e) => { e.preventDefault(); const o = page.orders.find((x) => x.number.toUpperCase() === track.trim().toUpperCase().replace('#', '')); if (o) openOrder(o.number); else go('track'); }}><input type="text" placeholder={`Enter Order Number (e.g. ${page.orders[0]?.number || 'YD1234'})`} aria-label="Order number" value={track} onChange={(e) => setTrack(e.target.value)} required /><button className="ya-btn ya-btn-orange">Track</button></form></div></div>
+                  <div className="ya-card yac-defaddr"><div className="ya-bhead"><h2><Icon name="pin" size={20} /> Default address</h2><a href="#addresses" onClick={(e) => { e.preventDefault(); go('addresses'); }}>{defAddr ? 'Manage' : 'Add'} <Icon name="arrow" size={16} /></a></div>{defAddr ? <AddressText a={defAddr} /> : <p className="yac-muted">No address saved yet.</p>}</div>
+                </div>
               </div>
             </section>
           ) : null}
@@ -292,15 +508,18 @@ function Dashboard({ page }) {
               <div className="ya-phead"><div><h1>{tab === 'orders' ? 'My Orders' : 'Track Order'}</h1><p>{tab === 'orders' ? 'View and manage all your orders.' : 'Track your order status in real time.'}</p></div></div>
               <div className="ya-card ya-orders">
                 <div className="ya-osearch"><Icon name="search" size={18} /><input type="search" placeholder="Search by order number or product…" aria-label="Search orders" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-                {list.length ? <ul className="ya-rlist">{(tab === 'track' ? list.filter((o) => ['paid', 'processing', 'shipped', 'pending'].includes(o.status)) : list).map((o) => <OrderRow key={o.number} o={o} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>{page.orders.length ? 'No orders match.' : "You haven't placed any orders yet."}</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}
+                {tab === 'orders' && page.orders.length ? <div className="yac-chips" role="tablist">{FILTERS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'is-on' : ''} onClick={() => setFilter(k)}>{l} <em>{page.orders.filter((o) => inFilter(o, k)).length}</em></button>)}</div> : null}
+                {list.length ? <ul className="ya-rlist">{(tab === 'track' ? list.filter((o) => ['paid', 'processing', 'shipped', 'pending'].includes(o.status)) : list).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>{page.orders.length ? 'No orders match.' : "You haven't placed any orders yet."}</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}
               </div>
             </section>
           ) : null}
+          {tab === 'addresses' ? <Addresses page={page} /> : null}
+          {tab === 'returns' ? <Returns page={page} open={openOrder} /> : null}
           {tab === 'profile' ? (
             <section className="ya-pane">
               <div className="ya-phead"><div><h1>My Profile</h1><p>Manage your personal information and account details.</p></div></div>
               <div className="ya-card ya-prof2">
-                <div className="ya-prof-av"><span className="ya-me-av ya-me-av-lg">{ini.toUpperCase()}</span></div>
+                <div className="ya-prof-av"><span className="ya-me-av ya-me-av-lg">{ini.toUpperCase()}</span>{page.since ? <small>Customer since {fmtDate(page.since)}</small> : null}</div>
                 <form className="ya-prof2-form" onSubmit={saveProf}>
                   <label className="ya-fld"><span>First Name <i>*</i></span><span className="ya-inp"><input value={prof.first_name} onChange={(e) => setProf({ ...prof, first_name: e.target.value })} required autoComplete="given-name" /></span></label>
                   <label className="ya-fld"><span>Last Name</span><span className="ya-inp"><input value={prof.last_name} onChange={(e) => setProf({ ...prof, last_name: e.target.value })} autoComplete="family-name" /></span></label>
@@ -312,12 +531,7 @@ function Dashboard({ page }) {
               </div>
             </section>
           ) : null}
-          {tab === 'wishlist' ? (
-            <section className="ya-pane">
-              <div className="ya-phead"><div><h1>My Wishlist</h1><p>Products you saved for later.</p></div></div>
-              <div className="ya-card"><p>{wishlist.count ? <a className="ya-btn ya-btn-orange" href="/pages/wishlist">Open my wishlist ({wishlist.count})</a> : 'Your wishlist is empty – tap the ♡ on any product.'}</p></div>
-            </section>
-          ) : null}
+          {tab === 'wishlist' ? <WishlistPane /> : null}
         </div>
       </div>
     </div></div>

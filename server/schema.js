@@ -38,6 +38,7 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS shipments (id ${ID}, order_id BIGINT NOT NULL, carrier ${S(40)} NOT NULL DEFAULT 'other', carrier_code INT NULL, number ${S(120)}, source ${S(12)} NOT NULL DEFAULT 'manual', registered TINYINT NOT NULL DEFAULT 0, status ${S(30)} NOT NULL DEFAULT 'info_received', sub_status ${S(60)}, eta ${S(40)}, last_event TEXT, events ${TXT}, providers TEXT, notified ${S(200)}, last_sync DATETIME NULL, delivered_at DATETIME NULL, created_at DATETIME, updated_at DATETIME)${E}`,
     `CREATE TABLE IF NOT EXISTS visits (sid ${S(40)} PRIMARY KEY, vid ${S(24)}, started DATETIME NOT NULL, last_seen DATETIME NOT NULL, source ${S(80)}, medium ${S(40)}, campaign ${S(120)}, channel ${S(30)}, ref_host ${S(120)}, landing ${S(255)}, country CHAR(2) NULL, device ${S(10)}, browser ${S(20)}, os ${S(20)}, pages INT NOT NULL DEFAULT 0, product_views INT NOT NULL DEFAULT 0, carts INT NOT NULL DEFAULT 0, checkout TINYINT NOT NULL DEFAULT 0, order_id BIGINT NULL, revenue ${M} NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS hits (id ${ID}, sid ${S(40)} NOT NULL, ts DATETIME NOT NULL, type ${S(12)} NOT NULL, path ${S(255)}, product_id BIGINT NULL, value ${M} NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS returns (id ${ID}, order_id BIGINT NOT NULL, customer_id BIGINT NULL, items TEXT, reason ${S(80)}, note TEXT, reply TEXT, status ${S(20)} NOT NULL DEFAULT 'requested', created_at DATETIME, updated_at DATETIME)${E}`,
     `CREATE TABLE IF NOT EXISTS messages (id ${ID}, name ${S(120)}, email ${S()}, phone ${S(40)}, subject ${S(200)}, body TEXT, created_at DATETIME)${E}`,
   ];
   for (const t of tables) await db.exec(t);
@@ -68,6 +69,8 @@ export async function migrate() {
     ['idx_events_order', 'order_events', 'order_id'],
     ['idx_sessions_exp', 'sessions', 'expires_at'],
     ['idx_ship_order', 'shipments', 'order_id'],
+    ['idx_returns_order', 'returns', 'order_id'],
+    ['idx_returns_customer', 'returns', 'customer_id'],
     ['idx_visits_started', 'visits', 'started'],
     ['idx_visits_seen', 'visits', 'last_seen'],
     ['idx_hits_ts', 'hits', 'ts, type'],

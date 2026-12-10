@@ -5,6 +5,8 @@ import { db, now } from './db.js';
 import { ROOT } from './config.js';
 
 export const DEFAULT_SETTINGS = {
+  // customer accounts: sign-in needed before checkout (OTP), days to ask for a return (0 = no self-service returns)
+  checkout_login: '1', returns_days: '7',
   // shipment tracking (Admin → Settings → Tracking). Secrets stay empty until you add them.
   track17_key: '', tracking_push_secret: '', tracking_webhook_url: '', tracking_poll_hours: '6', tracking_show_number: '1',
   tracking_notify: 'shipped,out_for_delivery,delivered,delivery_failed,exception', logistics: '',

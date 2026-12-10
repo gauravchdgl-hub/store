@@ -139,6 +139,25 @@ function Orders() {
 // ---------- shipments (many logistics partners per order) ----------
 const SHIP_SRC = [['17track', 'Automatic (17TRACK)'], ['push', 'From my own app (webhook)'], ['manual', 'I update it by hand']];
 const ShipBadge = ({ s, label }) => <span className={`badge sb-${s}`}>{label || s}</span>;
+function ReturnsCard({ list, statuses, reload }) {
+  const [reply, setReply] = useState({});
+  const toast = useToast();
+  const act = async (id, status) => { try { await call(`/returns/${id}`, { status, reply: reply[id] || '' }); toast('Return updated'); reload(); } catch (e) { toast(e.message, true); } };
+  return (
+    <div className="card"><h2>Returns</h2>
+      {list.map((r) => <div key={r.id} className="ret-row">
+        <div className="ret-head"><b>Return #{r.id}</b><span className={`badge sb-${r.status === 'refunded' || r.status === 'received' ? 'delivered' : r.status === 'rejected' ? 'exception' : 'in_transit'}`}>{r.statusLabel}</span><small>{r.created_at}</small></div>
+        <ul className="ret-items">{r.items.map((i) => <li key={i.id}>{i.qty}× {i.title}{i.variant ? ` – ${i.variant}` : ''}</li>)}</ul>
+        <p className="small"><b>Reason:</b> {r.reason}{r.note ? ` — “${r.note}”` : ''}</p>
+        {r.reply ? <p className="small"><b>Your reply:</b> {r.reply}</p> : null}
+        <div className="ret-act"><input placeholder="Message to customer (optional)" value={reply[r.id] || ''} onChange={(e) => setReply({ ...reply, [r.id]: e.target.value })} />
+          {Object.keys(statuses).filter((k) => k !== r.status && k !== 'requested').map((k) => <button key={k} className="btn small" onClick={() => act(r.id, k)}>{statuses[k].split(' –')[0]}</button>)}</div>
+      </div>)}
+      <p className="small">Refund the money from the order status menu (Refunded) – the customer is e-mailed on every change.</p>
+    </div>
+  );
+}
+
 function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
   const toast = useToast();
   const parts = meta?.partners || [];
@@ -268,6 +287,7 @@ function OrderView({ id }) {
             <p className="muted small">Paid → stock goes down. Cancelled/Refunded → stock comes back; Stripe payments are refunded automatically. Adding a shipment marks the order Shipped and e-mails the customer.</p>
           </Card>
           {data.source ? <Card title="Where this order came from"><p><span className="src">{data.source.channel}</span> {data.source.source} / {data.source.medium}{data.source.campaign ? <><br /><small className="muted">Campaign: {data.source.campaign}</small></> : null}</p><p className="muted small">First page: <code>{data.source.landing}</code> · {data.source.device}{data.source.country ? ` · ${data.source.country}` : ''}</p></Card> : null}
+          {data.returns?.length ? <ReturnsCard list={data.returns} statuses={data.returnStatuses} reload={reload} /> : null}
           <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
           <Card title="Customer"><p><b>{a.first_name} {a.last_name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</p>
             <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{a.zip} {a.city} {a.province}<br />{a.country_name || o.country}</p>
@@ -728,6 +748,9 @@ function SettingsPage({ tab = 'general' }) {
       {tab === 'login' ? <div className="cols">
         <Card title="Sign-in methods"><Check label="Email code (needs E-mail / SMTP settings)" value={s.auth_email_otp === '1'} onChange={up('auth_email_otp')} /><Check label="Mobile SMS code (Firebase)" value={s.auth_phone_otp === '1'} onChange={up('auth_phone_otp')} /><Check label="Continue with Google (Firebase)" value={s.auth_google === '1'} onChange={up('auth_google')} />
           <Area label="Country codes for mobile login (ISO:+code, comma separated)" rows={3} value={s.login_countries} onChange={up('login_countries')} /></Card>
+        <Card title="Customer accounts"><Check label="Customers must sign in before checkout (recommended)" value={s.checkout_login !== '0'} onChange={(v) => setS({ ...s, checkout_login: v ? '1' : '0' })} />
+          <Input label="Self-service returns: days after delivery (0 = off)" type="number" value={s.returns_days} onChange={up('returns_days')} />
+          <p className="small">Customers see orders, order details, live tracking, Buy again, saved addresses, returns and wishlist in <b>My Account</b>.</p></Card>
         <Card title="Firebase (Project settings → Your apps → Web app)"><Input label="apiKey" value={s.firebase_api_key} onChange={up('firebase_api_key')} /><Input label="authDomain" value={s.firebase_auth_domain} onChange={up('firebase_auth_domain')} /><Input label="projectId" value={s.firebase_project_id} onChange={up('firebase_project_id')} /><Input label="appId" value={s.firebase_app_id} onChange={up('firebase_app_id')} />
           <p className="small">Firebase console → Authentication → Settings → <b>Authorized domains</b> → add <code>{location.host}</code>. Sign-in method → enable <b>Phone</b> and <b>Google</b>. SMS region policy → allow your countries.</p></Card>
       </div> : null}

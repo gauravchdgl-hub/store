@@ -13860,7 +13860,7 @@ function CatFilter({ page, s }) {
   const { collection: c, trail, branch, topLevel } = page;
   const top = trail[0];
   const list = top && s.only_branch !== false && branch?.length ? branch : topLevel;
-  const cur = trail[1];
+  const cur2 = trail[1];
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "yd-fgroup yd-fgroup-cats", open: true, children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("summary", { children: [
@@ -13869,7 +13869,7 @@ function CatFilter({ page, s }) {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chevron", size: 18 })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "yd-fl yd-ctree", children: (list || []).map((x) => {
-        const on = x.id === c.id || x.id === cur?.id;
+        const on = x.id === c.id || x.id === cur2?.id;
         return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { className: on ? "is-current" : "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("a", { className: `yd-check${on ? " is-on" : ""}`, href: on && x.id === c.id && top ? `/collections/${top.handle}` : `/collections/${x.handle}`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", {}),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-check-t", children: x.title }),
@@ -13881,13 +13881,13 @@ function CatFilter({ page, s }) {
         ] }) }, x.id);
       }) })
     ] }),
-    cur && branch?.find((b) => b.id === cur.id)?.children?.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "yd-fgroup", open: true, children: [
+    cur2 && branch?.find((b) => b.id === cur2.id)?.children?.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "yd-fgroup", open: true, children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("summary", { children: [
         s.sub_title || "Sub-categories",
         " ",
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "chevron", size: 18 })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "yd-fl", children: branch.find((b) => b.id === cur.id).children.map((x) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { className: x.id === c.id ? "is-current" : "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("a", { className: `yd-check${x.id === c.id ? " is-on" : ""}`, href: x.id === c.id ? `/collections/${cur.handle}` : `/collections/${x.handle}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "yd-fl", children: branch.find((b) => b.id === cur2.id).children.map((x) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { className: x.id === c.id ? "is-current" : "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("a", { className: `yd-check${x.id === c.id ? " is-on" : ""}`, href: x.id === c.id ? `/collections/${cur2.handle}` : `/collections/${x.handle}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", {}),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-check-t", children: x.title }),
         x.product_count ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("em", { children: [
@@ -14532,7 +14532,44 @@ function Checkout({ page }) {
   const { cart, layout } = useApp();
   const money2 = useMoney();
   const t = cart.data;
-  const [f, setF] = (0, import_react3.useState)({ email: layout.customer?.email || "", first_name: "", last_name: "", company: "", address1: "", address2: "", city: "", province: "", zip: "", phone: "", country: layout.ctx.country, note: "", marketing: true });
+  const saved = page.addresses || [];
+  const here = saved.filter((a) => a.country === layout.ctx.country);
+  const first = here.find((a) => a.default) || here[0] || null;
+  const fromAddr = (a) => ({ first_name: a.first_name || "", last_name: a.last_name || "", company: a.company || "", address1: a.address1 || "", address2: a.address2 || "", city: a.city || "", province: a.province || "", zip: a.zip || "", phone: a.phone || layout.customer?.phone || "" });
+  const [f, setF] = (0, import_react3.useState)({ email: layout.customer?.email || "", first_name: layout.customer?.first_name || "", last_name: layout.customer?.last_name || "", company: "", address1: "", address2: "", city: "", province: "", zip: "", phone: layout.customer?.phone || "", ...first ? fromAddr(first) : {}, country: layout.ctx.country, note: "", marketing: true });
+  const [addrId, setAddrId] = (0, import_react3.useState)(first ? first.id : "");
+  (0, import_react3.useEffect)(() => {
+    let id = "";
+    try {
+      id = sessionStorage.getItem("yd-co-addr") || "";
+      sessionStorage.removeItem("yd-co-addr");
+    } catch {
+    }
+    const a = id && saved.find((x) => x.id === id && x.country === layout.ctx.country);
+    if (a) {
+      setF((v) => ({ ...v, ...fromAddr(a) }));
+      setAddrId(a.id);
+    }
+  }, []);
+  const pickAddr = async (e) => {
+    const id = e.target.value;
+    setAddrId(id);
+    const a = saved.find((x) => x.id === id);
+    if (!a) {
+      setF({ ...f, first_name: "", last_name: "", company: "", address1: "", address2: "", city: "", province: "", zip: "" });
+      return;
+    }
+    if (a.country && a.country !== f.country && layout.countries.some((c) => c.code === a.country)) {
+      try {
+        sessionStorage.setItem("yd-co-addr", id);
+      } catch {
+      }
+      await api("/country", { code: a.country });
+      location.reload();
+      return;
+    }
+    setF({ ...f, ...fromAddr(a) });
+  };
   const [err, setErr] = (0, import_react3.useState)("");
   const [busy, setBusy] = (0, import_react3.useState)(false);
   const [code, setCode] = (0, import_react3.useState)("");
@@ -14555,6 +14592,10 @@ function Checkout({ page }) {
     setBusy(true);
     const { email, note, marketing, ...address } = f;
     const r = await api("/checkout", { email, note, marketing, address, eventId: eid(), vs: visitId().id });
+    if (r.login) {
+      location.href = r.login;
+      return;
+    }
     if (r.error) {
       setErr(r.error);
       setBusy(false);
@@ -14563,6 +14604,19 @@ function Checkout({ page }) {
     }
     location.href = r.redirect;
   };
+  if (page.needLogin && !layout.customer) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd yd-cpage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-wrap", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Crumbs, { items: [{ title: "Cart", url: "/cart" }, { title: "Checkout" }] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-ccard yd-co-gate", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "yd-co-gate-ic", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "user", size: 30 }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { children: "Sign in to check out" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "Use your email or mobile number \u2013 we'll send you a one-time code. No password needed. Your orders, tracking and saved addresses stay in your account." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("a", { className: "yd-btn yd-btn-orange yd-btn-square", href: "/account/login?return=/checkout", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "lock", size: 18 }),
+        " Sign in & continue"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("a", { className: "yd-co-gate-back", href: "/cart", children: "Back to cart" })
+    ] })
+  ] }) });
   if (!t) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd yd-cpage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd-wrap", style: { padding: 60 }, children: "Loading\u2026" }) });
   if (!t.lines.length) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd yd-cpage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "yd-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "yd-ccard yd-cart-empty", style: { margin: "40px auto" }, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "Your cart is empty" }),
@@ -14595,6 +14649,16 @@ function Checkout({ page }) {
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "truck", size: 22 }),
             " Delivery address"
           ] }),
+          saved.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "yd-co-f", children: [
+            "Saved addresses",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { value: addrId, onChange: pickAddr, children: [
+              saved.map((a) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("option", { value: a.id, children: [
+                [`${a.first_name} ${a.last_name}`.trim(), a.address1, a.city, a.zip, a.country].filter(Boolean).join(", "),
+                a.default ? " (default)" : ""
+              ] }, a.id)),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "+ Use a new address" })
+            ] })
+          ] }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "yd-co-f", children: [
             "Country *",
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { value: f.country, onChange: changeCountry, autoComplete: "country", children: layout.countries.map((c) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: c.code, children: c.name }, c.code)) })
@@ -15340,11 +15404,25 @@ function SignIn({ page }) {
   ] });
 }
 var ST = { pending: ["Awaiting payment", "is-proc"], paid: ["Processing", "is-proc"], processing: ["Processing", "is-proc"], shipped: ["Out for Delivery", "is-ship"], delivered: ["Delivered", "is-ok"], cancelled: ["Cancelled", "is-cancel"], refunded: ["Refunded", "is-cancel"] };
-function OrderRow({ o }) {
+var cur = (o, v) => `${o.currency} ${Number(v || 0).toFixed(2)}`;
+var thumb = (src, w = 160) => src ? /cdn\.shopify/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}width=${w}` : src : "";
+var fmtDate = (d) => {
+  const t = /* @__PURE__ */ new Date(String(d || "").replace(" ", "T") + "Z");
+  return isNaN(t) ? String(d || "").slice(0, 10) : t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+var FILTERS = [["all", "All"], ["open", "In progress"], ["delivered", "Delivered"], ["closed", "Cancelled / Refunded"]];
+var inFilter = (o, f) => f === "all" || f === "open" && ["pending", "paid", "processing", "shipped"].includes(o.status) || f === "delivered" && o.status === "delivered" || f === "closed" && ["cancelled", "refunded"].includes(o.status);
+function OrderRow({ o, open }) {
   const [label, cls] = ST[o.status] || [o.statusLabel, "is-proc"];
   const n = (o.items || []).reduce((s, i) => s + i.qty, 0);
+  const view = (e) => {
+    if (open) {
+      e.preventDefault();
+      open(o.number);
+    }
+  };
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { className: "ya-r", "data-st": cls, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-r-imgs", children: (o.items || []).slice(0, 2).map((i, k) => i.image ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("img", { src: /cdn\.shopify/.test(i.image) ? `${i.image}${i.image.includes("?") ? "&" : "?"}width=120` : i.image, alt: "", loading: "lazy" }, k) : null) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-r-imgs", children: (o.items || []).slice(0, 2).map((i, k) => i.image ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("img", { src: thumb(i.image, 120), alt: "", loading: "lazy" }, k) : null) }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "ya-r-info", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { children: [
         "Order ",
@@ -15360,29 +15438,481 @@ function OrderRow({ o }) {
         n !== 1 ? "s" : ""
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { className: "ya-r-total", children: [
-      o.currency,
-      " ",
-      Number(o.total).toFixed(2)
-    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: "ya-r-total", children: cur(o, o.total) }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `ya-dot ${cls}`, children: o.track && !["cancelled", "refunded"].includes(o.status) ? o.track : label }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: `ya-btn ${cls === "is-ok" || cls === "is-cancel" ? "ya-btn-line" : "ya-btn-orange"} ya-btn-sm`, href: `/orders/${o.token}`, children: cls === "is-ok" || cls === "is-cancel" ? "View Details" : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: `ya-btn ${cls === "is-ok" || cls === "is-cancel" ? "ya-btn-line" : "ya-btn-orange"} ya-btn-sm`, href: open ? `#order/${o.number}` : `/orders/${o.token}`, onClick: view, children: cls === "is-ok" || cls === "is-cancel" ? "View Details" : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "truck", size: 16 }),
       " Track Order"
     ] }) })
   ] });
 }
+function AddressText({ a }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("address", { className: "yac-addr-txt", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: `${a.first_name || ""} ${a.last_name || ""}`.trim() }),
+    a.company ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: a.company }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+      a.address1,
+      a.address2 ? `, ${a.address2}` : ""
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: [a.city, a.province, a.zip].filter(Boolean).join(", ") }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: a.country }),
+    a.phone ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: a.phone }) : null
+  ] });
+}
+function useReorder() {
+  const { cart } = useApp();
+  const [busy, setBusy] = (0, import_react4.useState)("");
+  const [msg, setMsg] = (0, import_react4.useState)("");
+  const run = async (number) => {
+    setBusy(number);
+    setMsg("");
+    const r = await api("/account/reorder", { number });
+    setBusy("");
+    if (r.error) return setMsg(r.error);
+    await cart.refresh();
+    location.href = "/cart";
+  };
+  return { busy, msg, run };
+}
+function OrderDetail({ o, page, back, reorder, startReturn }) {
+  const [label, cls] = ST[o.status] || [o.statusLabel, "is-proc"];
+  const [ship, setShip] = (0, import_react4.useState)(null);
+  const tracked = ["paid", "processing", "shipped", "delivered"].includes(o.status);
+  (0, import_react4.useEffect)(() => {
+    if (tracked) api("/track/refresh", { token: o.token }).then((r) => setShip(r.shipments || []));
+  }, [o.number]);
+  const rets = (page.returns || []).filter((r) => r.number === o.number);
+  const n = (o.items || []).reduce((s, i) => s + i.qty, 0);
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "yac-back", href: "#orders", onClick: (e) => {
+      e.preventDefault();
+      back();
+    }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "arrowleft", size: 18 }),
+      " All orders"
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-od-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h1", { children: [
+          "Order ",
+          o.number
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+          "Placed on ",
+          fmtDate(o.created_at),
+          " \xB7 ",
+          n,
+          " item",
+          n !== 1 ? "s" : ""
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `ya-dot ${cls}`, children: o.track && tracked ? o.track : label })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-od-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: "ya-btn ya-btn-orange", disabled: reorder.busy === o.number, onClick: () => reorder.run(o.number), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "repeat", size: 18 }),
+        " ",
+        reorder.busy === o.number ? "Adding\u2026" : "Buy again"
+      ] }),
+      o.ret?.ok && !rets.some((r) => ["requested", "approved"].includes(r.status)) ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: "ya-btn ya-btn-line", onClick: () => startReturn(o), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "returns", size: 18 }),
+        " Request a return"
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "ya-btn ya-btn-line", href: `/orders/${o.token}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "doc", size: 18 }),
+        " Order status page"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "ya-btn ya-btn-line", href: `/pages/contact?order=${encodeURIComponent(o.number)}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "support", size: 18 }),
+        " Get help"
+      ] })
+    ] }),
+    reorder.msg ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ya-err", children: reorder.msg }) : null,
+    rets.map((r) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yac-od-ret", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "returns", size: 22 }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { children: [
+          "Return #",
+          r.id,
+          " \u2013 ",
+          r.statusLabel
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+          r.items.map((i) => `${i.qty}\xD7 ${i.title}`).join(", "),
+          " \xB7 ",
+          r.reason
+        ] }),
+        r.reply ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: r.reply }) : null
+      ] })
+    ] }, r.id)),
+    tracked ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "yac-od-track", children: !ship ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-card yac-od-load", children: "Loading tracking\u2026" }) : ship.length || ["paid", "processing"].includes(o.status) ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderTracking, { page: { order: { status: o.status }, token: o.token, shipments: ship } }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `ya-card yac-od-state${o.status === "delivered" ? " is-ok" : ""}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: o.status === "delivered" ? "checkcircle" : "truck", size: 26 }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: o.status === "delivered" ? "Delivered" : "On its way" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: o.status === "delivered" ? "Your order was delivered. Something wrong? You can request a return from this page." : "Your parcel has shipped. Tracking details will appear here as soon as the delivery partner scans it." })
+      ] })
+    ] }) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-od-grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yac-od-items", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { children: "Items" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: (o.items || []).map((i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "yac-od-img", children: [
+            i.image ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("img", { src: thumb(i.image), alt: "", loading: "lazy" }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("em", { children: i.qty })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "yac-od-name", children: [
+            i.handle ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { href: `/products/${i.handle}`, children: i.title }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: i.title }),
+            i.variant_title ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: i.variant_title }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+              i.qty,
+              " \xD7 ",
+              cur(o, i.price)
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: cur(o, i.total) })
+        ] }, i.id)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dl", { className: "yac-od-sum", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Subtotal" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: cur(o, o.subtotal) })
+          ] }),
+          Number(o.discount) > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "is-disc", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dt", { children: [
+              "Discount",
+              o.discount_code ? ` (${o.discount_code})` : ""
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dd", { children: [
+              "\u2212 ",
+              cur(o, o.discount)
+            ] })
+          ] }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Shipping" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: Number(o.shipping) ? cur(o, o.shipping) : "FREE" })
+          ] }),
+          Number(o.tax) ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: o.tax_included ? "Including tax" : "Tax" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: cur(o, o.tax) })
+          ] }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "is-total", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Total" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: cur(o, o.total) })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "yac-od-side", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "pin", size: 20 }),
+            " Shipping address"
+          ] }),
+          o.address?.address1 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(AddressText, { a: o.address }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "yac-muted", children: "No address on this order." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "info", size: 20 }),
+            " Order info"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dl", { className: "yac-od-info", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Status" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: label })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Date" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: fmtDate(o.created_at) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: "Returns" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: o.ret?.ok ? `Until ${fmtDate(o.ret.until)}` : o.ret?.why || "\u2014" })
+            ] })
+          ] })
+        ] })
+      ] })
+    ] })
+  ] });
+}
+function ReturnForm({ o, page, done, cancel }) {
+  const [sel, setSel] = (0, import_react4.useState)(() => Object.fromEntries((o.items || []).map((i) => [i.id, 0])));
+  const [reason, setReason] = (0, import_react4.useState)(page.returnReasons?.[0] || "Other");
+  const [note, setNote] = (0, import_react4.useState)("");
+  const [err, setErr] = (0, import_react4.useState)("");
+  const [busy, setBusy] = (0, import_react4.useState)(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    const items = Object.entries(sel).filter(([, q]) => q > 0).map(([id, qty]) => ({ id: Number(id), qty }));
+    if (!items.length) return setErr("Choose at least one item to return.");
+    setBusy(true);
+    const r = await api("/account/return", { number: o.number, items, reason, note });
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    done();
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "yac-back", href: "#orders", onClick: (e) => {
+      e.preventDefault();
+      cancel();
+    }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "arrowleft", size: 18 }),
+      " Back to order"
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "Request a return" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+        "Order ",
+        o.number,
+        " \xB7 return window until ",
+        fmtDate(o.ret?.until)
+      ] })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "ya-card yac-retform", onSubmit: submit, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { children: "Which items?" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "yac-ret-items", children: (o.items || []).map((i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "yac-od-img", children: i.image ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("img", { src: thumb(i.image), alt: "", loading: "lazy" }) : null }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "yac-od-name", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: i.title }),
+          i.variant_title ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: i.variant_title }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+            "Bought: ",
+            i.qty
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "yac-qty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "aria-label": "Less", onClick: () => setSel({ ...sel, [i.id]: Math.max(0, sel[i.id] - 1) }), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "minus", size: 16 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: sel[i.id] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "aria-label": "More", onClick: () => setSel({ ...sel, [i.id]: Math.min(i.qty, sel[i.id] + 1) }), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "plus", size: 16 }) })
+        ] })
+      ] }, i.id)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "ya-fld", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+          "Reason ",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("i", { children: "*" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-inp", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("select", { value: reason, onChange: (e) => setReason(e.target.value), children: (page.returnReasons || []).map((r) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { children: r }, r)) }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "ya-fld", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Tell us more (optional)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-inp yac-inp-area", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("textarea", { rows: "3", value: note, onChange: (e) => setNote(e.target.value), placeholder: "E.g. the jar arrived cracked \u2013 photos help, you can send them to support." }) })
+      ] }),
+      err ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ya-err", children: err }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-prof2-btns", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "ya-btn ya-btn-orange", disabled: busy, children: busy ? "Sending\u2026" : "Submit request" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ya-btn ya-btn-line", onClick: cancel, children: "Cancel" })
+      ] })
+    ] })
+  ] });
+}
+var EMPTY_ADDR = { first_name: "", last_name: "", company: "", address1: "", address2: "", city: "", province: "", zip: "", country: "", phone: "" };
+function Addresses({ page }) {
+  const { layout } = useApp();
+  const [list, setList] = (0, import_react4.useState)(page.addresses || []);
+  const [edit, setEdit] = (0, import_react4.useState)(null);
+  const [def, setDef] = (0, import_react4.useState)(false);
+  const [err, setErr] = (0, import_react4.useState)("");
+  const [busy, setBusy] = (0, import_react4.useState)(false);
+  const call = async (body) => {
+    setErr("");
+    setBusy(true);
+    const r = await api("/account/address", body);
+    setBusy(false);
+    if (r.error) {
+      setErr(r.error);
+      return false;
+    }
+    setList(r.addresses);
+    return true;
+  };
+  const open = (a) => {
+    setEdit(a ? { ...a } : { ...EMPTY_ADDR, country: layout.ctx.country, first_name: layout.customer.first_name, last_name: layout.customer.last_name, phone: layout.customer.phone });
+    setDef(!!a?.default);
+    setErr("");
+  };
+  const save = async (e) => {
+    e.preventDefault();
+    if (await call({ action: "save", address: edit, makeDefault: def })) setEdit(null);
+  };
+  const set = (k) => (e) => setEdit({ ...edit, [k]: e.target.value });
+  const F = (k, l, req, ac) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "ya-fld", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+      l,
+      req ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("i", { children: " *" }) : null
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-inp", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { value: edit[k] || "", onChange: set(k), required: req, autoComplete: ac }) })
+  ] });
+  if (edit) return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "yac-back", href: "#addresses", onClick: (e) => {
+      e.preventDefault();
+      setEdit(null);
+    }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "arrowleft", size: 18 }),
+      " Addresses"
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: edit.id ? "Edit address" : "Add a new address" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Used to fill in checkout for you." })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "ya-card yac-addr-form", onSubmit: save, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "ya-fld", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+          "Country ",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("i", { children: "*" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-inp", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { value: edit.country, onChange: set("country"), required: true, autoComplete: "country", children: [
+          layout.countries.some((c) => c.code === edit.country) ? null : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: edit.country, children: edit.country || "Choose\u2026" }),
+          layout.countries.map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: c.code, children: c.name }, c.code))
+        ] }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-frow", children: [
+        F("first_name", "First name", true, "given-name"),
+        F("last_name", "Last name", false, "family-name")
+      ] }),
+      F("company", "Company (optional)", false, "organization"),
+      F("address1", "Address", true, "address-line1"),
+      F("address2", "Apartment, suite, etc. (optional)", false, "address-line2"),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-frow yac-frow3", children: [
+        F("city", "City", true, "address-level2"),
+        F("province", "State / Province", false, "address-level1"),
+        F("zip", "ZIP / Postal code", true, "postal-code")
+      ] }),
+      F("phone", "Phone", false, "tel"),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "yac-chk", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "checkbox", checked: def, onChange: (e) => setDef(e.target.checked) }),
+        " Set as default address"
+      ] }),
+      err ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ya-err", children: err }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-prof2-btns", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "ya-btn ya-btn-navy2", disabled: busy, children: busy ? "Saving\u2026" : "Save address" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ya-btn ya-btn-line", onClick: () => setEdit(null), children: "Cancel" })
+      ] })
+    ] })
+  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-phead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "Addresses" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Save your delivery addresses for a faster checkout." })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: "ya-btn ya-btn-orange", onClick: () => open(null), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "plus", size: 18 }),
+        " Add address"
+      ] })
+    ] }),
+    err ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ya-err", children: err }) : null,
+    list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "yac-addr-grid", children: list.map((a) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `ya-card yac-addr${a.default ? " is-default" : ""}`, children: [
+      a.default ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "yac-addr-badge", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "checkcircle", size: 14 }),
+        " Default"
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(AddressText, { a }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-addr-act", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", onClick: () => open(a), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "edit", size: 16 }),
+          " Edit"
+        ] }),
+        !a.default ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => call({ action: "default", id: a.id }), children: "Set default" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: "is-del", disabled: busy, onClick: () => {
+          if (confirm("Delete this address?")) call({ action: "delete", id: a.id });
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "trash", size: 16 }),
+          " Delete"
+        ] })
+      ] })
+    ] }, a.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yd-dash-empty", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "pin", size: 36 }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "No saved addresses yet. Your first order's address is saved automatically." }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ya-btn ya-btn-orange", onClick: () => open(null), children: "Add address" })
+    ] })
+  ] });
+}
+function Returns({ page, open }) {
+  const list = page.returns || [];
+  const can = page.orders.filter((o) => o.ret?.ok);
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "Returns" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: page.returnsDays ? `You can ask for a return up to ${page.returnsDays} days after delivery.` : "Contact support to return an item." })
+    ] }) }),
+    list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-card", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "yac-ret-list", children: list.map((r) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "yac-ret-ic", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "returns", size: 22 }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "ya-r-info", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { children: [
+          "Return #",
+          r.id,
+          " \xB7 Order ",
+          r.number
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+          fmtDate(r.created_at),
+          " \xB7 ",
+          r.items.map((i) => `${i.qty}\xD7 ${i.title}`).join(", ")
+        ] }),
+        r.reply ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { className: "yac-ret-reply", children: r.reply }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `ya-dot ${r.status === "refunded" || r.status === "received" ? "is-ok" : r.status === "rejected" ? "is-cancel" : "is-proc"}`, children: r.statusLabel }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: "ya-btn ya-btn-line ya-btn-sm", href: `#order/${r.number}`, onClick: (e) => {
+        e.preventDefault();
+        open(r.number);
+      }, children: "View order" })
+    ] }, r.id)) }) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yd-dash-empty", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "returns", size: 36 }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "You have no returns." })
+    ] }),
+    can.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { className: "yac-h2", children: "Eligible orders" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "ya-rlist", children: can.map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderRow, { o, open }, o.number)) })
+    ] }) : null
+  ] });
+}
+function WishlistPane() {
+  const { wishlist } = useApp();
+  const [items, setItems] = (0, import_react4.useState)(null);
+  (0, import_react4.useEffect)(() => {
+    (async () => {
+      const out = [];
+      for (const h of wishlist.list) {
+        const r = await api(`/page?path=/products/${encodeURIComponent(h)}`);
+        if (r.product) {
+          const v = r.variants.find((x) => x.id === r.selected) || r.variants[0];
+          out.push({ id: r.product.id, handle: h, title: r.product.title, image: r.product.images[0]?.url, price: v.price, compare: v.compare, variantId: v.id, available: v.available });
+        }
+      }
+      setItems(out);
+    })();
+  }, [wishlist.list.join(",")]);
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "My Wishlist" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Products you saved for later." })
+    ] }) }),
+    !items ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-card", children: "Loading\u2026" }) : items.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "yd-plp-grid yac-wish-grid", children: items.map((p) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ProductCard, { p }, p.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yd-dash-empty", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "heart", size: 36 }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Your wishlist is empty \u2013 tap the \u2661 on any product." }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: "ya-btn ya-btn-orange", href: "/collections/all", children: "Start Shopping" })
+    ] })
+  ] });
+}
+var TAB_NAMES = { dashboard: "Dashboard", orders: "My Orders", track: "Track Order", addresses: "Addresses", returns: "Returns", profile: "My Profile", wishlist: "My Wishlist" };
 function Dashboard({ page }) {
   const { layout, wishlist, navigate } = useApp();
   const c = layout.customer;
   const [tab, setTab] = (0, import_react4.useState)("dashboard");
   const [q, setQ] = (0, import_react4.useState)("");
+  const [filter, setFilter] = (0, import_react4.useState)("all");
   const [prof, setProf] = (0, import_react4.useState)({ first_name: c.first_name, last_name: c.last_name, email: c.email });
   const [msg, setMsg] = (0, import_react4.useState)("");
   const [track2, setTrack] = (0, import_react4.useState)("");
+  const [notice, setNotice] = (0, import_react4.useState)("");
+  const reorder = useReorder();
   (0, import_react4.useEffect)(() => {
-    const h = location.hash.slice(1);
-    if (h) setTab(h);
+    const read = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      if (h && (TAB_NAMES[h] || /^(order|return)\//.test(h))) setTab(h);
+      else if (!h) setTab("dashboard");
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
   }, []);
   const go = (t) => {
     if (t === "logout") {
@@ -15392,19 +15922,27 @@ function Dashboard({ page }) {
       return;
     }
     setTab(t);
-    history.replaceState(null, "", `#${t}`);
+    setNotice("");
+    history.pushState(null, "", `#${t}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const openOrder = (n) => go(`order/${n}`);
   const ini = ((c.first_name || "")[0] || "") + ((c.last_name || "")[0] || "") || (c.email || "Y")[0].toUpperCase();
   const transit = page.orders.filter((o) => ["paid", "processing", "shipped"].includes(o.status)).length;
-  const tabs = [["dashboard", "Dashboard", "homefill"], ["orders", "My Orders", "box"], ["track", "Track Order", "truck"], ["profile", "My Profile", "user"], ["wishlist", "My Wishlist", "heart"]];
+  const openReturns = (page.returns || []).filter((r) => ["requested", "approved"].includes(r.status)).length;
+  const tabs = [["dashboard", "Dashboard", "homefill"], ["orders", "My Orders", "box"], ["track", "Track Order", "truck"], ["addresses", "Addresses", "pin"], ["returns", "Returns", "returns"], ["wishlist", "My Wishlist", "heart"], ["profile", "My Profile", "user"]];
   const saveProf = async (e) => {
     e.preventDefault();
     const r = await api("/account/profile", prof);
     setMsg(r.error || "Saved \u2713");
     if (!r.error) setTimeout(() => location.reload(), 600);
   };
-  const list = page.orders.filter((o) => !q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase())));
+  const list = page.orders.filter((o) => (!q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase()))) && inFilter(o, tab === "orders" ? filter : "all"));
+  const orderNo = tab.startsWith("order/") || tab.startsWith("return/") ? tab.split("/")[1] : "";
+  const current = orderNo ? page.orders.find((o) => o.number === orderNo) : null;
+  const navTab = orderNo ? tab.startsWith("return/") ? "returns" : "orders" : tab;
+  const crumb = current ? `Order ${current.number}` : TAB_NAMES[tab] || "Dashboard";
+  const defAddr = (page.addresses || []).find((a) => a.default);
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "yd ya", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yd-wrap", children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("nav", { className: "yd-crumbs ya-crumbs", "aria-label": "Breadcrumb", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { href: "/", children: [
@@ -15417,7 +15955,7 @@ function Dashboard({ page }) {
         go("dashboard");
       }, children: "My Account" }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "\u203A" }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: "is-current", children: tabs.find((t) => t[0] === tab)?.[1] || "Dashboard" })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: "is-current", children: crumb })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-dash", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "ya-side", children: [
@@ -15437,13 +15975,13 @@ function Dashboard({ page }) {
             }, "aria-label": "Edit profile", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "edit", size: 18 }) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("nav", { className: "ya-nav", children: [
-            tabs.map(([k, l, i]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { href: `#${k}`, className: tab === k ? "is-on" : "", onClick: (e) => {
+            tabs.map(([k, l, i]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { href: `#${k}`, className: navTab === k ? "is-on" : "", onClick: (e) => {
               e.preventDefault();
               go(k);
             }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: i, size: 22 }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: l }),
-              k === "wishlist" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("em", { className: "ya-nav-badge", children: wishlist.count }) : null
+              k === "wishlist" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("em", { className: "ya-nav-badge", children: wishlist.count }) : k === "returns" && openReturns ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("em", { className: "ya-nav-badge", children: openReturns }) : null
             ] }, k)),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { href: "#logout", className: "ya-nav-out", onClick: (e) => {
               e.preventDefault();
@@ -15467,6 +16005,25 @@ function Dashboard({ page }) {
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-main", children: [
+        notice ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-notice", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "checkcircle", size: 20 }),
+          " ",
+          notice
+        ] }) : null,
+        orderNo && !current ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("section", { className: "ya-pane", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yd-dash-empty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "box", size: 36 }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "We couldn't find that order in your account." }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ya-btn ya-btn-orange", onClick: () => go("orders"), children: "My Orders" })
+        ] }) }) : null,
+        current && tab.startsWith("order/") ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderDetail, { o: current, page, back: () => go("orders"), reorder, startReturn: (o) => go(`return/${o.number}`) }) : null,
+        current && tab.startsWith("return/") ? current.ret?.ok && !(page.returns || []).some((r) => r.number === current.number && ["requested", "approved"].includes(r.status)) ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ReturnForm, { o: current, page, cancel: () => go(`order/${current.number}`), done: () => {
+          location.hash = "returns";
+          location.reload();
+        } }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("section", { className: "ya-pane", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yd-dash-empty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "returns", size: 36 }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: current.ret?.ok ? "There is already an open return for this order \u2013 see its status on the order page." : current.ret?.why || "This order cannot be returned online." }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ya-btn ya-btn-line", onClick: () => go(`order/${current.number}`), children: "Back to order" })
+        ] }) }) : null,
         tab === "dashboard" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
           !c.first_name || !c.phone ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-complete", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "user", size: 26 }),
@@ -15548,26 +16105,45 @@ function Dashboard({ page }) {
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "arrow", size: 16 })
                 ] }) : null
               ] }),
-              page.orders.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "ya-rlist", children: page.orders.slice(0, 3).map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderRow, { o }, o.number)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yd-dash-empty", children: [
+              page.orders.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "ya-rlist", children: page.orders.slice(0, 3).map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderRow, { o, open: openOrder }, o.number)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yd-dash-empty", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "box", size: 36 }),
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "You haven't placed any orders yet." }),
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: "ya-btn ya-btn-orange", href: "/collections/all", children: "Start Shopping" })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card ya-live", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { className: "ya-live-h", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "truck", size: 24 }),
-                " Live Order Tracking"
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yac-dcol", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card ya-live", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { className: "ya-live-h", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "truck", size: 24 }),
+                  " Live Order Tracking"
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-live-body", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "ya-live-form", onSubmit: (e) => {
+                  e.preventDefault();
+                  const o = page.orders.find((x) => x.number.toUpperCase() === track2.trim().toUpperCase().replace("#", ""));
+                  if (o) openOrder(o.number);
+                  else go("track");
+                }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "text", placeholder: `Enter Order Number (e.g. ${page.orders[0]?.number || "YD1234"})`, "aria-label": "Order number", value: track2, onChange: (e) => setTrack(e.target.value), required: true }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "ya-btn ya-btn-orange", children: "Track" })
+                ] }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-live-body", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "ya-live-form", onSubmit: (e) => {
-                e.preventDefault();
-                const o = page.orders.find((x) => x.number.toUpperCase() === track2.trim().toUpperCase().replace("#", ""));
-                if (o) navigate(`/orders/${o.token}`);
-                else go("track");
-              }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "text", placeholder: `Enter Order Number (e.g. ${page.orders[0]?.number || "YD1234"})`, "aria-label": "Order number", value: track2, onChange: (e) => setTrack(e.target.value), required: true }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "ya-btn ya-btn-orange", children: "Track" })
-              ] }) })
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card yac-defaddr", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-bhead", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "pin", size: 20 }),
+                    " Default address"
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { href: "#addresses", onClick: (e) => {
+                    e.preventDefault();
+                    go("addresses");
+                  }, children: [
+                    defAddr ? "Manage" : "Add",
+                    " ",
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "arrow", size: 16 })
+                  ] })
+                ] }),
+                defAddr ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(AddressText, { a: defAddr }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "yac-muted", children: "No address saved yet." })
+              ] })
             ] })
           ] })
         ] }) : null,
@@ -15581,20 +16157,33 @@ function Dashboard({ page }) {
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "search", size: 18 }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "search", placeholder: "Search by order number or product\u2026", "aria-label": "Search orders", value: q, onChange: (e) => setQ(e.target.value) })
             ] }),
-            list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "ya-rlist", children: (tab === "track" ? list.filter((o) => ["paid", "processing", "shipped", "pending"].includes(o.status)) : list).map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderRow, { o }, o.number)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yd-dash-empty", children: [
+            tab === "orders" && page.orders.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "yac-chips", role: "tablist", children: FILTERS.map(([k, l]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", role: "tab", "aria-selected": filter === k, className: filter === k ? "is-on" : "", onClick: () => setFilter(k), children: [
+              l,
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("em", { children: page.orders.filter((o) => inFilter(o, k)).length })
+            ] }, k)) }) : null,
+            list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "ya-rlist", children: (tab === "track" ? list.filter((o) => ["paid", "processing", "shipped", "pending"].includes(o.status)) : list).map((o) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OrderRow, { o, open: openOrder }, o.number)) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "yd-dash-empty", children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "box", size: 36 }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: page.orders.length ? "No orders match." : "You haven't placed any orders yet." }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { className: "ya-btn ya-btn-orange", href: "/collections/all", children: "Start Shopping" })
             ] })
           ] })
         ] }) : null,
+        tab === "addresses" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Addresses, { page }) : null,
+        tab === "returns" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Returns, { page, open: openOrder }) : null,
         tab === "profile" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "My Profile" }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Manage your personal information and account details." })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-card ya-prof2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-prof-av", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-me-av ya-me-av-lg", children: ini.toUpperCase() }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ya-prof-av", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ya-me-av ya-me-av-lg", children: ini.toUpperCase() }),
+              page.since ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+                "Customer since ",
+                fmtDate(page.since)
+              ] }) : null
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "ya-prof2-form", onSubmit: saveProf, children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "ya-fld", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
@@ -15631,17 +16220,7 @@ function Dashboard({ page }) {
             ] })
           ] })
         ] }) : null,
-        tab === "wishlist" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "ya-pane", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-phead", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { children: "My Wishlist" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Products you saved for later." })
-          ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "ya-card", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: wishlist.count ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("a", { className: "ya-btn ya-btn-orange", href: "/pages/wishlist", children: [
-            "Open my wishlist (",
-            wishlist.count,
-            ")"
-          ] }) : "Your wishlist is empty \u2013 tap the \u2661 on any product." }) })
-        ] }) : null
+        tab === "wishlist" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(WishlistPane, {}) : null
       ] })
     ] })
   ] }) });
@@ -15680,7 +16259,12 @@ function App2({ initial }) {
       if (!opts.replace) history.pushState({}, "", u.pathname + u.search + u.hash);
       setSt((s) => ({ ...s, page, path: u.pathname, query: Object.fromEntries(u.searchParams) }));
       document.title = page.seo?.title || document.title;
-      if (u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: "smooth" }), 50);
+      if (u.hash) setTimeout(() => {
+        try {
+          document.querySelector(u.hash)?.scrollIntoView({ behavior: "smooth" });
+        } catch {
+        }
+      }, 50);
       else if (!opts.keepScroll) window.scrollTo(0, 0);
       else document.querySelector(".yd-plp-main")?.scrollIntoView({ behavior: "smooth", block: "start" });
       track("PageView");

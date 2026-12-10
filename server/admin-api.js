@@ -10,6 +10,7 @@ import { saveFile } from './files.js';
 import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail } from './orders.js';
 import SCHEMAS from '../seed/theme/schemas.json' with { type: 'json' };
+import { orderReturns, updateReturn, RETURN_STATUSES } from './customer-account.js';
 import { overview as aOverview, report as aReport, orderSources } from './analytics.js';
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
@@ -70,7 +71,7 @@ route('GET', '/orders', async ({ q }) => {
 });
 route('GET', '/orders/:id', async ({ params }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
-  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta(), source: (await orderSources([o.id]))[o.id] || null };
+  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta(), source: (await orderSources([o.id]))[o.id] || null, returns: await orderReturns(o.id), returnStatuses: RETURN_STATUSES };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
@@ -241,6 +242,8 @@ route('POST', '/brands', async ({ body }) => {
 });
 
 // ---------- customers, subscribers, messages ----------
+route('GET', '/returns', async ({ q }) => ({ returns: (await db.all(`SELECT r.id, r.order_id, r.reason, r.status, r.items, r.created_at, o.number, o.email FROM returns r JOIN orders o ON o.id = r.order_id ${q.status ? 'WHERE r.status = ?' : ''} ORDER BY r.id DESC LIMIT 200`, q.status ? [q.status] : [])).map((r) => ({ ...r, items: parseJSON(r.items, []) })), statuses: RETURN_STATUSES }));
+route('POST', '/returns/:id', async ({ params, body, admin }) => { await updateReturn(Number(params.id), body, admin.email); return { ok: true }; });
 route('GET', '/customers', async ({ q }) => {
   const w = q.q ? 'WHERE email LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?' : '';
   const p = q.q ? Array(4).fill(`%${q.q}%`) : [];

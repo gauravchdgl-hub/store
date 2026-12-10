@@ -10,6 +10,7 @@ import { loadPage } from './loaders.js';
 import { config } from './config.js';
 import { startEmail, checkEmail, verifyFirebase, customerFor } from './otp.js';
 import { refreshForOrder, publicShipments } from './tracking.js';
+import { saveAddresses, rememberAddress, reorderItems, requestReturn } from './customer-account.js';
 
 const siteBase = (req) => setting('public_url') || config.publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
 
@@ -66,6 +67,7 @@ export async function handleShopApi(req, res, path, query) {
       }
       case 'POST /checkout': {
         limit(`co:${clientIp(req)}`, 20, 10 * 60 * 1000);
+        if (setting('checkout_login', '1') === '1' && (!user || user.admin)) return send({ error: 'Please sign in to place your order.', login: '/account/login?return=/checkout' }, 401);
         const c = await getCart(req, res);
         const email = String(body.email || user?.email || '').trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Please enter a valid email.');
@@ -83,6 +85,7 @@ export async function handleShopApi(req, res, path, query) {
         addr.country = shipCountry.code; addr.country_name = shipCountry.name;
         const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs });
         order.email = email;
+        if (user && !user.admin) rememberAddress(user.id, addr).catch(() => {});
         if (body.marketing) await db.upsert('subscribers', { email, source: 'checkout', created_at: now() }, ['email']);
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);
         c.items = []; c.code = ''; await saveCart(c);
@@ -144,6 +147,25 @@ export async function handleShopApi(req, res, path, query) {
         const em = String(body.email || '').trim().toLowerCase();
         if (em && em !== user.email && /^\S+@\S+\.\S+$/.test(em) && user.email.endsWith('@phone.local') && !(await db.get('SELECT id FROM customers WHERE email = ?', [em]))) d.email = em;
         await db.update('customers', d, 'id = ?', [user.id]);
+        return send({ ok: true });
+      }
+      case 'POST /account/address': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        return send({ ok: true, addresses: await saveAddresses(user.id, body) });
+      }
+      case 'POST /account/reorder': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        const items = await reorderItems(user.id, body.number);
+        if (!items.length) fail(400, 'These products are not available any more.');
+        const c = await getCart(req, res, true);
+        for (const it of items) setLine(c, it.variant_id, it.qty, true);
+        await saveCart(c);
+        return send({ ok: true, added: items.length, cart: await totals(c, ctx) });
+      }
+      case 'POST /account/return': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        limit(`ret:${user.id}`, 10, 60 * 60 * 1000);
+        await requestReturn(user, body);
         return send({ ok: true });
       }
       case 'POST /account/logout': await endSession(req, res, 'customer'); return send({ ok: true });

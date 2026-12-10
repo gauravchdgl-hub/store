@@ -293,3 +293,11 @@ button.gsearch{cursor:pointer;font:inherit;text-align:left}
   .toasts{bottom:90px}
 }
 .gsearch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* returns (order view) */
+.ret-row { border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+.ret-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ret-head small { color: #64748B; margin-left: auto; }
+.ret-items { margin: 8px 0; padding-left: 18px; }
+.ret-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.ret-act input { flex: 1 1 220px; min-width: 0; }
