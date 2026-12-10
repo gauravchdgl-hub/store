@@ -1,13 +1,63 @@
 // Installable apps (PWA): the store app ("Add to home screen" / install) and the admin app for staff.
 // Android Play Store: package the store URL with PWABuilder / Bubblewrap (TWA) and paste the
 // assetlinks JSON it gives you into Settings → Apps; it is served at /.well-known/assetlinks.json.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { settings, setting } from './store.js';
+
+// App screenshots: drop PNG/JPG/WebP files into public/t/screenshots/ and they appear in the
+// manifest automatically (sorted by file name). Size is read from the file itself; portrait =
+// phone ("narrow"), landscape = desktop ("wide"). The file name becomes the label (home-mobile.png → "Home mobile").
+const SHOTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 't', 'screenshots');
+const SHOT_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+let shotCache = { at: 0, list: [] };
+
+function imageSize(buf) {
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const m = buf[i + 1], len = buf.readUInt16BE(i + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)];
+      i += 2 + len;
+    }
+  }
+  if (buf.length > 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = buf.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return [1 + buf.readUIntLE(24, 3), 1 + buf.readUIntLE(27, 3)];
+    if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return [1 + (b & 0x3fff), 1 + ((b >> 14) & 0x3fff)]; }
+    if (kind === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+  }
+  return null;
+}
+
+function screenshots() {
+  if (Date.now() - shotCache.at < 60000) return shotCache.list;
+  const list = [];
+  try {
+    for (const f of fs.readdirSync(SHOTS_DIR).sort()) {
+      const type = SHOT_TYPES[path.extname(f).toLowerCase()];
+      if (!type) continue;
+      const fd = fs.openSync(path.join(SHOTS_DIR, f), 'r'), buf = Buffer.alloc(65536);
+      const n = fs.readSync(fd, buf, 0, buf.length, 0); fs.closeSync(fd);
+      const size = imageSize(buf.subarray(0, n));
+      if (!size || !size[0] || !size[1]) continue;
+      const v = Math.round(fs.statSync(path.join(SHOTS_DIR, f)).mtimeMs / 1000);
+      const label = path.basename(f, path.extname(f)).replace(/^\d+[-_ ]*/, '').replace(/[-_]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+      list.push({ src: `/t/screenshots/${encodeURIComponent(f)}?v=${v}`, sizes: `${size[0]}x${size[1]}`, type, form_factor: size[0] > size[1] ? 'wide' : 'narrow', label });
+    }
+  } catch {}
+  shotCache = { at: Date.now(), list };
+  return list;
+}
 
 export function manifest(kind = 'store') {
   const s = settings();
   const admin = kind === 'admin';
   return {
-    id: admin ? '/admin' : '/', name: admin ? `${s.store_name} Admin` : s.store_name, short_name: admin ? 'Store Admin' : (s.app_short_name || 'Desi Store'),
+    id: admin ? '/admin' : '/', lang: 'en', dir: 'ltr', name: admin ? `${s.store_name} Admin` : s.store_name, short_name: admin ? 'Store Admin' : (s.app_short_name || 'Desi Store'),
     description: admin ? 'Orders, customers, chat and sales on the go' : (s.store_tagline || ''),
     start_url: admin ? '/admin?source=app' : '/?utm_source=app&utm_medium=pwa', scope: admin ? '/admin' : '/', display: 'standalone', orientation: 'portrait',
     background_color: '#ffffff', theme_color: admin ? '#071B41' : (s.color_navy || '#071B41'), categories: admin ? ['business', 'productivity'] : ['shopping', 'food'],
@@ -17,6 +67,7 @@ export function manifest(kind = 'store') {
     shortcuts: admin
       ? [{ name: 'Orders', url: '/admin/orders' }, { name: 'Inbox', url: '/admin/inbox' }, { name: 'Products', url: '/admin/products' }]
       : [{ name: 'My orders', url: '/account#orders' }, { name: 'Offers', url: '/collections/all?sort=best-selling' }, { name: 'Cart', url: '/cart' }],
+    ...(admin ? {} : (() => { const shots = screenshots(); return shots.length ? { screenshots: shots } : {}; })()),
   };
 }
 
