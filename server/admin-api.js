@@ -1,6 +1,6 @@
 // Admin JSON API – everything the dashboard can change.
 import { db, now } from './db.js';
-import { getAdmin, startSession, endSession } from './auth.js';
+import { getAdmin, startSession, endSession, isApp } from './auth.js';
 import { readJSON, readBody, parseMultipart, json, fail, limit, clientIp, hashPassword, checkPassword, slugify, parseJSON } from './util.js';
 import { invalidate, settings, setting } from './store.js';
 import { refreshProduct, refreshCounts, setProductCategory } from './products.js';
@@ -8,13 +8,23 @@ import { rebuildMainMenu } from './seed.js';
 import { importShopify, importBrands, seedFile } from './importer.js';
 import { saveFile } from './files.js';
 import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
-import { ORDER_STATUSES, markPaid, stripe, sendMail } from './orders.js';
+import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
+import { notify, notifyLater, STATUS_EVENT, EVENTS as NOTIFY_EVENTS, CHANNELS as NOTIFY_CHANNELS, VARIABLES as NOTIFY_VARS, allTemplates, saveTemplate, resetTemplate, preview as notifyPreview, BLOCKS as NOTIFY_BLOCKS } from './notify.js';
+import { ICONS as EMAIL_ICONS } from './email-design.js';
+import { assignInvoice, invoiceHtml, invoicePdf, invoiceFileName } from './invoice.js';
 import SCHEMAS from '../seed/theme/schemas.json' with { type: 'json' };
 import { orderReturns, updateReturn, RETURN_STATUSES } from './customer-account.js';
 import { overview as aOverview, report as aReport, orderSources } from './analytics.js';
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
-const SECRET_KEYS = ['stripe_secret', 'stripe_webhook', 'meta_capi_token', 'smtp_pass', 'track17_key', 'tracking_push_secret'];
+import { SECRET_KEYS, fromEnv } from './secrets.js';
+import { addressesOf } from './customer-account.js';
+import { messagesOf, addMessage, agentReply } from './chat.js';
+import { clearMethods } from './cart.js';
+import { REVIEW_STATUSES, setReviewStatus, syncProductReviews } from './account-extra.js';
+import { aiReady, aiChat } from './ai.js';
+import { getDraft, saveDraft, dropDraft, draftKeys, PREVIEW_SETTINGS } from './preview.js';
+import { SALE, TO_SHIP, IN_TRANSIT, sqlList, PAYMENT_STATUSES } from '../src/shared/order-status.js';
 const R = [];
 const route = (method, path, fn, open = false) => R.push({ method, re: new RegExp(`^${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), fn, open });
 const pageOf = (q) => Math.max(1, Number(q.page) || 1);
@@ -33,8 +43,8 @@ route('POST', '/login', async ({ body, req, res }) => {
   limit(`alogin:${clientIp(req)}`, 8);
   const a = await db.get('SELECT * FROM admins WHERE email = ?', [String(body.email || '').toLowerCase()]);
   if (!a || !checkPassword(body.password, a.password_hash)) fail(401, 'Email or password is wrong.');
-  await startSession(res, 'admin', a.id, 14);
-  return { ok: true };
+  const token = await startSession(res, 'admin', a.id, 14);
+  return { ok: true, ...(isApp(req) ? { token } : {}) };
 }, true);
 route('POST', '/logout', async ({ req, res }) => { await endSession(req, res, 'admin'); return { ok: true }; }, true);
 route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name, logo: settings().logo || '', base: settings().base_currency || 'USD', statuses: ORDER_STATUSES }));
@@ -43,14 +53,14 @@ route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name,
 route('GET', '/dashboard', async ({ q }) => {
   const days = Math.min(365, Number(q.days) || 30);
   const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10) + ' 00:00:00';
-  const paid = "status IN ('paid','processing','shipped','delivered')";
+  const paid = `status IN ${sqlList(SALE)}`;
   const series = await db.all(`SELECT substr(created_at,1,10) AS d, SUM(total_base) AS s, COUNT(*) AS n FROM orders WHERE ${paid} AND created_at >= ? GROUP BY substr(created_at,1,10) ORDER BY d`, [since]);
   return {
     days, series: series.map((r) => ({ d: r.d, s: Number(r.s), n: Number(r.n) })), base: setting('base_currency'),
     sales: Number(await db.val(`SELECT COALESCE(SUM(total_base),0) FROM orders WHERE ${paid} AND created_at >= ?`, [since])),
     orders: Number(await db.val(`SELECT COUNT(*) FROM orders WHERE ${paid} AND created_at >= ?`, [since])),
     pending: Number(await db.val("SELECT COUNT(*) FROM orders WHERE status = 'pending' AND created_at >= ?", [since])),
-    toShip: Number(await db.val("SELECT COUNT(*) FROM orders WHERE status IN ('paid','processing')")),
+    toShip: Number(await db.val(`SELECT COUNT(*) FROM orders WHERE status IN ${sqlList(TO_SHIP)}`)),
     customers: Number(await db.val('SELECT COUNT(*) FROM customers')), products: Number(await db.val("SELECT COUNT(*) FROM products WHERE status = 'active'")),
     byCountry: (await db.all(`SELECT country, COUNT(*) AS n, SUM(total_base) AS s FROM orders WHERE ${paid} AND created_at >= ? GROUP BY country ORDER BY s DESC LIMIT 10`, [since])).map((r) => ({ ...r, n: Number(r.n), s: Number(r.s) })),
     recent: await db.all('SELECT id, number, email, status, total, currency, country, created_at FROM orders ORDER BY id DESC LIMIT 8'),
@@ -63,33 +73,53 @@ route('GET', '/dashboard', async ({ q }) => {
 route('GET', '/orders', async ({ q }) => {
   const w = ['1=1'], p = [];
   if (q.status) { w.push('status = ?'); p.push(q.status); }
+  if (q.payment) { w.push('payment_status = ?'); p.push(q.payment); }
   if (q.q) { w.push('(number LIKE ? OR email LIKE ? OR shipping_address LIKE ?)'); p.push(`%${q.q}%`, `%${q.q}%`, `%${q.q}%`); }
   const total = Number(await db.val(`SELECT COUNT(*) FROM orders WHERE ${w.join(' AND ')}`, p));
-  const rows = await db.all(`SELECT id, number, email, status, country, currency, total, shipping_address, created_at FROM orders WHERE ${w.join(' AND ')} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
+  const rows = await db.all(`SELECT id, number, email, status, payment_status, payment_method, invoice_number, country, currency, total, shipping_address, created_at FROM orders WHERE ${w.join(' AND ')} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
   const src = await orderSources(rows.map((o) => o.id));
   return { total, rows: rows.map((o) => ({ ...o, name: [parseJSON(o.shipping_address, {}).first_name, parseJSON(o.shipping_address, {}).last_name].join(' '), shipping_address: undefined, source: src[o.id] || null })) };
 });
 route('GET', '/orders/:id', async ({ params }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
-  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta(), source: (await orderSources([o.id]))[o.id] || null, returns: await orderReturns(o.id), returnStatuses: RETURN_STATUSES };
+  return { order: { ...o, shipping_address: parseJSON(o.shipping_address, {}) }, items: await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]), events: await db.all('SELECT * FROM order_events WHERE order_id = ? ORDER BY id DESC', [o.id]), shipments: (await orderShipments(o.id)).map(shipOut), tracking: trackingMeta(), source: (await orderSources([o.id]))[o.id] || null, returns: await orderReturns(o.id), returnStatuses: RETURN_STATUSES,
+    payments: await db.all('SELECT * FROM payments WHERE order_id = ? ORDER BY id DESC', [o.id]), paymentStatuses: PAYMENT_STATUSES,
+    messages: await db.all('SELECT id, event, channel, recipient, status, error, created_at FROM notify_log WHERE order_id = ? ORDER BY id DESC LIMIT 60', [o.id]),
+    notifyEvents: Object.fromEntries(Object.entries(NOTIFY_EVENTS).filter(([, e]) => ['Orders', 'Delivery', 'Payments'].includes(e.group)).map(([k, e]) => [k, e.label])),
+    channels: { email: !!(setting('smtp_host') && setting('smtp_pass')), whatsapp: !!(setting('wa_token') && setting('wa_phone_id')), sms: !!(setting('twilio_sid') || setting('vonage_key') || setting('sms_http_url')) },
+    stripe: !!setting('stripe_secret') };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
   const st = body.status;
-  if (st === 'paid' && o.status === 'pending') await markPaid(o.number, o.payment_ref, `Marked as paid by ${admin.email}`);
-  else if (st && st !== o.status && ORDER_STATUSES[st]) {
-    if (st === 'refunded' && o.payment_ref && o.payment_ref.startsWith('pi_') && setting('stripe_secret')) await stripe('refunds', { payment_intent: o.payment_ref });
-    if (['cancelled', 'refunded'].includes(st) && ['paid', 'processing'].includes(o.status)) {
-      for (const i of await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id])) await db.run('UPDATE variants SET stock = stock + ? WHERE id = ? AND track = 1', [i.qty, i.variant_id]);
-      for (const i of await db.all('SELECT DISTINCT product_id FROM order_items WHERE order_id = ?', [o.id])) if (i.product_id) await refreshProduct(i.product_id);
-    }
+  // ---- payment actions (an order is only "paid" with a real proof) ----
+  if (body.action === 'mark_paid') {
+    if (o.payment_method === 'stripe') fail(400, 'Card orders are marked paid automatically by Stripe. Use "Check payment with Stripe".');
+    const ref = String(body.reference || '').trim();
+    if (ref.length < 3 || !body.confirm) fail(400, 'Enter the bank transfer / receipt reference and tick the confirmation box.');
+    await markPaid(o.number, ref, `Payment confirmed by ${admin.email} – ref. ${ref}`, { provider: o.payment_method || 'manual', amount: Number(body.amount) > 0 ? Number(body.amount) : undefined, by: admin.email });
+    return { ok: true };
+  }
+  if (body.action === 'check_payment') { const r = await verifyStripeOrder(o); return { ok: true, payment_status: r?.payment_status }; }
+  if (body.action === 'refund') { await refundOrder(o, { amount: body.amount, reason: body.reason, by: admin.email, restock: body.restock !== false }); return { ok: true }; }
+  if (body.action === 'create_invoice') { return { ok: true, invoice: await assignInvoice(o.id) }; }
+  if (body.action === 'send_invoice') return sendInvoice(o, body.channels || ['email']);
+  if (body.action === 'resend') { if (!NOTIFY_EVENTS[body.event]) fail(400, 'Unknown message'); return { ok: true, results: await notify(body.event, { order: o, only: body.channels, force: true }) }; }
+  if (st && st !== o.status && ORDER_STATUSES[st]) {
+    if (st === 'refunded') { await refundOrder(o, { reason: body.reason || 'Order refunded', by: admin.email }); return { ok: true }; }
+    if (st === 'pending' || st === 'new') fail(400, 'An order cannot go back to "new" or "pending payment".');
+    if (SALE.includes(st) && !['paid', 'cod'].includes(o.payment_status) && o.payment_method === 'stripe') fail(400, 'This card order is not paid yet. Check the payment with Stripe first.');
+    // stock goes back when a paid order that has not left is cancelled
+    if (st === 'cancelled' && o.paid_at && TO_SHIP.includes(o.status)) await restockOrder(o.id);
     await db.update('orders', { status: st }, 'id = ?', [o.id]);
     await db.insert('order_events', { order_id: o.id, kind: st, message: `${ORDER_STATUSES[st]} (${admin.email})`, created_at: now() });
-    // shipments send their own "on its way" mail; this one is only for orders marked shipped without a tracking number
-    if (st === 'shipped' && body.notify !== false && !(await db.val('SELECT COUNT(*) FROM shipments WHERE order_id = ?', [o.id]))) {
-      const s = settings();
-      const link = `${s.public_url || ''}/orders/${o.token}`;
-      sendMail(o.email, `Your order ${o.number} is on its way`, `<p>Good news – your order <b>${o.number}</b> has shipped.</p><p><a href="${link}">Track your order</a></p><p>${s.store_name}</p>`).catch(() => {});
+    if (body.notify !== false && STATUS_EVENT[st]) {
+      const ships = await db.all('SELECT id, notified FROM shipments WHERE order_id = ?', [o.id]);
+      // shipments send their own "on its way" message – only send here when there is no shipment yet
+      if (!(st === 'shipped' && ships.length)) {
+        for (const sh of ships) if (['out_for_delivery', 'delivered'].includes(st)) await db.update('shipments', { notified: [...String(sh.notified || '').split(',').filter(Boolean), st].join(',') }, 'id = ?', [sh.id]);
+        notifyLater(STATUS_EVENT[st], { order: await db.get('SELECT * FROM orders WHERE id = ?', [o.id]) });
+      }
     }
   }
   const upd = {};
@@ -99,6 +129,60 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (body.note) await db.insert('order_events', { order_id: o.id, kind: 'note', message: `${body.note} (${admin.email})`, created_at: now() });
   return { ok: true };
 });
+
+// ---------- invoices ----------
+route('GET', '/orders/:id/invoice', async ({ params, res }) => {
+  const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
+  const html = await invoiceHtml(o, { pdfUrl: `/api/admin/orders/${o.id}/invoice.pdf?dl=1` });
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(html);
+});
+route('GET', '/orders/:id/invoice.pdf', async ({ params, res, q }) => {
+  const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
+  const pdf = await invoicePdf(o);
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `${q.dl ? 'attachment' : 'inline'}; filename="${invoiceFileName(o)}"`, 'Cache-Control': 'no-store' });
+  res.end(pdf);
+});
+async function sendInvoice(o, channels) {
+  if (!o.invoice_number && ['paid', 'partially_refunded', 'refunded', 'cod'].includes(o.payment_status)) await assignInvoice(o.id);
+  const fresh = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
+  const pdf = await invoicePdf(fresh);
+  const base = setting('public_url') || '';
+  const results = await notify('invoice', { order: fresh, only: channels, force: true,
+    attachments: [{ filename: invoiceFileName(fresh), type: 'application/pdf', content: pdf }],
+    waDocument: base.startsWith('https://') ? { link: `${base}/invoice/${fresh.token}.pdf`, filename: invoiceFileName(fresh) } : undefined });
+  const bad = results.filter((r) => !r.ok);
+  if (!results.length) fail(400, 'The invoice message is switched off for these channels.');
+  if (bad.length === results.length) fail(400, bad.map((r) => `${r.channel}: ${r.error}`).join(' · '));
+  return { ok: true, results };
+}
+
+// ---------- notifications ----------
+route('GET', '/notify', async () => ({
+  events: Object.fromEntries(Object.entries(NOTIFY_EVENTS).map(([k, e]) => [k, { label: e.label, group: e.group, admin: !!e.admin_email }])), channels: NOTIFY_CHANNELS, variables: NOTIFY_VARS, blocks: NOTIFY_BLOCKS, icons: EMAIL_ICONS,
+  templates: await allTemplates(),
+  providers: {
+    email: { ready: !!(setting('smtp_host') && setting('smtp_user') && setting('smtp_pass')), from: setting('smtp_from') || setting('smtp_user') },
+    whatsapp: { ready: !!(setting('wa_token') && setting('wa_phone_id')), phone_id: setting('wa_phone_id') ? `…${String(setting('wa_phone_id')).slice(-4)}` : '' },
+    sms: { ready: !!(setting('twilio_sid') || setting('vonage_key') || setting('sms_http_url')), provider: setting('sms_provider') || (setting('twilio_sid') ? 'twilio' : setting('vonage_key') ? 'vonage' : setting('sms_http_url') ? 'http' : '') },
+  },
+  env: fromEnv(),
+  log: await db.all('SELECT * FROM notify_log ORDER BY id DESC LIMIT 100'),
+}));
+route('POST', '/notify/template', async ({ body }) => { await saveTemplate(body); return { ok: true }; });
+route('POST', '/notify/reset', async ({ body }) => { await resetTemplate(body.event, body.channel); return { ok: true }; });
+route('POST', '/notify/preview', async ({ body }) => notifyPreview(body));
+route('POST', '/notify/test', async ({ body, admin }) => {
+  const to = { email: body.email || admin.email, phone: body.phone || '', country: body.country || '' };
+  if (body.channel !== 'email' && body.channel !== 'admin' && !to.phone) fail(400, 'Enter a phone number with country code, e.g. +1 555 123 4567');
+  const o = body.orderId ? await db.get('SELECT * FROM orders WHERE id = ?', [body.orderId]) : await db.get('SELECT * FROM orders ORDER BY id DESC LIMIT 1');
+  const fake = o ? { ...o, email: to.email, phone: to.phone || o.phone } : null;
+  const r = await notify(body.event, { order: fake, to, only: [body.channel], force: true, vars: o ? {} : { name: 'Test Customer', first_name: 'Test', order_number: 'TEST123', otp: '123456' } });
+  if (!r[0]?.ok) fail(400, r[0]?.error || 'Not sent');
+  return { ok: true, to: r[0].to };
+});
+route('GET', '/notices', async () => ({ rows: await db.all('SELECT * FROM admin_notices ORDER BY id DESC LIMIT 40'), unseen: Number(await db.val('SELECT COUNT(*) FROM admin_notices WHERE seen = 0')) }));
+route('POST', '/notices/seen', async () => { await db.run('UPDATE admin_notices SET seen = 1 WHERE seen = 0'); return { ok: true }; });
 
 // ---------- analytics ----------
 route('GET', '/analytics/overview', async ({ q }) => aOverview(q));
@@ -182,6 +266,7 @@ route('POST', '/products', async ({ body }) => {
     await refreshProduct(id, t);
   });
   await refreshCounts(); await invalidate();
+  if (id) await dropDraft(`product:${id}`);
   return { ok: true, id };
 });
 route('POST', '/products/bulk', async ({ body }) => {
@@ -215,6 +300,7 @@ route('POST', '/categories', async ({ body }) => {
   }
   if (setting('menu_auto', '1') === '1') await rebuildMainMenu(true);
   await refreshCounts(); await invalidate();
+  if (id) await dropDraft(`category:${id}`);
   return { ok: true };
 });
 
@@ -238,6 +324,7 @@ route('POST', '/brands', async ({ body }) => {
   const d = { name: body.name.trim(), handle, tagline: body.tagline || '', description: body.description || '', logo: body.logo || null, banner: body.banner || null, data: JSON.stringify(body.data || {}), seo_title: body.seo_title || '', seo_description: body.seo_description || '' };
   const nid = id ? (await db.update('brands', d, 'id = ?', [id]), id) : await db.insert('brands', d);
   await invalidate();
+  if (nid) await dropDraft(`brand:${nid}`);
   return { ok: true, id: nid };
 });
 
@@ -247,11 +334,63 @@ route('POST', '/returns/:id', async ({ params, body, admin }) => { await updateR
 route('GET', '/customers', async ({ q }) => {
   const w = q.q ? 'WHERE email LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?' : '';
   const p = q.q ? Array(4).fill(`%${q.q}%`) : [];
-  return { total: Number(await db.val(`SELECT COUNT(*) FROM customers ${w}`, p)), rows: await db.all(`SELECT id, email, first_name, last_name, phone, country, orders_count, total_spent, accepts_marketing, created_at FROM customers ${w} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p) };
+  const rows = await db.all(`SELECT id, email, first_name, last_name, phone, country, orders_count, total_spent, accepts_marketing, login_methods, email_verified, phone_verified, last_login_at, last_seen_at, created_at FROM customers ${w} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
+  return { total: Number(await db.val(`SELECT COUNT(*) FROM customers ${w}`, p)), rows: rows.map((c) => ({ ...c, email: /@phone\.local$/.test(c.email) ? '' : c.email })) };
 });
 route('GET', '/customers/:id', async ({ params }) => {
-  const c = await db.get('SELECT id, email, first_name, last_name, phone, country, addresses, orders_count, total_spent, accepts_marketing, note, created_at FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
-  return { customer: c, orders: await db.all('SELECT id, number, status, total, currency, created_at FROM orders WHERE customer_id = ? OR email = ? ORDER BY id DESC', [c.id, c.email]) };
+  const c = await db.get('SELECT * FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
+  const realEmail = /@phone\.local$/.test(c.email) ? '' : c.email;
+  const orders = await db.all(`SELECT id, number, status, payment_status, total, total_base, currency, shipping_address, billing_address, created_at FROM orders WHERE customer_id = ?${realEmail ? ' OR email = ?' : ''} ORDER BY id DESC`, realEmail ? [c.id, realEmail] : [c.id]);
+  const ids = orders.map((o) => o.id);
+  const inIds = ids.length ? `(${ids.map(() => '?').join(',')})` : '(0)';
+  const paid = orders.filter((o) => ['paid', 'partially_refunded'].includes(o.payment_status));
+  const lastOrder = orders[0];
+  const wl = parseJSON(c.wishlist, []);
+  const conv = await db.all(`SELECT id, channel, status, last_text, last_at FROM conversations WHERE customer_id = ?${realEmail ? ' OR email = ?' : ''}${c.phone ? ' OR phone = ?' : ''} ORDER BY last_at DESC LIMIT 20`, [c.id, ...(realEmail ? [realEmail] : []), ...(c.phone ? [c.phone] : [])]);
+  const { password_hash, ...safe } = c;
+  return {
+    customer: { ...safe, email: realEmail, has_password: !!password_hash, firebase_uid: c.firebase_uid ? `…${String(c.firebase_uid).slice(-6)}` : '' },
+    addresses: addressesOf(c),
+    billing: parseJSON(c.billing_address, null) || (lastOrder ? parseJSON(lastOrder.billing_address, null) || parseJSON(lastOrder.shipping_address, null) : null),
+    shipping: (addressesOf(c).find((a) => a.default) || addressesOf(c)[0]) || (lastOrder ? parseJSON(lastOrder.shipping_address, null) : null),
+    orders: orders.map(({ shipping_address, billing_address, ...o }) => o),
+    stats: { orders: orders.length, paid: paid.length, spent: paid.reduce((x, o) => x + Number(o.total_base), 0), base: setting('base_currency'), avg: paid.length ? paid.reduce((x, o) => x + Number(o.total_base), 0) / paid.length : 0, first: orders.length ? orders[orders.length - 1].created_at : null, last: lastOrder?.created_at || null },
+    wishlist: wl.length ? await db.all(`SELECT id, title, handle, image FROM products WHERE handle IN (${wl.map(() => '?').join(',')})`, wl) : [],
+    reviews: await db.all('SELECT r.id, r.rating, r.title_text, r.body, r.status, r.created_at, p.title AS product FROM reviews r LEFT JOIN products p ON p.id = r.product_id WHERE r.customer_id = ? ORDER BY r.id DESC', [c.id]),
+    returns: (await db.all(`SELECT r.id, r.status, r.reason, r.items, r.created_at, o.number FROM returns r JOIN orders o ON o.id = r.order_id WHERE r.order_id IN ${inIds} ORDER BY r.id DESC`, ids)).map((r) => ({ ...r, items: parseJSON(r.items, []) })),
+    refunds: await db.all(`SELECT p.amount, p.currency, p.txn_id, p.note, p.created_at, o.number, o.id AS order_id FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.kind = 'refund' AND p.order_id IN ${inIds} ORDER BY p.id DESC`, ids),
+    conversations: conv,
+    contact: realEmail ? await db.all('SELECT id, subject, body, created_at FROM messages WHERE email = ? ORDER BY id DESC LIMIT 20', [realEmail]) : [],
+    subscribed: realEmail ? !!(await db.get('SELECT email FROM subscribers WHERE email = ?', [realEmail])) : false,
+  };
+});
+route('POST', '/customers/:id/email', async ({ params, body }) => {
+  const c = await db.get('SELECT * FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
+  if (/@phone\.local$/.test(c.email)) fail(400, 'This customer has no e-mail address yet.');
+  const message = String(body.message || '').trim();
+  if (!message) fail(400, 'Write a message.');
+  const r = await notify('support_reply', { customer: c, only: ['email'], force: true, vars: { message: message.slice(0, 5000), ...(body.subject ? {} : {}) } });
+  if (!r[0]?.ok) fail(400, r[0]?.error || 'Not sent');
+  return { ok: true };
+});
+route('POST', '/orders/:id/email', async ({ params, body }) => {
+  const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
+  const message = String(body.message || '').trim();
+  if (!message) fail(400, 'Write a message.');
+  const r = await notify('support_reply', { order: o, only: ['email'], force: true, vars: { message: message.slice(0, 5000) } });
+  if (!r[0]?.ok) fail(400, r[0]?.error || 'Not sent');
+  await db.insert('order_events', { order_id: o.id, kind: 'note', message: `E-mail sent to customer: ${message.slice(0, 300)}`, created_at: now() });
+  return { ok: true };
+});
+route('POST', '/customers/:id', async ({ params, body }) => {
+  const c = await db.get('SELECT id, email FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
+  const upd = {};
+  for (const k of ['first_name', 'last_name', 'note', 'tags']) if (body[k] !== undefined) upd[k] = String(body[k] || '').slice(0, k === 'note' ? 5000 : 255);
+  if (body.country !== undefined) upd.country = String(body.country || '').toUpperCase().slice(0, 2) || null;
+  if (body.accepts_marketing !== undefined) upd.accepts_marketing = body.accepts_marketing ? 1 : 0;
+  if (body.billing_address !== undefined) upd.billing_address = body.billing_address ? JSON.stringify(body.billing_address) : null;
+  if (Object.keys(upd).length) await db.update('customers', upd, 'id = ?', [c.id]);
+  return { ok: true };
 });
 route('GET', '/subscribers', async () => ({ rows: await db.all('SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 5000') }));
 route('GET', '/messages', async () => ({ rows: await db.all('SELECT * FROM messages ORDER BY id DESC LIMIT 500') }));
@@ -282,6 +421,7 @@ route('POST', '/pages', async ({ body }) => {
   const d = { title: body.title, handle, body: body.body || '', template: body.template === 'sections' ? 'sections' : 'page', sections: JSON.stringify(body.sections || []), seo_title: body.seo_title || '', seo_description: body.seo_description || '', published: body.published ? 1 : 0, updated_at: now() };
   const nid = id ? (await db.update('pages', d, 'id = ?', [id]), id) : await db.insert('pages', d);
   await invalidate();
+  if (nid) await dropDraft(`page:${nid}`);
   return { ok: true, id: nid, handle };
 });
 route('GET', '/schemas', async () => ({ schemas: SCHEMAS }));
@@ -292,6 +432,33 @@ route('POST', '/templates/:k', async ({ params, body }) => {
   await invalidate();
   return { ok: true };
 });
+// ---------- drafts: edit → live preview → publish (or reset) ----------
+const DRAFT_KEY = /^(tpl:(index|header|footer|product|collection|cart|search)|settings|menu:[\w-]{1,60}|(product|brand|category|page):\d{1,12})$/;
+const TPL_KEYS = ['index', 'header', 'footer', 'product', 'collection', 'cart', 'search'];
+route('GET', '/drafts', async () => ({ rows: await draftKeys() }));
+route('GET', '/drafts/:k', async ({ params }) => { if (!DRAFT_KEY.test(params.k)) fail(400, 'Unknown draft'); return { draft: await getDraft(params.k) }; });
+route('POST', '/drafts/:k', async ({ params, body, admin }) => {
+  if (!DRAFT_KEY.test(params.k)) fail(400, 'Unknown draft');
+  let data = body.data;
+  if (params.k === 'settings') data = Object.fromEntries(Object.entries(data || {}).filter(([k]) => PREVIEW_SETTINGS.includes(k)).map(([k, v]) => [k, String(v ?? '')]));
+  if (JSON.stringify(data ?? null).length > 2_000_000) fail(400, 'Too big');
+  await saveDraft(params.k, data, admin.email);
+  return { ok: true };
+});
+route('POST', '/drafts/:k/discard', async ({ params }) => { if (!DRAFT_KEY.test(params.k)) fail(400, 'Unknown draft'); await dropDraft(params.k); return { ok: true }; });
+route('POST', '/drafts/:k/publish', async ({ params }) => {
+  const k = params.k;
+  const d = await getDraft(k);
+  if (!d) fail(404, 'Nothing to publish');
+  if (k.startsWith('tpl:')) { const t = k.slice(4); if (!TPL_KEYS.includes(t)) fail(400, 'Unknown template'); await db.upsert('templates', { k: t, data: JSON.stringify(d.data || []), updated_at: now() }, ['k']); }
+  else if (k === 'settings') { for (const [sk, v] of Object.entries(d.data || {})) if (PREVIEW_SETTINGS.includes(sk)) await db.upsert('settings', { k: sk, v: String(v ?? '') }, ['k']); }
+  else if (k.startsWith('menu:')) { const h = k.slice(5); const old = await db.get('SELECT title FROM menus WHERE handle = ?', [h]); await db.upsert('menus', { handle: h, title: old?.title || h, items: JSON.stringify(d.data || []) }, ['handle']); if (h === 'main-menu') await db.upsert('settings', { k: 'menu_auto', v: '0' }, ['k']); }
+  else fail(400, 'Publish this from its editor');
+  await dropDraft(k);
+  await invalidate();
+  return { ok: true };
+});
+
 route('GET', '/menus', async () => ({ rows: (await db.all('SELECT * FROM menus')).map((m) => ({ ...m, items: parseJSON(m.items, []) })) }));
 route('POST', '/menus', async ({ body }) => {
   if (body.action === 'rebuild') { await rebuildMainMenu(true); await invalidate(); return { ok: true }; }
@@ -331,15 +498,33 @@ route('POST', '/currencies/update-rates', async () => {
 route('GET', '/settings', async () => {
   const s = { ...settings() };
   for (const k of SECRET_KEYS) s[k] = s[k] ? '••••••••' : '';
-  return { settings: s };
+  return { settings: s, env: fromEnv() };
 });
 route('POST', '/settings', async ({ body }) => {
   for (const [k, v] of Object.entries(body.settings || {})) {
     if (SECRET_KEYS.includes(k) && (v === '••••••••' || v === undefined)) continue;
+    if (!/^[a-z0-9_]{1,100}$/.test(k)) continue;
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();
   return { ok: true };
+});
+// checks the Firebase project with the public web key: which domains may use Google / phone sign-in
+route('GET', '/auth-check', async ({ req }) => {
+  const s = settings();
+  const out = { projectId: s.firebase_project_id, apiKey: !!s.firebase_api_key, authDomain: s.firebase_auth_domain, site: '', domains: [], domainOk: null, providers: null, error: '' };
+  try { out.site = new URL(setting('public_url') || `https://${req.headers.host}`).hostname; } catch { /* */ }
+  if (!s.firebase_api_key) { out.error = 'No Firebase web API key in Settings → Login.'; return out; }
+  try {
+    const r = await fetch(`https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(s.firebase_api_key)}`, { headers: { Referer: `https://${out.site}/` }, signal: AbortSignal.timeout(10000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { out.error = j.error?.message || `HTTP ${r.status}`; return out; }
+    out.projectId = j.projectId || out.projectId;
+    out.domains = j.authorizedDomains || [];
+    out.domainOk = out.domains.some((d) => d === out.site || out.site.endsWith(`.${d}`));
+    if (Array.isArray(j.idpConfig)) out.providers = j.idpConfig.map((p) => ({ provider: p.provider, enabled: p.enabled !== false }));
+  } catch (e) { out.error = e.message; }
+  return out;
 });
 route('POST', '/settings/test-mail', async ({ admin }) => {
   const ok = await sendMail(setting('notify_email') || admin.email, `Test e-mail from ${setting('store_name')}`, '<p>Your store e-mail works.</p>');
@@ -377,6 +562,85 @@ route('POST', '/upload', async ({ req }) => {
   for (const f of files) out.push(await saveFile(f));
   return { files: out };
 });
+// ---------- reviews ----------
+route('GET', '/reviews', async ({ q }) => ({ rows: await db.all(`SELECT r.*, p.title AS product, p.handle, c.email FROM reviews r LEFT JOIN products p ON p.id = r.product_id LEFT JOIN customers c ON c.id = r.customer_id ${q.status ? 'WHERE r.status = ?' : ''} ORDER BY r.id DESC LIMIT 200`, q.status ? [q.status] : []), statuses: REVIEW_STATUSES }));
+route('POST', '/reviews/:id', async ({ params, body }) => {
+  if (body.action === 'delete') { const r = await db.get('SELECT product_id FROM reviews WHERE id = ?', [params.id]); await db.run('DELETE FROM reviews WHERE id = ?', [params.id]); if (r) await syncProductReviews(r.product_id); return { ok: true }; }
+  return setReviewStatus(Number(params.id), body.status);
+});
+
+// ---------- shipping methods ----------
+route('GET', '/shipping-methods', async () => ({ rows: await db.all('SELECT * FROM shipping_methods ORDER BY sort, id'), base: setting('base_currency') }));
+route('POST', '/shipping-methods', async ({ body }) => {
+  const id = Number(body.id) || 0;
+  if (body.action === 'delete') await db.run('DELETE FROM shipping_methods WHERE id = ?', [id]);
+  else {
+    if (!String(body.name || '').trim()) fail(400, 'Name is required.');
+    const d = { name: String(body.name).trim().slice(0, 120), description: String(body.description || '').slice(0, 255), countries: String(body.countries || '*').toUpperCase().replace(/[^A-Z*,\s]/g, '').slice(0, 2000) || '*',
+      price: Number(body.price) || 0, per_kg: Number(body.per_kg) || 0, free_over: Number(body.free_over) || 0, min_days: Number(body.min_days) || 0, max_days: Number(body.max_days) || 0, active: body.active === false || body.active === 0 ? 0 : 1, sort: Number(body.sort) || 0 };
+    if (id) await db.update('shipping_methods', d, 'id = ?', [id]); else await db.insert('shipping_methods', d);
+  }
+  clearMethods();
+  return { ok: true };
+});
+
+// ---------- inbox: website chat + WhatsApp + contact form ----------
+route('GET', '/inbox', async ({ q }) => {
+  const w = ['1=1'], p = [];
+  if (q.status) { w.push('status = ?'); p.push(q.status); }
+  if (q.channel) { w.push('channel = ?'); p.push(q.channel); }
+  if (q.q) { w.push('(name LIKE ? OR email LIKE ? OR phone LIKE ? OR last_text LIKE ?)'); p.push(...Array(4).fill(`%${q.q}%`)); }
+  const rows = await db.all(`SELECT id, channel, status, name, email, phone, last_text, unread, last_at, customer_id FROM conversations WHERE ${w.join(' AND ')} ORDER BY last_at DESC LIMIT 100`, p);
+  const counts = Object.fromEntries((await db.all('SELECT status, COUNT(*) AS n FROM conversations GROUP BY status')).map((r) => [r.status, Number(r.n)]));
+  return { rows, counts, contact: Number(await db.val('SELECT COUNT(*) FROM messages')), ai: aiReady() };
+});
+route('GET', '/inbox/contact', async () => ({ rows: await db.all('SELECT * FROM messages ORDER BY id DESC LIMIT 200') }));
+route('GET', '/inbox/:id', async ({ params, q }) => {
+  const c = await db.get('SELECT * FROM conversations WHERE id = ?', [params.id]) || fail(404, 'Not found');
+  if (c.unread) await db.update('conversations', { unread: 0 }, 'id = ?', [c.id]);
+  const orders = c.customer_id ? await db.all('SELECT id, number, status, total, currency, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 5', [c.customer_id]) : c.email ? await db.all('SELECT id, number, status, total, currency, created_at FROM orders WHERE email = ? ORDER BY id DESC LIMIT 5', [c.email]) : [];
+  return { conv: c, messages: await messagesOf(c.id, q.after), orders };
+});
+route('POST', '/inbox/:id', async ({ params, body, admin }) => {
+  const id = Number(params.id);
+  if (body.action === 'reply') return agentReply(id, body.text, admin.email);
+  if (body.action === 'close') { await db.update('conversations', { status: 'closed', unread: 0 }, 'id = ?', [id]); await addMessage(id, 'system', 'Chat closed by the team. Write again any time.'); return { ok: true }; }
+  if (body.action === 'bot') { await db.update('conversations', { status: 'bot' }, 'id = ?', [id]); await addMessage(id, 'system', 'The store assistant is answering again.'); return { ok: true }; }
+  if (body.action === 'open') { await db.update('conversations', { status: 'open', assigned: admin.email }, 'id = ?', [id]); return { ok: true }; }
+  fail(400, 'Unknown action');
+});
+route('POST', '/inbox-test-ai', async ({ body }) => {
+  if (!aiReady()) fail(400, 'Add an AI key first (AI_API_KEY in Hostinger, or here) and switch the AI on.');
+  const r = await aiChat('You are a test. Reply with one short friendly sentence.', [{ role: 'user', content: String(body.text || 'Say hello') }], { maxTokens: 60 });
+  return { ok: true, reply: r };
+});
+
+// ---------- media library (picker with thumbnails) ----------
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico' };
+route('GET', '/media', async ({ q }) => {
+  const per = 60, page = pageOf(q), term = String(q.q || '').trim();
+  if (q.source === 'products') {
+    const w = term ? 'WHERE p.title LIKE ?' : '';
+    const pr = term ? [`%${term}%`] : [];
+    const rows = await db.all(`SELECT i.url, p.title AS name, p.id AS product_id FROM product_images i JOIN products p ON p.id = i.product_id ${w} ORDER BY p.id DESC, i.sort LIMIT ${per} OFFSET ${(page - 1) * per}`, pr);
+    const total = Number(await db.val(`SELECT COUNT(*) FROM product_images i JOIN products p ON p.id = i.product_id ${w}`, pr));
+    return { total, rows };
+  }
+  if (q.source === 'brands') {
+    const rows = await db.all(`SELECT logo AS url, name FROM brands WHERE logo IS NOT NULL AND logo <> '' ${term ? 'AND name LIKE ?' : ''} ORDER BY name LIMIT ${per} OFFSET ${(page - 1) * per}`, term ? [`%${term}%`] : []);
+    return { total: rows.length < per ? (page - 1) * per + rows.length : page * per + 1, rows };
+  }
+  const w = term ? 'WHERE name LIKE ?' : '';
+  const pr = term ? [`%${term}%`] : [];
+  const rows = await db.all(`SELECT id, name, mime, size, created_at FROM files ${w} ORDER BY created_at DESC LIMIT ${per} OFFSET ${(page - 1) * per}`, pr);
+  return { total: Number(await db.val(`SELECT COUNT(*) FROM files ${w}`, pr)), rows: rows.map((f) => ({ ...f, url: `/files/${f.id}.${EXT[f.mime] || 'bin'}` })) };
+});
+route('POST', '/media/delete', async ({ body }) => {
+  const ids = (body.ids || []).map(String).filter((x) => /^[A-Za-z0-9_-]{6,40}$/.test(x)).slice(0, 200);
+  for (const id of ids) await db.run('DELETE FROM files WHERE id = ?', [id]);
+  return { ok: true, deleted: ids.length };
+});
+route('POST', '/media/rename', async ({ body }) => { await db.run('UPDATE files SET name = ? WHERE id = ?', [String(body.name || '').slice(0, 250), String(body.id || '')]); return { ok: true }; });
 route('POST', '/import/shopify', async ({ req }) => {
   const { fields, files } = parseMultipart(await readBody(req, 300 * 1024 * 1024), req.headers['content-type']);
   const prod = files.find((f) => f.field === 'products');

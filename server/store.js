@@ -2,6 +2,8 @@
 import { db } from './db.js';
 import { parseCookies, parseJSON, LRU } from './util.js';
 import { DEFAULT_SETTINGS } from './seed.js';
+import { applyEnv } from './secrets.js';
+import { previewDrafts } from './preview.js';
 
 let S = null, C = null, CUR = null, MENUS = null, TPL = null;
 export const cache = new LRU(5000, 15 * 60 * 1000); // catalog query cache
@@ -10,6 +12,7 @@ export let version = Date.now();
 export async function loadStore() {
   S = { ...DEFAULT_SETTINGS };
   for (const r of await db.all('SELECT k, v FROM settings')) S[r.k] = r.v ?? '';
+  applyEnv(S);
   C = await db.all('SELECT * FROM countries ORDER BY sort, name');
   CUR = Object.fromEntries((await db.all('SELECT * FROM currencies')).map((c) => [c.code, c]));
   MENUS = Object.fromEntries((await db.all('SELECT handle, items FROM menus')).map((m) => [m.handle, parseJSON(m.items, [])]));
@@ -18,13 +21,15 @@ export async function loadStore() {
 /** call after any admin change */
 export async function invalidate() { cache.clear(); version = Date.now(); await loadStore(); }
 
-export const settings = () => S;
-export const setting = (k, d = '') => (S[k] ?? d);
+// inside an admin preview the draft branding (logo, colours…) and draft templates are shown
+const draftSettings = () => { const d = previewDrafts(); return d && d.settings ? d.settings : null; };
+export const settings = () => { const d = draftSettings(); return d ? { ...S, ...d } : S; };
+export const setting = (k, d = '') => { const x = draftSettings(); return (x && x[k] !== undefined ? x[k] : S[k]) ?? d; };
 export const countries = (all = false) => (all ? C : C.filter((c) => c.active));
 export const currencies = () => CUR;
-export const menu = (h) => MENUS[h] || [];
+export const menu = (h) => { const d = previewDrafts(); return (d && Array.isArray(d[`menu:${h}`]) ? d[`menu:${h}`] : MENUS[h]) || []; };
 export const menus = () => MENUS;
-export const template = (k) => TPL[k] || [];
+export const template = (k) => { const d = previewDrafts(); return (d && Array.isArray(d[`tpl:${k}`]) ? d[`tpl:${k}`] : TPL[k]) || []; };
 
 // ---------- country / currency of the visitor ----------
 export function visitorCountry(req) {

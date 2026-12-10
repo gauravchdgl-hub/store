@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon, Crumbs, Html, asset, pic, useApp, api, ProductCard } from './ui.jsx';
 import { OrderTracking } from './pages.jsx';
+import { ReviewsPane, PaymentsPane, SettingsPane, HelpPane } from './account-more.jsx';
+import { OPEN, SALE, TO_SHIP, IN_TRANSIT, CLOSED } from '../shared/order-status.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/11.10.0/'; // Fraud Defense (SMS defense) needs web SDK 11+
 let fbReady = null;
@@ -10,16 +12,23 @@ function firebase(cfg) {
   if (!fbReady) fbReady = loadScript(FB + 'firebase-app-compat.js').then(() => loadScript(FB + 'firebase-auth-compat.js')).then(() => { if (!window.firebase.apps.length) window.firebase.initializeApp(cfg); return window.firebase; });
   return fbReady;
 }
-const fbError = (e) => {
+// customers get a plain message; the exact Firebase reason goes to the browser console (and Admin → Settings → Login → Check Firebase)
+const fbError = (e, kind = '') => {
   const c = e && e.code ? e.code : '';
+  if (c) console.warn('[Firebase sign-in]', c, e.message);
+  const alt = kind === 'google' ? 'Please sign in with your e-mail or mobile number instead.' : 'Please sign in with your e-mail instead.';
   if (c.includes('invalid-phone')) return 'This mobile number is not valid – check the country code.';
   if (c.includes('too-many-requests') || c.includes('quota')) return 'Too many attempts – please wait a few minutes.';
   if (c.includes('invalid-verification-code')) return 'Wrong code – please check and try again.';
   if (c.includes('code-expired')) return 'The code has expired – please request a new one.';
-  if (c.includes('unauthorized-domain')) return 'This website is not yet allowed in Firebase (Authentication → Settings → Authorized domains).';
+  if (c.includes('unauthorized-domain')) return `${kind === 'google' ? 'Google' : 'Mobile'} sign-in is not available on this website yet. ${alt}`;
+  if (c.includes('popup-blocked')) return 'Your browser blocked the Google window – please allow pop-ups and try again.';
+  if (c.includes('network-request-failed')) return 'No connection – please check your internet and try again.';
+  if (c.includes('captcha') || c.includes('app-not-authorized') || c.includes('billing')) return `Mobile sign-in is not available right now. ${alt}`;
+  if (c.includes('account-exists-with-different-credential')) return 'You already have an account with this e-mail – please sign in with your e-mail code.';
   if (c.includes('popup-closed') || c.includes('cancelled-popup')) return '';
-  if (c.includes('operation-not-allowed')) return 'This sign-in method is switched off in Firebase.';
-  return (e && e.message) || 'Something went wrong – please try again.';
+  if (c.includes('operation-not-allowed') || c.includes('admin-restricted-operation')) return `${kind === 'google' ? 'Google' : 'Mobile'} sign-in is not available right now. ${alt}`;
+  return 'Sign-in did not work – please try again.';
 };
 const countryCodes = (s) => String(s || '').split(',').map((x) => x.split(':').map((y) => y.trim())).filter((x) => x[1]).map(([iso, code]) => ({ iso: iso.toUpperCase(), code }));
 
@@ -104,7 +113,7 @@ function SignIn({ page }) {
       confirmRef.current = await fb.auth().signInWithPhoneNumber(num, recaptchaRef.current);
       setCode(''); setBad(false); setTimer(30); setModal({ step: 'code', kind: 'phone', to: num });
     } catch (x) {
-      setModal(null); setErr(fbError(x));
+      setModal(null); setErr(fbError(x, 'phone'));
       try { recaptchaRef.current && recaptchaRef.current.clear(); } catch { /* */ } recaptchaRef.current = null;
     }
   };
@@ -123,18 +132,38 @@ function SignIn({ page }) {
       const idToken = await cred.user.getIdToken();
       const r = await api('/auth/firebase', { idToken, ...extra });
       if (r.error) { setModal({ ...modal, step: 'code', err: r.error }); return; }
+      try { await window.firebase.auth().signOut(); } catch { /* */ }
       done();
-    } catch (x) { setBad(true); setModal({ ...modal, step: 'code', err: fbError(x) }); }
+    } catch (x) { setBad(true); setModal({ ...modal, step: 'code', err: fbError(x, 'phone') }); }
   };
+  const finishGoogle = async (user) => {
+    setModal({ step: 'busy', kind: 'google', msg: 'Signing you in…' });
+    const r = await api('/auth/firebase', { idToken: await user.getIdToken(), ...(mode === 'up' ? names : {}) });
+    if (r.error) { setModal(null); return setErr(r.error); }
+    try { await window.firebase.auth().signOut(); } catch { /* our own session cookie is what counts */ }
+    done();
+  };
+  // coming back from a Google redirect (used when the pop-up was blocked)
+  useEffect(() => {
+    let wanted = false; try { wanted = sessionStorage.getItem('yd_g_redirect') === '1'; sessionStorage.removeItem('yd_g_redirect'); } catch { /* */ }
+    if (!wanted || !a.firebase) return;
+    firebase(a.firebase).then((fb) => fb.auth().getRedirectResult()).then((res) => { if (res && res.user) finishGoogle(res.user); }).catch((x) => { const m = fbError(x, 'google'); if (m) setErr(m); });
+  }, []);
   const google = async () => {
     setErr('');
+    let fb;
     try {
-      const fb = await firebase(a.firebase);
-      const res = await fb.auth().signInWithPopup(new fb.auth.GoogleAuthProvider());
-      const r = await api('/auth/firebase', { idToken: await res.user.getIdToken() });
-      if (r.error) return setErr(r.error);
-      done();
-    } catch (x) { const m = fbError(x); if (m) setErr(m); }
+      fb = await firebase(a.firebase);
+      const prov = new fb.auth.GoogleAuthProvider();
+      prov.setCustomParameters({ prompt: 'select_account' });
+      try {
+        const res = await fb.auth().signInWithPopup(prov);
+        await finishGoogle(res.user);
+      } catch (x) {
+        if (/popup-blocked|operation-not-supported-in-this-environment/.test(x.code || '')) { try { sessionStorage.setItem('yd_g_redirect', '1'); } catch { /* */ } await fb.auth().signInWithRedirect(prov); return; }
+        throw x;
+      }
+    } catch (x) { setModal(null); const m = fbError(x, 'google'); if (m) setErr(m); }
   };
   const resend = () => (modal.kind === 'email' ? sendEmail() : sendSms());
   const store = layout.store;
@@ -224,12 +253,12 @@ function SignIn({ page }) {
 }
 
 // ---------------- signed in ----------------
-const ST = { pending: ['Awaiting payment', 'is-proc'], paid: ['Processing', 'is-proc'], processing: ['Processing', 'is-proc'], shipped: ['Out for Delivery', 'is-ship'], delivered: ['Delivered', 'is-ok'], cancelled: ['Cancelled', 'is-cancel'], refunded: ['Refunded', 'is-cancel'] };
+const ST = { new: ['Order received', 'is-proc'], pending: ['Awaiting payment', 'is-proc'], confirmed: ['Confirmed', 'is-proc'], processing: ['Processing', 'is-proc'], packed: ['Packed', 'is-proc'], shipped: ['Shipped', 'is-ship'], out_for_delivery: ['Out for delivery', 'is-ship'], delivered: ['Delivered', 'is-ok'], cancelled: ['Cancelled', 'is-cancel'], refunded: ['Refunded', 'is-cancel'], failed: ['Payment failed', 'is-cancel'] };
 const cur = (o, v) => `${o.currency} ${Number(v || 0).toFixed(2)}`;
 const thumb = (src, w = 160) => (src ? (/cdn\.shopify/.test(src) ? `${src}${src.includes('?') ? '&' : '?'}width=${w}` : src) : '');
 const fmtDate = (d) => { const t = new Date(String(d || '').replace(' ', 'T') + 'Z'); return isNaN(t) ? String(d || '').slice(0, 10) : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
 const FILTERS = [['all', 'All'], ['open', 'In progress'], ['delivered', 'Delivered'], ['closed', 'Cancelled / Refunded']];
-const inFilter = (o, f) => f === 'all' || (f === 'open' && ['pending', 'paid', 'processing', 'shipped'].includes(o.status)) || (f === 'delivered' && o.status === 'delivered') || (f === 'closed' && ['cancelled', 'refunded'].includes(o.status));
+const inFilter = (o, f) => f === 'all' || (f === 'open' && OPEN.includes(o.status)) || (f === 'delivered' && o.status === 'delivered') || (f === 'closed' && CLOSED.includes(o.status));
 
 function OrderRow({ o, open }) {
   const [label, cls] = ST[o.status] || [o.statusLabel, 'is-proc'];
@@ -269,7 +298,7 @@ function useReorder() {
 function OrderDetail({ o, page, back, reorder, startReturn }) {
   const [label, cls] = ST[o.status] || [o.statusLabel, 'is-proc'];
   const [ship, setShip] = useState(null);
-  const tracked = ['paid', 'processing', 'shipped', 'delivered'].includes(o.status);
+  const tracked = [...SALE].includes(o.status);
   useEffect(() => { if (tracked) api('/track/refresh', { token: o.token }).then((r) => setShip(r.shipments || [])); }, [o.number]);
   const rets = (page.returns || []).filter((r) => r.number === o.number);
   const n = (o.items || []).reduce((s, i) => s + i.qty, 0);
@@ -284,11 +313,13 @@ function OrderDetail({ o, page, back, reorder, startReturn }) {
         <button type="button" className="ya-btn ya-btn-orange" disabled={reorder.busy === o.number} onClick={() => reorder.run(o.number)}><Icon name="repeat" size={18} /> {reorder.busy === o.number ? 'Adding…' : 'Buy again'}</button>
         {o.ret?.ok && !rets.some((r) => ['requested', 'approved'].includes(r.status)) ? <button type="button" className="ya-btn ya-btn-line" onClick={() => startReturn(o)}><Icon name="returns" size={18} /> Request a return</button> : null}
         <a className="ya-btn ya-btn-line" href={`/orders/${o.token}`}><Icon name="doc" size={18} /> Order status page</a>
+        <a className="ya-btn ya-btn-line" href={`/invoice/${o.token}`} target="_blank" rel="noopener"><Icon name="doc" size={18} /> {o.invoice_number ? 'Invoice' : 'Order summary'}</a>
+        <a className="ya-btn ya-btn-line" href={`/invoice/${o.token}.pdf?dl=1`}><Icon name="download" size={18} /> PDF</a>
         <a className="ya-btn ya-btn-line" href={`/pages/contact?order=${encodeURIComponent(o.number)}`}><Icon name="support" size={18} /> Get help</a>
       </div>
       {reorder.msg ? <p className="ya-err">{reorder.msg}</p> : null}
       {rets.map((r) => <div key={r.id} className="ya-card yac-od-ret"><Icon name="returns" size={22} /><div><b>Return #{r.id} – {r.statusLabel}</b><small>{r.items.map((i) => `${i.qty}× ${i.title}`).join(', ')} · {r.reason}</small>{r.reply ? <p>{r.reply}</p> : null}</div></div>)}
-      {tracked ? <div className="yac-od-track">{!ship ? <div className="ya-card yac-od-load">Loading tracking…</div> : ship.length || ['paid', 'processing'].includes(o.status) ? <OrderTracking page={{ order: { status: o.status }, token: o.token, shipments: ship }} /> : <div className={`ya-card yac-od-state${o.status === 'delivered' ? ' is-ok' : ''}`}><span><Icon name={o.status === 'delivered' ? 'checkcircle' : 'truck'} size={26} /></span><div><b>{o.status === 'delivered' ? 'Delivered' : 'On its way'}</b><p>{o.status === 'delivered' ? 'Your order was delivered. Something wrong? You can request a return from this page.' : 'Your parcel has shipped. Tracking details will appear here as soon as the delivery partner scans it.'}</p></div></div>}</div> : null}
+      {tracked ? <div className="yac-od-track">{!ship ? <div className="ya-card yac-od-load">Loading tracking…</div> : ship.length || TO_SHIP.includes(o.status) ? <OrderTracking page={{ order: { status: o.status }, token: o.token, shipments: ship }} /> : <div className={`ya-card yac-od-state${o.status === 'delivered' ? ' is-ok' : ''}`}><span><Icon name={o.status === 'delivered' ? 'checkcircle' : 'truck'} size={26} /></span><div><b>{o.status === 'delivered' ? 'Delivered' : 'On its way'}</b><p>{o.status === 'delivered' ? 'Your order was delivered. Something wrong? You can request a return from this page.' : 'Your parcel has shipped. Tracking details will appear here as soon as the delivery partner scans it.'}</p></div></div>}</div> : null}
       <div className="yac-od-grid">
         <div className="ya-card yac-od-items">
           <h2>Items</h2>
@@ -433,7 +464,7 @@ function WishlistPane() {
   );
 }
 
-const TAB_NAMES = { dashboard: 'Dashboard', orders: 'My Orders', track: 'Track Order', addresses: 'Addresses', returns: 'Returns', profile: 'My Profile', wishlist: 'My Wishlist' };
+const TAB_NAMES = { dashboard: 'Dashboard', orders: 'My Orders', track: 'Track Order', addresses: 'Addresses', returns: 'Returns', profile: 'My Profile', wishlist: 'My Wishlist', reviews: 'My Reviews', payments: 'Payments', settings: 'Notifications & Security', help: 'Help Center' };
 function Dashboard({ page }) {
   const { layout, wishlist, navigate } = useApp();
   const c = layout.customer;
@@ -452,9 +483,9 @@ function Dashboard({ page }) {
   const go = (t) => { if (t === 'logout') { api('/account/logout', {}).then(() => { location.href = '/'; }); return; } setTab(t); setNotice(''); history.pushState(null, '', `#${t}`); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const openOrder = (n) => go(`order/${n}`);
   const ini = ((c.first_name || '')[0] || '') + ((c.last_name || '')[0] || '') || (c.email || 'Y')[0].toUpperCase();
-  const transit = page.orders.filter((o) => ['paid', 'processing', 'shipped'].includes(o.status)).length;
+  const transit = page.orders.filter((o) => [...TO_SHIP, ...IN_TRANSIT].includes(o.status)).length;
   const openReturns = (page.returns || []).filter((r) => ['requested', 'approved'].includes(r.status)).length;
-  const tabs = [['dashboard', 'Dashboard', 'homefill'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['addresses', 'Addresses', 'pin'], ['returns', 'Returns', 'returns'], ['wishlist', 'My Wishlist', 'heart'], ['profile', 'My Profile', 'user']];
+  const tabs = [['dashboard', 'Dashboard', 'homefill'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['addresses', 'Addresses', 'pin'], ['returns', 'Returns', 'returns'], ['wishlist', 'My Wishlist', 'heart'], ['reviews', 'My Reviews', 'star'], ['payments', 'Payments', 'wallet'], ['profile', 'My Profile', 'user'], ['settings', 'Notifications & Security', 'lock'], ['help', 'Help Center', 'support']];
   const saveProf = async (e) => { e.preventDefault(); const r = await api('/account/profile', prof); setMsg(r.error || 'Saved ✓'); if (!r.error) setTimeout(() => location.reload(), 600); };
   const list = page.orders.filter((o) => (!q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase()))) && inFilter(o, tab === 'orders' ? filter : 'all'));
   const orderNo = tab.startsWith('order/') || tab.startsWith('return/') ? tab.split('/')[1] : '';
@@ -509,7 +540,7 @@ function Dashboard({ page }) {
               <div className="ya-card ya-orders">
                 <div className="ya-osearch"><Icon name="search" size={18} /><input type="search" placeholder="Search by order number or product…" aria-label="Search orders" value={q} onChange={(e) => setQ(e.target.value)} /></div>
                 {tab === 'orders' && page.orders.length ? <div className="yac-chips" role="tablist">{FILTERS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'is-on' : ''} onClick={() => setFilter(k)}>{l} <em>{page.orders.filter((o) => inFilter(o, k)).length}</em></button>)}</div> : null}
-                {list.length ? <ul className="ya-rlist">{(tab === 'track' ? list.filter((o) => ['paid', 'processing', 'shipped', 'pending'].includes(o.status)) : list).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>{page.orders.length ? 'No orders match.' : "You haven't placed any orders yet."}</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}
+                {list.length ? <ul className="ya-rlist">{(tab === 'track' ? list.filter((o) => OPEN.includes(o.status)) : list).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>{page.orders.length ? 'No orders match.' : "You haven't placed any orders yet."}</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}
               </div>
             </section>
           ) : null}
@@ -532,6 +563,10 @@ function Dashboard({ page }) {
             </section>
           ) : null}
           {tab === 'wishlist' ? <WishlistPane /> : null}
+          {tab === 'reviews' ? <ReviewsPane page={page} /> : null}
+          {tab === 'payments' ? <PaymentsPane page={page} /> : null}
+          {tab === 'settings' ? <SettingsPane page={page} customer={c} /> : null}
+          {tab === 'help' ? <HelpPane page={page} /> : null}
         </div>
       </div>
     </div></div>

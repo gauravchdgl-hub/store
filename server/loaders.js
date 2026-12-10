@@ -6,12 +6,14 @@ import * as cat from './catalog.js';
 import { setting, settings, template, menu, countries, showPrice, money } from './store.js';
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
-import { ORDER_STATUSES } from './orders.js';
+import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
+import { overlay, inPreview } from './preview.js';
+import { reviewData, paymentHistory, prefsOf } from './account-extra.js';
 import DEFAULTS from '../src/shared/defaults.json' with { type: 'json' };
 
 const PER_PAGE = 24;
 let hostFallback = '';
-export const setHost = (h) => { hostFallback = h; };
+export const setHost = (h) => { hostFallback = h; globalThis.__ydHost = h; };
 export const siteUrl = () => (setting('public_url') || config.publicUrl || hostFallback).replace(/\/$/, '');
 
 /** card with prices already in the visitor's currency */
@@ -97,6 +99,7 @@ export async function layout(ctx, user, cartCount) {
     ctx, customer: user && !user.admin ? { name: user.first_name || (user.email.endsWith('@phone.local') ? 'there' : user.email.split('@')[0]), first_name: user.first_name || '', last_name: user.last_name || '', email: user.email.endsWith('@phone.local') ? '' : user.email, phone: user.phone || '' } : null, cartCount,
     auth: { email: s.auth_email_otp === '1', phone: s.auth_phone_otp === '1' && !!s.firebase_api_key, google: s.auth_google === '1' && !!s.firebase_api_key, countries: s.login_countries, firebase: s.firebase_api_key ? { apiKey: s.firebase_api_key, authDomain: s.firebase_auth_domain, projectId: s.firebase_project_id, appId: s.firebase_app_id } : null },
     pixel: s.meta_pixel_id || '', ga4: s.ga4_id || '', gtm: s.gtm_id || '',
+    chat: s.chat_enabled === '1' ? { greeting: s.chat_greeting || 'Hi! How can we help?' } : null,
   };
 }
 
@@ -141,7 +144,7 @@ export async function loadPage(path, query, ctx, user) {
       const list = await listingData({}, query, ctx);
       return { type: 'collection', collection: { title: 'All Products', handle: 'all', description: '' }, trail: [], children: [], list, main: withDefaults((template('collection')[0]) || { type: 'yd-main-collection', settings: {} }), seo: seo({ title: `All Products – ${s.store_name}`, description: s.seo_description, path, noindex: !!query.page && query.page > 1 }) };
     }
-    const c = await cat.categoryByHandle(handle);
+    const c = overlay('category', await cat.categoryByHandle(handle));
     if (!c) return notFound();
     const [trail, children, list] = await Promise.all([cat.categoryTrail(c), cat.categoryChildren(c.id), listingData({ categoryId: c.id }, query, ctx)]);
     const parentKids = c.parent_id ? await cat.categoryChildren(c.parent_id) : null;
@@ -158,7 +161,7 @@ export async function loadPage(path, query, ctx, user) {
     };
   }
   if ((m = path.match(/^\/products\/([^/]+)$/))) {
-    const p = await cat.productByHandle(decodeURIComponent(m[1]), !!user?.admin);
+    const p = overlay('product', await cat.productByHandle(decodeURIComponent(m[1]), !!user?.admin));
     if (!p) return notFound();
     const vsel = query.variant ? p.variants.find((v) => String(v.id) === String(query.variant)) : null;
     const variants = p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter((x) => x != null && x !== ''), sku: v.sku, available: v.available, stock: v.track && !v.continue_selling ? v.stock : null, image: v.image, price: showPrice(v.price, ctx, p.tax_class), compare: v.compare_at && v.compare_at > v.price ? showPrice(v.compare_at, ctx, p.tax_class) : null }));
@@ -187,7 +190,7 @@ export async function loadPage(path, query, ctx, user) {
     return { type: 'brands', brands: await cat.allBrands(), sections: list, seo: seo({ title: page?.seo_title || `All Brands – ${s.store_name}`, description: page?.seo_description || 'Shop every Indian brand we carry.', path }) };
   }
   if ((m = path.match(/^\/pages\/brand\/([^/]+)$/)) || (m = path.match(/^\/brands\/([^/]+)$/))) {
-    const b = await cat.brandByHandle(decodeURIComponent(m[1]));
+    const b = overlay('brand', await cat.brandByHandle(decodeURIComponent(m[1])));
     if (!b) return notFound();
     const list = await listingData({ brandId: b.id }, query, ctx);
     return { type: 'brand', brand: b, list, cats: await cat.brandCategories(b.id), main: withDefaults(template('collection')[0] || { type: 'yd-main-collection', settings: {} }),
@@ -200,7 +203,7 @@ export async function loadPage(path, query, ctx, user) {
     return { type: 'search', q, list, popular: [], main: withDefaults(template('collection')[0] || { type: 'yd-main-collection', settings: {} }), seo: seo({ title: q ? `Search: ${q}` : 'Search', description: '', path, noindex: true }) };
   }
   if ((m = path.match(/^\/(?:pages|policies)\/([^/]+)$/))) {
-    const pg = await db.get('SELECT * FROM pages WHERE handle = ? AND published = 1', [decodeURIComponent(m[1])]);
+    const pg = overlay('page', await db.get(`SELECT * FROM pages WHERE handle = ?${inPreview() ? '' : ' AND published = 1'}`, [decodeURIComponent(m[1])]));
     if (!pg) return notFound();
     const list = pg.template === 'sections' ? await sections(parseJSON(pg.sections, []), ctx) : [];
     return { type: 'page', page: { title: pg.title, handle: pg.handle, body: pg.body, template: pg.template }, sections: list, seo: seo({ title: pg.seo_title || `${pg.title} – ${s.store_name}`, description: pg.seo_description || stripHtml(pg.body) || pg.title, path: `/pages/${pg.handle}` }) };
@@ -209,7 +212,7 @@ export async function loadPage(path, query, ctx, user) {
   if (path === '/checkout') return { type: 'checkout', needLogin: s.checkout_login !== '0' && !(user && !user.admin), addresses: user && !user.admin ? addressesOf(user) : [], manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/account' || path === '/account/login' || path === '/account/register') {
     const me = user && !user.admin;
-    const orders = me ? await db.all('SELECT id, number, token, status, subtotal, discount, discount_code, shipping, tax, tax_included, total, currency, shipping_address, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
+    const orders = me ? await db.all('SELECT id, number, token, status, payment_status, invoice_number, subtotal, discount, discount_code, shipping, tax, tax_included, total, currency, shipping_address, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
     const tl = await trackLabels(orders.map((o) => o.id));
     for (const o of orders) { o.track = tl[o.id] || ''; o.ret = await returnWindow(o); }
     if (orders.length) {
@@ -220,19 +223,22 @@ export async function loadPage(path, query, ctx, user) {
       const a = parseJSON(shipping_address, {}) || {};
       return { ...o, statusLabel: ORDER_STATUSES[o.status] || o.status, address: { first_name: a.first_name || '', last_name: a.last_name || '', company: a.company || '', address1: a.address1 || '', address2: a.address2 || '', city: a.city || '', province: a.province || '', zip: a.zip || '', country: a.country || '', phone: a.phone || '' } };
     });
-    return { type: 'account', mode: path.split('/')[2] || (me ? 'home' : 'login'), orders: out,
+    const extra = me ? { reviews: await reviewData(user.id), payments: await paymentHistory(user.id), prefs: prefsOf(user), faq: String(s.chat_faq || '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => { const [q, ...a] = b.split('\n'); return { q: q.replace(/^q:\s*/i, ''), a: a.join(' ').replace(/^a:\s*/i, '') }; }) } : {};
+    return { type: 'account', mode: path.split('/')[2] || (me ? 'home' : 'login'), orders: out, ...extra,
       addresses: me ? addressesOf(user) : [], returns: me ? await customerReturns(user.id) : [], returnReasons: returnReasons(), returnsDays: Number(s.returns_days || 0),
       since: me ? String(user.created_at || '').slice(0, 10) : '',
       seo: seo({ title: `My Account – ${s.store_name}`, description: '', path, noindex: true }) };
   }
   if ((m = path.match(/^\/orders\/([A-Za-z0-9_-]{20,})$/))) {
-    const o = await db.get('SELECT * FROM orders WHERE token = ?', [m[1]]);
+    let o = await db.get('SELECT * FROM orders WHERE token = ?', [m[1]]);
     if (!o) return notFound();
+    // back from Stripe: ask Stripe directly instead of waiting for the webhook
+    if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'stripe') o = (await verifyStripeOrder(o).catch((e) => { console.error('stripe check', e.message); return null; })) || o;
     const items = await db.all('SELECT title, variant_title, qty, price, total, image, tax_rate FROM order_items WHERE order_id = ?', [o.id]);
     // customers only get the plain status history – internal notes and shipment/courier lines stay in the admin
-    const events = await db.all("SELECT kind, created_at FROM order_events WHERE order_id = ? AND kind IN ('created','paid','processing','shipped','delivered','cancelled','refunded') ORDER BY id", [o.id]);
+    const events = await db.all("SELECT kind, created_at FROM order_events WHERE order_id = ? AND kind IN ('created','paid','new','confirmed','processing','packed','shipped','out_for_delivery','delivered','cancelled','refunded','failed') ORDER BY id", [o.id]);
     const cur = await db.get('SELECT symbol, decimals FROM currencies WHERE code = ?', [o.currency]);
-    return { type: 'order', order: { number: o.number, status: o.status, statusLabel: ORDER_STATUSES[o.status], email: o.email, country: o.country, currency: o.currency, symbol: cur?.symbol || o.currency + ' ', decimals: cur?.decimals ?? 2,
+    return { type: 'order', order: { number: o.number, status: o.status, statusLabel: ORDER_STATUSES[o.status], paymentStatus: o.payment_status || 'pending', invoice: o.invoice_number || '', email: o.email, country: o.country, currency: o.currency, symbol: cur?.symbol || o.currency + ' ', decimals: cur?.decimals ?? 2,
       subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax), total: Number(o.total), taxIncluded: !!o.tax_included, code: o.discount_code, address: parseJSON(o.shipping_address, {}), createdAt: o.created_at, paidAt: o.paid_at, method: o.payment_method },
       items, events, shipments: await publicShipments(o), token: o.token, store: { name: s.store_name, address: s.store_address, taxNumber: s.tax_number, email: s.store_email }, manualText: s.manual_payment_text, paidParam: query.paid === '1',
       seo: seo({ title: `Order ${o.number}`, description: '', path, noindex: true }) };

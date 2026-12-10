@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { db, now, driver } from './db.js';
 import { config } from './config.js';
+import { SALE, sqlList } from '../src/shared/order-status.js';
 import { readBody, json, clientIp } from './util.js';
 
 const BOT = /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|facebot|embedly|preview|headless|lighthouse|pagespeed|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch|go-http|java\/|scrapy|ahrefs|semrush|bingpreview|petalbot|yandex|baidu/i;
@@ -138,7 +139,7 @@ export function rangeOf(q) {
   const s = (d) => `${day(d)} 00:00:00`, e = (d) => `${day(d)} 23:59:59`;
   return { from: day(from), to: day(to), days: n, a: s(from), b: e(to), pa: s(pFrom), pb: e(pTo) };
 }
-const PAID = "('paid','processing','shipped','delivered')";
+const PAID = sqlList(SALE);
 const num = (v) => Number(v) || 0;
 
 async function totals(a, b) {

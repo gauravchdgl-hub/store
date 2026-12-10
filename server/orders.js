@@ -7,8 +7,10 @@ import { setting, settings, money } from './store.js';
 import { sha256, randomId, esc, fail } from './util.js';
 import { config } from './config.js';
 import { attributeOrder } from './analytics.js';
+import { notify, notifyLater } from './notify.js';
+import { assignInvoice, invoicePdfFor } from './invoice.js';
 
-export const ORDER_STATUSES = { pending: 'Awaiting payment', paid: 'Paid', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
+export { ORDER_STATUSES, PAYMENT_STATUSES } from '../src/shared/order-status.js';
 const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 
 export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid }) {
@@ -18,9 +20,9 @@ export async function createOrder({ cart, t, ctx, addr, email, phone, note, cust
   const token = randomId(32);
   const orderId = await db.tx(async (tx) => {
     const id = await db.insert('orders', {
-      number, token, customer_id: customerId || null, email: email.toLowerCase(), phone: phone || null, status: 'pending', country: ctx.country, currency: ctx.currency,
+      number, token, customer_id: customerId || null, email: email.toLowerCase(), phone: phone || null, status: setting('stripe_secret') ? 'pending' : 'new', payment_status: 'pending', country: ctx.country, currency: ctx.currency,
       fx_rate: ctx.fx, subtotal: t.subtotal, discount: t.discount, shipping: t.shipping, tax: t.tax, total: t.total, total_base: Math.round((t.total / ctx.fx) * 100) / 100,
-      tax_included: ctx.taxIncluded ? 1 : 0, discount_code: t.code || null, shipping_address: JSON.stringify(addr), note: note || null,
+      tax_included: ctx.taxIncluded ? 1 : 0, discount_code: t.code || null, shipping_method: t.methodName || null, shipping_address: JSON.stringify(addr), note: note || null,
       payment_method: setting('stripe_secret') ? 'stripe' : 'manual', ip: req.socket.remoteAddress, user_agent: String(req.headers['user-agent'] || '').slice(0, 250),
       fbp: cookies._fbp || null, fbc: cookies._fbc || null, visit_sid: /^[A-Za-z0-9_-]{12,40}$/.test(String(visitSid || '')) ? visitSid : null, created_at: now(),
     }, tx);
@@ -81,26 +83,94 @@ export function verifyStripe(raw, header) {
   return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(String(parts.v1).padEnd(sig.length).slice(0, sig.length)));
 }
 
-/** order paid → stock down, sold up, customer stats, emails, Meta Purchase event (once) */
-export async function markPaid(number, ref, note) {
+/** Payment VERIFIED (Stripe webhook / Stripe API check, or a person confirmed a bank transfer with its reference)
+ *  → payment status paid, order confirmed, stock down, invoice number, messages, Meta Purchase (once).
+ *  Never call this without a real payment proof. */
+export async function markPaid(number, ref, note, { provider, amount, currency, raw, by } = {}) {
   const o = await db.get('SELECT * FROM orders WHERE number = ?', [number]);
-  if (!o || o.status !== 'pending') return o;
+  if (!o) return null;
+  if (['paid', 'refunded', 'partially_refunded'].includes(o.payment_status)) return o; // already done (webhooks can arrive twice)
+  const wasPlaced = o.status === 'new'; // manual/bank-transfer orders already got the "order received" message
+  const next = ['new', 'pending', 'failed'].includes(o.status) ? 'confirmed' : o.status;
   await db.tx(async (tx) => {
-    await db.update('orders', { status: 'paid', paid_at: now(), payment_ref: ref || o.payment_ref }, 'id = ?', [o.id], tx);
-    for (const i of await tx.all('SELECT * FROM order_items WHERE order_id = ?', [o.id])) {
-      await tx.run('UPDATE variants SET stock = stock - ? WHERE id = ? AND track = 1', [i.qty, i.variant_id]);
-      await tx.run('UPDATE products SET sold = sold + ? WHERE id = ?', [i.qty, i.product_id]);
-      await tx.run('UPDATE products SET available = (SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM variants v WHERE v.product_id = ? AND (v.track = 0 OR v.continue_selling = 1 OR v.stock > 0)) WHERE id = ?', [i.product_id, i.product_id]);
+    await db.update('orders', { status: next, payment_status: 'paid', paid_at: now(), payment_ref: ref || o.payment_ref }, 'id = ?', [o.id], tx);
+    if (!o.paid_at) {
+      for (const i of await tx.all('SELECT * FROM order_items WHERE order_id = ?', [o.id])) {
+        await tx.run('UPDATE variants SET stock = stock - ? WHERE id = ? AND track = 1', [i.qty, i.variant_id]);
+        await tx.run('UPDATE products SET sold = sold + ? WHERE id = ?', [i.qty, i.product_id]);
+        await tx.run('UPDATE products SET available = (SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM variants v WHERE v.product_id = ? AND (v.track = 0 OR v.continue_selling = 1 OR v.stock > 0)) WHERE id = ?', [i.product_id, i.product_id]);
+      }
+      if (o.discount_code) await tx.run('UPDATE discounts SET used = used + 1 WHERE code = ?', [o.discount_code]);
+      if (o.customer_id) await tx.run('UPDATE customers SET orders_count = orders_count + 1, total_spent = total_spent + ? WHERE id = ?', [o.total_base, o.customer_id]);
     }
-    if (o.discount_code) await tx.run('UPDATE discounts SET used = used + 1 WHERE code = ?', [o.discount_code]);
-    if (o.customer_id) await tx.run('UPDATE customers SET orders_count = orders_count + 1, total_spent = total_spent + ? WHERE id = ?', [o.total_base, o.customer_id]);
+    await db.insert('payments', { order_id: o.id, provider: provider || o.payment_method || 'stripe', kind: 'charge', status: 'success', amount: amount ?? o.total, currency: currency || o.currency, txn_id: ref || o.payment_ref || null, note: note || null, raw: raw ? JSON.stringify(raw).slice(0, 8000) : null, by_admin: by || null, created_at: now() }, tx);
     await db.insert('order_events', { order_id: o.id, kind: 'paid', message: note || 'Payment received', created_at: now() }, tx);
+    if (next !== o.status) await db.insert('order_events', { order_id: o.id, kind: next, message: 'Order confirmed', created_at: now() }, tx);
   });
+  await assignInvoice(o.id);
   const paid = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
-  sendOrderEmails(paid).catch((e) => console.error('mail', e.message));
+  (async () => {
+    const pdf = await invoicePdfFor(paid).catch(() => null);
+    const att = pdf ? [{ filename: `Invoice-${paid.invoice_number || paid.number}.pdf`, type: 'application/pdf', content: pdf }] : [];
+    if (wasPlaced) await notify('payment_received', { order: paid, attachments: att });
+    else { await notify('order_placed', { order: paid, attachments: att }); await notify('payment_received', { order: paid, only: ['admin'] }); }
+  })().catch((e) => console.error('order messages', e.message));
   metaEvent('Purchase', paid, null).catch((e) => console.error('capi', e.message));
   attributeOrder(paid);
   return paid;
+}
+
+/** online payment failed or expired – nothing was charged */
+export async function markFailed(number, ref, reason) {
+  const o = await db.get('SELECT * FROM orders WHERE number = ?', [number]);
+  if (!o || o.payment_status !== 'pending') return o;
+  await db.update('orders', { payment_status: 'failed', status: o.status === 'pending' ? 'failed' : o.status }, 'id = ?', [o.id]);
+  await db.insert('payments', { order_id: o.id, provider: o.payment_method || 'stripe', kind: 'charge', status: 'failed', amount: o.total, currency: o.currency, txn_id: ref || o.payment_ref || null, note: String(reason || '').slice(0, 500), created_at: now() });
+  await db.insert('order_events', { order_id: o.id, kind: 'failed', message: reason || 'Payment failed', created_at: now() });
+  const f = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
+  notifyLater('payment_failed', { order: f });
+  return f;
+}
+
+/** ask Stripe directly whether a Checkout session is paid (used when the customer comes back, and by the admin "Check payment" button) */
+export async function verifyStripeOrder(o) {
+  if (!setting('stripe_secret') || !o || o.payment_status !== 'pending' || !/^cs_/.test(o.payment_ref || '')) return o;
+  const ses = await stripe(`checkout/sessions/${encodeURIComponent(o.payment_ref)}`, null, 'GET');
+  if ((ses.metadata?.order || ses.client_reference_id) !== o.number) return o;
+  if (ses.payment_status === 'paid') return markPaid(o.number, ses.payment_intent || ses.id, `Paid with Stripe (${ses.payment_intent || ses.id}) – checked with Stripe`, { provider: 'stripe', amount: minorBack(ses.amount_total, ses.currency), currency: String(ses.currency || '').toUpperCase() });
+  if (ses.status === 'expired') return markFailed(o.number, ses.id, 'Stripe checkout expired');
+  return o;
+}
+const minorBack = (v, cur) => (ZERO_DECIMAL.has(String(cur).toUpperCase()) ? Number(v) : Number(v) / 100);
+
+/** refund all or part of an order. Stripe orders are refunded through Stripe; others are recorded (you pay back by bank). */
+export async function refundOrder(o, { amount, reason, by, restock = true, providerRefund } = {}) {
+  const paidSum = Number(await db.val("SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND kind = 'charge' AND status = 'success'", [o.id]));
+  const refunded = Number(await db.val("SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND kind = 'refund' AND status = 'success'", [o.id]));
+  const left = Math.round((paidSum - refunded) * 100) / 100;
+  if (!(o.payment_status === 'paid' || o.payment_status === 'partially_refunded') || left <= 0) fail(400, 'There is no payment left to refund on this order.');
+  const amt = Math.round(Math.min(left, Number(amount) > 0 ? Number(amount) : left) * 100) / 100;
+  let txn = providerRefund?.id || null;
+  if (!providerRefund && o.payment_method === 'stripe' && /^pi_/.test(o.payment_ref || '') && setting('stripe_secret')) {
+    const r = await stripe('refunds', { payment_intent: o.payment_ref, amount: minor(amt, o.currency), 'metadata[order]': o.number });
+    txn = r.id;
+  }
+  if (txn && await db.val("SELECT COUNT(*) FROM payments WHERE kind = 'refund' AND txn_id = ?", [txn])) return o;
+  const full = amt >= left;
+  await db.insert('payments', { order_id: o.id, provider: o.payment_method || 'manual', kind: 'refund', status: 'success', amount: amt, currency: o.currency, txn_id: txn, note: String(reason || '').slice(0, 500) || null, by_admin: by || null, created_at: now() });
+  await db.update('orders', { payment_status: full ? 'refunded' : 'partially_refunded', ...(full ? { status: 'refunded' } : {}) }, 'id = ?', [o.id]);
+  await db.insert('order_events', { order_id: o.id, kind: full ? 'refunded' : 'note', message: `Refunded ${o.currency} ${amt.toFixed(2)}${txn ? ` (${txn})` : ''}${by ? ` – ${by}` : ''}`, created_at: now() });
+  if (full && restock && o.paid_at) await restockOrder(o.id);
+  const r = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
+  const cur = await db.get('SELECT symbol FROM currencies WHERE code = ?', [o.currency]);
+  notifyLater('order_refunded', { order: r, vars: { refund_amount: `${cur?.symbol || o.currency + ' '}${amt.toFixed(2)}` } });
+  return r;
+}
+export async function restockOrder(orderId) {
+  for (const i of await db.all('SELECT * FROM order_items WHERE order_id = ?', [orderId])) {
+    await db.run('UPDATE variants SET stock = stock + ? WHERE id = ? AND track = 1', [i.qty, i.variant_id]);
+    if (i.product_id) await db.run('UPDATE products SET sold = CASE WHEN sold >= ? THEN sold - ? ELSE 0 END, available = (SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM variants v WHERE v.product_id = ? AND (v.track = 0 OR v.continue_selling = 1 OR v.stock > 0)) WHERE id = ?', [i.qty, i.qty, i.product_id, i.product_id]);
+  }
 }
 
 // ---------- Meta Conversions API (server side, deduplicated with the browser Pixel by event_id) ----------
@@ -129,7 +199,7 @@ export async function metaEvent(name, order, extra) {
 }
 
 // ---------- e-mail (plain SMTP over TLS, works with Hostinger mail, Gmail app passwords, Zoho, etc.) ----------
-export async function sendMail(to, subject, html) {
+export async function sendMail(to, subject, html, { attachments = [], replyTo = '' } = {}) {
   const s = settings();
   if (!s.smtp_host || !s.smtp_user || !s.smtp_pass) return false;
   const port = Number(s.smtp_port || 465);
@@ -140,7 +210,8 @@ export async function sendMail(to, subject, html) {
   });
   let conn = sock, buf = '';
   const read = () => new Promise((ok, bad) => {
-    const on = (d) => { buf += d.toString(); const lines = buf.split('\r\n').filter(Boolean); const last = lines[lines.length - 1]; if (last && /^\d{3} /.test(last)) { conn.off('data', on); const r = buf; buf = ''; Number(r.slice(0, 3)) >= 400 ? bad(new Error(r.trim())) : ok(r); } };
+    const done = () => { conn.off('data', on); conn.off('error', bad); };
+    const on = (d) => { buf += d.toString(); const lines = buf.split('\r\n').filter(Boolean); const last = lines[lines.length - 1]; if (last && /^\d{3} /.test(last)) { done(); const r = buf; buf = ''; Number(r.slice(0, 3)) >= 400 ? bad(new Error(r.trim())) : ok(r); } };
     conn.on('data', on); conn.once('error', bad);
   });
   const cmd = async (c) => { conn.write(c + '\r\n'); return read(); };
@@ -151,28 +222,22 @@ export async function sendMail(to, subject, html) {
   await cmd(`MAIL FROM:<${from.replace(/.*</, '').replace(/>.*/, '')}>`);
   for (const r of [].concat(to)) await cmd(`RCPT TO:<${r}>`);
   await cmd('DATA');
-  const msg = [`From: ${s.store_name} <${from.replace(/.*</, '').replace(/>.*/, '')}>`, `To: ${[].concat(to).join(', ')}`, `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`,
-    `Date: ${new Date().toUTCString()}`, `Message-ID: <${randomId(16)}@${s.smtp_host}>`, 'MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-    Buffer.from(html).toString('base64').replace(/.{76}/g, '$&\r\n'), '.'].join('\r\n');
+  const b64 = (buf) => Buffer.from(buf).toString('base64').replace(/.{76}/g, '$&\r\n');
+  const head = [`From: =?UTF-8?B?${Buffer.from(String(s.store_name)).toString('base64')}?= <${from.replace(/.*</, '').replace(/>.*/, '')}>`, `To: ${[].concat(to).join(', ')}`, `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`,
+    ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Date: ${new Date().toUTCString()}`, `Message-ID: <${randomId(16)}@${s.smtp_host}>`, 'MIME-Version: 1.0'];
+  let bodyPart;
+  if (!attachments.length) bodyPart = ['Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(html)];
+  else {
+    const bd = `=_yd_${randomId(12)}`;
+    bodyPart = [`Content-Type: multipart/mixed; boundary="${bd}"`, '', `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(html),
+      ...attachments.flatMap((a) => [`--${bd}`, `Content-Type: ${a.type || 'application/octet-stream'}; name="${a.filename}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${a.filename}"`, '', b64(a.content)]), `--${bd}--`];
+  }
+  const msg = [...head, ...bodyPart, '.'].join('\r\n');
   await cmd(msg);
   await cmd('QUIT').catch(() => {});
   conn.end();
   return true;
 }
 
-export async function sendOrderEmails(o) {
-  const s = settings();
-  const items = await db.all('SELECT * FROM order_items WHERE order_id = ?', [o.id]);
-  const ctx = { symbol: (await db.get('SELECT symbol FROM currencies WHERE code = ?', [o.currency]))?.symbol || o.currency + ' ', decimals: 2 };
-  const a = JSON.parse(o.shipping_address || '{}');
-  const base = s.public_url || config.publicUrl;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033">
-  <h2 style="color:${s.color_navy}">Thank you for your order!</h2><p>Hi ${esc(a.first_name || '')}, we have received your order <b>${esc(o.number)}</b>.</p>
-  <table style="width:100%;border-collapse:collapse">${items.map((i) => `<tr><td style="padding:8px;border-bottom:1px solid #eee">${esc(i.title)} ${i.variant_title ? `(${esc(i.variant_title)})` : ''} × ${i.qty}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${money(i.total, ctx)}</td></tr>`).join('')}
-  <tr><td style="padding:8px">Shipping</td><td style="padding:8px;text-align:right">${money(o.shipping, ctx)}</td></tr>${Number(o.discount) ? `<tr><td style="padding:8px">Discount</td><td style="padding:8px;text-align:right">-${money(o.discount, ctx)}</td></tr>` : ''}
-  <tr><td style="padding:8px"><b>Total</b></td><td style="padding:8px;text-align:right"><b>${money(o.total, ctx)}</b></td></tr></table>
-  <p>Ship to: ${esc([a.first_name, a.last_name].join(' '))}, ${esc(a.address1 || '')} ${esc(a.address2 || '')}, ${esc(a.zip || '')} ${esc(a.city || '')}, ${esc(o.country)}</p>
-  <p><a href="${base}/orders/${o.token}" style="background:${s.color_orange};color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">View your order</a></p><p>${esc(s.store_name)}</p></div>`;
-  await sendMail(o.email, `Order ${o.number} confirmed – ${s.store_name}`, html);
-  if (s.notify_email) await sendMail(s.notify_email, `New order ${o.number} – ${money(o.total, ctx)}`, html);
-}
+/** kept for older code: same as the order confirmation notification */
+export async function sendOrderEmails(o) { return notify('order_placed', { order: o }); }

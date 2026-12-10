@@ -4,8 +4,13 @@ import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, set
 import { visitorCountry, ctxFor, countries, setting } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest } from './catalog.js';
-import { getCustomer, startSession, endSession } from './auth.js';
-import { createOrder, stripeCheckout, verifyStripe, markPaid, metaEvent, sendMail } from './orders.js';
+import { getCustomer, startSession, endSession, isApp } from './auth.js';
+import { createOrder, stripeCheckout, verifyStripe, markPaid, markFailed, refundOrder, metaEvent, sendMail } from './orders.js';
+import { notifyLater } from './notify.js';
+import { conversationFor, messagesOf, onCustomerMessage, addMessage } from './chat.js';
+import { addReview, savePrefs, signOutEverywhere } from './account-extra.js';
+import { aiReady } from './ai.js';
+const ZERO_DEC = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 import { loadPage } from './loaders.js';
 import { config } from './config.js';
 import { startEmail, checkEmail, verifyFirebase, customerFor } from './otp.js';
@@ -19,7 +24,7 @@ function capi(req, name, eventId, custom, email) {
   const ck = parseCookies(req);
   metaEvent(name, null, { event_id: eventId, url: req.headers.referer, custom_data: custom, user_data: { client_ip_address: clientIp(req), client_user_agent: req.headers['user-agent'], fbp: ck._fbp, fbc: ck._fbc, em: email ? [require256(email)] : undefined } }).catch(() => {});
 }
-import { sha256 } from './util.js';
+import { sha256, parseJSON } from './util.js';
 const require256 = (e) => sha256(String(e).trim().toLowerCase());
 
 export async function handleShopApi(req, res, path, query) {
@@ -42,6 +47,31 @@ export async function handleShopApi(req, res, path, query) {
         const { out } = await import('./loaders.js');
         return send({ ...r, products: r.products.map((c) => out(c, ctx)) });
       }
+      // ---------- chat widget ----------
+      case 'GET /chat': {
+        if (setting('chat_enabled', '1') !== '1') return send({ off: true });
+        const c = await conversationFor(req, res, user);
+        return send({ conv: c ? { id: c.id, status: c.status, name: c.name } : null, messages: c ? await messagesOf(c.id, query.after) : [], greeting: setting('chat_greeting', 'Namaste! 👋 How can we help you today?'), ai: aiReady() });
+      }
+      case 'POST /chat/send': {
+        if (setting('chat_enabled', '1') !== '1') fail(403, 'Chat is off');
+        limit(`chat:${clientIp(req)}`, 30, 10 * 60 * 1000);
+        const text = String(body.text || '').trim().slice(0, 1500);
+        if (!text) fail(400, 'Write a message');
+        const c = await conversationFor(req, res, user, { create: true });
+        if (body.name || body.email) await db.update('conversations', { ...(body.name ? { name: String(body.name).slice(0, 120) } : {}), ...(/^\S+@\S+\.\S+$/.test(body.email || '') ? { email: String(body.email).toLowerCase().slice(0, 190) } : {}) }, 'id = ?', [c.id]);
+        await onCustomerMessage(await db.get('SELECT * FROM conversations WHERE id = ?', [c.id]), text, ctx);
+        return send({ messages: await messagesOf(c.id, body.after) , status: (await db.get('SELECT status FROM conversations WHERE id = ?', [c.id])).status });
+      }
+      case 'POST /chat/human': {
+        const c = await conversationFor(req, res, user, { create: true });
+        if (c.status !== 'open') {
+          await db.update('conversations', { status: 'open', ...(body.email && /^\S+@\S+\.\S+$/.test(body.email) ? { email: String(body.email).toLowerCase() } : {}) }, 'id = ?', [c.id]);
+          await addMessage(c.id, 'system', 'You asked for a person – our team will reply here. We also e-mail you if you leave your e-mail.');
+          notifyLater('support_handoff', { only: ['admin'], link: `/admin/inbox?c=${c.id}`, vars: { name: c.name || c.email || 'A visitor', message: c.last_text || '' } });
+        }
+        return send({ messages: await messagesOf(c.id, body.after), status: 'open' });
+      }
       case 'GET /cart': { const c = await getCart(req, res); return send({ cart: await totals(c, ctx, { email: user?.email }) }); }
       case 'POST /cart/add': case 'POST /cart/update': {
         const c = await getCart(req, res, true);
@@ -52,6 +82,12 @@ export async function handleShopApi(req, res, path, query) {
         setLine(c, vid, Math.round(Number(body.qty ?? 1)), path === '/cart/add');
         await saveCart(c);
         if (path === '/cart/add' && body.eventId) capi(req, 'AddToCart', body.eventId, { currency: ctx.currency, value: Number(body.value) || 0, content_ids: [String(v.pid)], content_type: 'product' }, user?.email);
+        return send({ cart: await totals(c, ctx, { email: user?.email }) });
+      }
+      case 'POST /cart/ship': {
+        const c = await getCart(req, res, true);
+        c.ship = Number(body.id) || null;
+        await saveCart(c);
         return send({ cart: await totals(c, ctx, { email: user?.email }) });
       }
       case 'POST /cart/code': {
@@ -85,21 +121,23 @@ export async function handleShopApi(req, res, path, query) {
         addr.country = shipCountry.code; addr.country_name = shipCountry.name;
         const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs });
         order.email = email;
-        if (user && !user.admin) rememberAddress(user.id, addr).catch(() => {});
+        await db.update('orders', { billing_address: JSON.stringify(addr) }, 'id = ?', [order.id]); // billing = delivery address (no separate billing form)
+        if (user && !user.admin) { rememberAddress(user.id, addr).catch(() => {}); if (!user.billing_address) db.update('customers', { billing_address: JSON.stringify(addr), ...(!user.country ? { country: addr.country } : {}) }, 'id = ?', [user.id]).catch(() => {}); }
         if (body.marketing) await db.upsert('subscribers', { email, source: 'checkout', created_at: now() }, ['email']);
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);
         c.items = []; c.code = ''; await saveCart(c);
         if (setting('stripe_secret')) {
           try { return send({ redirect: await stripeCheckout(order, t, sctx, siteBase(req)) }); } catch (e) { console.error('Stripe', e.message); fail(502, `Payment could not start: ${e.message}`); }
         }
+        notifyLater('order_placed', { order: await db.get('SELECT * FROM orders WHERE id = ?', [order.id]) });
         return send({ redirect: `/orders/${order.token}` });
       }
       case 'POST /account/login': {
         limit(`login:${clientIp(req)}`, 10);
         const cu = await db.get('SELECT * FROM customers WHERE email = ?', [String(body.email || '').trim().toLowerCase()]);
         if (!cu || !checkPassword(body.password, cu.password_hash)) fail(401, 'Email or password is wrong.');
-        await startSession(res, 'customer', cu.id, 60);
-        return send({ ok: true });
+        const token = await startSession(res, 'customer', cu.id, 60);
+        return send({ ok: true, ...(isApp(req) ? { token } : {}) });
       }
       case 'POST /account/register': {
         limit(`reg:${clientIp(req)}`, 6);
@@ -125,21 +163,22 @@ export async function handleShopApi(req, res, path, query) {
         limit(`otpv:${clientIp(req)}`, 20, 15 * 60 * 1000);
         const email = String(body.email || '').trim().toLowerCase();
         await checkEmail(email, body.code);
-        const id = await customerFor({ email, first_name: body.first_name, last_name: body.last_name, country: country.code });
-        await startSession(res, 'customer', id, 60);
-        return send({ ok: true });
+        const id = await customerFor({ email, first_name: body.first_name, last_name: body.last_name, country: country.code, method: 'email', emailVerified: true });
+        const token = await startSession(res, 'customer', id, 60);
+        return send({ ok: true, ...(isApp(req) ? { token } : {}) });
       }
       case 'POST /auth/firebase': {
         limit(`fb:${clientIp(req)}`, 20, 15 * 60 * 1000);
         const who = await verifyFirebase(body.idToken);
         if (!who.phone && !who.email) fail(400, 'This sign-in has no phone or email.');
         if (user && !user.admin && body.link) { // logged-in customer verifies a mobile number
-          await db.update('customers', { phone: who.phone }, 'id = ?', [user.id]);
+          if (await db.get('SELECT id FROM customers WHERE phone = ? AND id <> ?', [who.phone, user.id])) fail(409, 'This mobile number already belongs to another account. Sign in with it to use that account.');
+          await db.update('customers', { phone: who.phone, phone_verified: 1, login_methods: [...new Set([...String(user.login_methods || '').split(',').filter(Boolean), 'phone'])].join(',') }, 'id = ?', [user.id]);
           return send({ ok: true });
         }
-        const id = await customerFor({ email: who.email, phone: who.phone, name: who.name, first_name: body.first_name, last_name: body.last_name, country: country.code });
-        await startSession(res, 'customer', id, 60);
-        return send({ ok: true });
+        const id = await customerFor({ email: who.email, phone: who.phone, name: who.name, first_name: body.first_name, last_name: body.last_name, country: country.code, method: who.method, uid: who.uid, emailVerified: who.emailVerified, phoneVerified: who.phoneVerified });
+        const token = await startSession(res, 'customer', id, 60);
+        return send({ ok: true, ...(isApp(req) ? { token } : {}) });
       }
       case 'POST /account/profile': {
         if (!user || user.admin) fail(401, 'Please sign in.');
@@ -147,6 +186,27 @@ export async function handleShopApi(req, res, path, query) {
         const em = String(body.email || '').trim().toLowerCase();
         if (em && em !== user.email && /^\S+@\S+\.\S+$/.test(em) && user.email.endsWith('@phone.local') && !(await db.get('SELECT id FROM customers WHERE email = ?', [em]))) d.email = em;
         await db.update('customers', d, 'id = ?', [user.id]);
+        return send({ ok: true });
+      }
+      case 'POST /account/review': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        limit(`rev:${user.id}`, 20, 60 * 60 * 1000);
+        return send(await addReview(user, body));
+      }
+      case 'POST /account/wishlist': {
+        if (!user || user.admin) return send({ list: null });
+        const clean = (a) => (Array.isArray(a) ? a : []).map((x) => String(x).slice(0, 190)).filter((x) => /^[\w-]+$/.test(x)).slice(0, 300);
+        const list = body.list ? clean(body.list) : [...new Set([...clean(parseJSON(user.wishlist, [])), ...clean(body.merge)])];
+        await db.update('customers', { wishlist: JSON.stringify(list) }, 'id = ?', [user.id]);
+        return send({ list });
+      }
+      case 'POST /account/prefs': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        return send(await savePrefs(user, body));
+      }
+      case 'POST /account/logout-all': {
+        if (!user || user.admin) fail(401, 'Please sign in.');
+        await signOutEverywhere(user.id); await endSession(req, res, 'customer');
         return send({ ok: true });
       }
       case 'POST /account/address': {
@@ -173,11 +233,12 @@ export async function handleShopApi(req, res, path, query) {
         limit(`forgot:${clientIp(req)}`, 5);
         const cu = await db.get('SELECT id, email FROM customers WHERE email = ?', [String(body.email || '').trim().toLowerCase()]);
         if (cu) {
-          const pw = randomId(10);
-          await db.update('customers', { password_hash: hashPassword(pw) }, 'id = ?', [cu.id]);
-          await sendMail(cu.email, `Your new password – ${setting('store_name')}`, `<p>Your new password is <b>${pw}</b></p><p>Sign in and change it in your account.</p>`).catch(() => {});
+          // one-time sign-in link (valid 1 hour) – no passwords are ever e-mailed
+          const token = randomId(40);
+          await db.upsert('otp_codes', { k: `reset:${sha256(token)}`, code_hash: String(cu.id), tries: 0, expires_at: new Date(Date.now() + 3600000).toISOString().slice(0, 19).replace('T', ' ') }, ['k']);
+          notifyLater('password_reset', { to: { email: cu.email }, vars: { reset_url: `${siteBase(req)}/account/magic?t=${token}`, first_name: 'there' }, only: ['email'] });
         }
-        return send({ ok: true, message: 'If this email has an account, a new password is on its way.' });
+        return send({ ok: true, message: 'If this email has an account, a sign-in link is on its way.' });
       }
       case 'POST /newsletter': {
         const email = String(body.email || '').trim().toLowerCase();
@@ -189,7 +250,7 @@ export async function handleShopApi(req, res, path, query) {
         limit(`contact:${clientIp(req)}`, 5);
         if (!body.email || !body.message) fail(400, 'Please add your email and a message.');
         await db.insert('messages', { name: String(body.name || '').slice(0, 120), email: String(body.email).slice(0, 190), phone: String(body.phone || '').slice(0, 40), subject: String(body.subject || '').slice(0, 200), body: String(body.message).slice(0, 5000), created_at: now() });
-        if (setting('notify_email')) sendMail(setting('notify_email'), `Contact form: ${body.subject || body.name || body.email}`, `<p><b>${body.name || ''}</b> (${body.email}) ${body.phone || ''}</p><p>${String(body.message).replace(/</g, '&lt;')}</p>`).catch(() => {});
+        notifyLater('contact_message', { to: { email: String(body.email).slice(0, 190), name: String(body.name || '').slice(0, 120) || 'there' }, link: '/admin/inbox', vars: { name: String(body.name || body.email).slice(0, 120), first_name: String(body.name || 'there').split(' ')[0], email: String(body.email).slice(0, 190), phone: String(body.phone || '').slice(0, 40), subject: String(body.subject || 'Contact form').slice(0, 200), message: String(body.message).slice(0, 2000) } });
         return send({ ok: true });
       }
       case 'POST /track/refresh': {
@@ -219,9 +280,18 @@ export async function stripeWebhook(req, res) {
   if (!verifyStripe(raw, req.headers['stripe-signature'])) { res.writeHead(400); return res.end('bad signature'); }
   const ev = JSON.parse(raw);
   const s = ev.data?.object || {};
+  const number = s.metadata?.order || s.client_reference_id;
   if ((ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') && s.payment_status === 'paid') {
-    const number = s.metadata?.order || s.client_reference_id;
-    if (number) await markPaid(number, s.payment_intent || s.id, `Paid with Stripe (${s.payment_intent || s.id})`);
+    if (number) await markPaid(number, s.payment_intent || s.id, `Paid with Stripe (${s.payment_intent || s.id})`, { provider: 'stripe', amount: ZERO_DEC.has(String(s.currency).toUpperCase()) ? s.amount_total : s.amount_total / 100, currency: String(s.currency || '').toUpperCase(), raw: { id: s.id, pi: s.payment_intent, event: ev.id } });
+  } else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed') {
+    if (number) await markFailed(number, s.id, ev.type === 'checkout.session.expired' ? 'Checkout expired – customer did not pay' : 'Payment failed');
+  } else if (ev.type === 'charge.refunded' && s.payment_intent) {
+    // refunds made in the Stripe dashboard are copied to the order
+    const o = await db.get('SELECT * FROM orders WHERE payment_ref = ?', [s.payment_intent]);
+    for (const rf of (s.refunds?.data || [])) if (o && rf.status === 'succeeded') await refundOrder(o, { amount: ZERO_DEC.has(String(rf.currency).toUpperCase()) ? rf.amount : rf.amount / 100, reason: 'Refunded in Stripe', providerRefund: rf }).catch(() => {});
+  } else if ((ev.type === 'refund.created' || ev.type === 'refund.updated') && s.object === 'refund' && s.status === 'succeeded' && s.payment_intent) {
+    const o = await db.get('SELECT * FROM orders WHERE payment_ref = ?', [s.payment_intent]);
+    if (o) await refundOrder(o, { amount: ZERO_DEC.has(String(s.currency).toUpperCase()) ? s.amount : s.amount / 100, reason: 'Refunded in Stripe', providerRefund: s }).catch(() => {});
   }
   json(res, { received: true });
 }

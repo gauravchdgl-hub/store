@@ -10,6 +10,14 @@ export const DEFAULT_SETTINGS = {
   // shipment tracking (Admin → Settings → Tracking). Secrets stay empty until you add them.
   track17_key: '', tracking_push_secret: '', tracking_webhook_url: '', tracking_poll_hours: '6', tracking_show_number: '1',
   tracking_notify: 'shipped,out_for_delivery,delivered,delivery_failed,exception', logistics: '',
+  // customer chat + AI assistant (keys go in env: AI_API_KEY / AI_PROVIDER / AI_MODEL)
+  chat_enabled: '1', chat_bot: '1', chat_wa_bot: '1', ai_enabled: '1', ai_provider: '', ai_model: '', ai_key: '',
+  chat_greeting: 'Namaste! 👋 Ask me about products, prices, shipping or your order.',
+  chat_faq: 'Q: Are your products genuine?\nA: Yes – we only sell 100% genuine products, bought directly from the brands or their authorised distributors in India.\n\nQ: How long does delivery take?\nA: Most orders arrive in 6–12 working days. You get a tracking link by e-mail as soon as your parcel ships.\n\nQ: Do you ship to my country?\nA: We ship worldwide. Choose your country at the top of the page to see prices in your currency, with tax and shipping.',
+  // e-mail design (same look as the store's e-mail templates). Pictures live in /t/email/
+  email_support: 'support@desistoreeurope.store', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg', email_logo: '/t/email/yd-email-logo.png', email_payments_image: '',
+  social_facebook: '', social_instagram: '', social_youtube: '', social_pinterest: '',
+  invoice_prefix: 'INV-{year}-', invoice_start: '1', invoice_yearly: '1', invoice_footer: 'Thank you for shopping with us!',
   store_name: 'Yamuna Desi Store', public_url: '', menu_auto: '1',
   store_tagline: 'Authentic Indian products, delivered worldwide',
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',

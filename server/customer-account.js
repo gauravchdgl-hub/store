@@ -2,6 +2,7 @@
 import { db, now } from './db.js';
 import { setting, settings } from './store.js';
 import { sendMail } from './orders.js';
+import { notifyLater } from './notify.js';
 import { parseJSON, randomId, fail, esc } from './util.js';
 
 // ---------- address book (stored on the customer as JSON) ----------
@@ -63,7 +64,7 @@ async function deliveredAt(o) {
 export async function returnWindow(o) {
   const days = Number(setting('returns_days', '7')) || 0;
   if (!days) return { ok: false, why: 'Returns are handled by our support team.' };
-  if (!['delivered', 'shipped'].includes(o.status)) return { ok: false, why: o.status === 'refunded' ? 'This order was refunded.' : 'You can request a return once the order is delivered.' };
+  if (!['delivered', 'shipped', 'out_for_delivery'].includes(o.status)) return { ok: false, why: o.status === 'refunded' ? 'This order was refunded.' : 'You can request a return once the order is delivered.' };
   const d = await deliveredAt(o);
   if (!d && o.status !== 'delivered') return { ok: false, why: 'You can request a return once the order is delivered.' };
   const until = new Date(new Date(String(d || o.paid_at || o.created_at).replace(' ', 'T') + 'Z').getTime() + days * 86400e3);
@@ -83,8 +84,7 @@ export async function requestReturn(customer, body) {
   const id = await db.insert('returns', { order_id: o.id, customer_id: customer.id, items: JSON.stringify(pick), reason, note: String(body.note || '').slice(0, 1000), status: 'requested', created_at: now(), updated_at: now() });
   await db.insert('order_events', { order_id: o.id, kind: 'return', message: `Return requested: ${pick.map((p) => `${p.qty}× ${p.title}`).join(', ')} – ${reason}`, created_at: now() });
   const s = settings();
-  if (s.notify_email) sendMail(s.notify_email, `Return request for ${o.number}`, `<p><b>${esc(o.email)}</b> asked to return:</p><ul>${pick.map((p) => `<li>${p.qty}× ${esc(p.title)}</li>`).join('')}</ul><p>Reason: ${esc(reason)}</p><p>${esc(body.note || '')}</p>`).catch(() => {});
-  sendMail(o.email, `We received your return request – ${o.number}`, `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="color:${s.color_navy}">${esc(s.store_name)}</h2><p>We received your return request for order <b>${esc(o.number)}</b>. Our team will reply within 1–2 business days with the next steps.</p></div>`).catch(() => {});
+  notifyLater('return_requested', { order: o, vars: { reply: `${pick.map((p) => `${p.qty}× ${p.title}`).join(', ')} – ${reason}${body.note ? ` – ${String(body.note).slice(0, 300)}` : ''}` } });
   return id;
 }
 
@@ -100,9 +100,8 @@ export async function updateReturn(id, { status, reply }, by = '') {
   if (!RETURN_STATUSES[status]) fail(400, 'Unknown status');
   await db.update('returns', { status, reply: String(reply || r.reply || '').slice(0, 1000), updated_at: now() }, 'id = ?', [id]);
   await db.insert('order_events', { order_id: r.order_id, kind: 'return', message: `Return ${RETURN_STATUSES[status]}${reply ? ` – ${reply}` : ''}${by ? ` (${by})` : ''}`, created_at: now() });
-  const s = settings();
-  const link = `${s.public_url || ''}/account#returns`;
-  sendMail(r.email, `Your return for ${r.number}: ${RETURN_STATUSES[status]}`, `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="color:${s.color_navy}">${esc(s.store_name)}</h2><p>Update on your return for order <b>${esc(r.number)}</b>: <b>${esc(RETURN_STATUSES[status])}</b>.</p>${reply ? `<p>${esc(reply)}</p>` : ''}<p><a href="${esc(link)}">View in your account</a></p></div>`).catch(() => {});
+  const o = await db.get('SELECT * FROM orders WHERE id = ?', [r.order_id]);
+  notifyLater('return_update', { order: o, vars: { status: RETURN_STATUSES[status], reply: String(reply || '') } });
 }
 export async function orderReturns(orderId) {
   const rows = await db.all('SELECT * FROM returns WHERE order_id = ? ORDER BY id DESC', [orderId]);

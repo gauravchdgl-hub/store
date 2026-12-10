@@ -15,6 +15,8 @@ import { db, now } from './db.js';
 import { setting, settings } from './store.js';
 import { sendMail } from './orders.js';
 import { parseJSON, readBody, json, esc } from './util.js';
+import { TO_SHIP, IN_TRANSIT } from '../src/shared/order-status.js';
+import { notify } from './notify.js';
 
 // ---------- statuses ----------
 export const SHIP_STATUSES = {
@@ -181,8 +183,9 @@ async function afterChange(shipId, oldStatus, { notify = true, firstShip = false
   if (oldStatus) await db.insert('order_events', { order_id: o.id, kind: 'tracking', message: `${sh.number || 'Shipment'}: ${SHIP_STATUSES_ADMIN[sh.status] || sh.status}${sh.last_event ? ` – ${sh.last_event}` : ''}`, created_at: now() });
   // order status follows the parcels
   let next = null;
-  if (all.length && all.every((x) => x.status === 'delivered')) { if (['paid', 'processing', 'shipped'].includes(o.status)) next = 'delivered'; }
-  else if (['paid', 'processing'].includes(o.status)) next = 'shipped';
+  if (all.length && all.every((x) => x.status === 'delivered')) { if ([...TO_SHIP, ...IN_TRANSIT].includes(o.status)) next = 'delivered'; }
+  else if (all.some((x) => ['out_for_delivery', 'available_for_pickup'].includes(x.status)) && [...TO_SHIP, 'shipped'].includes(o.status)) next = 'out_for_delivery';
+  else if (TO_SHIP.includes(o.status)) next = 'shipped';
   if (next) {
     await db.update('orders', { status: next }, 'id = ?', [o.id]);
     await db.insert('order_events', { order_id: o.id, kind: next, message: next === 'delivered' ? 'Delivered (all parcels)' : 'Shipped', created_at: now() });
@@ -195,7 +198,11 @@ async function afterChange(shipId, oldStatus, { notify = true, firstShip = false
   await db.update('shipments', { notified: [...done, event].join(',') }, 'id = ?', [sh.id]);
   const s = settings();
   const link = `${s.public_url || ''}/orders/${o.token}`;
-  if (want.includes(event)) mailCustomer(o, sh, event, link).catch((e) => console.error('tracking mail', e.message));
+  if (want.includes(event)) {
+    const ev = { shipped: 'order_shipped', out_for_delivery: 'order_out_for_delivery', delivered: 'order_delivered' }[event] || 'tracking_update';
+    const fresh = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
+    notify(ev, { order: fresh, vars: { update: (MAIL[event] || [])[1] || '', eta: sh.eta && event !== 'delivered' ? fmtDate(sh.eta) : '', tracking_number: setting('tracking_show_number', '1') === '1' ? sh.number || '' : '' } }).catch((e) => console.error('tracking notify', e.message));
+  }
   outgoing(o, sh, event, link).catch((e) => console.error('tracking webhook', e.message));
 }
 

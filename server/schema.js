@@ -39,6 +39,16 @@ export async function migrate() {
     `CREATE TABLE IF NOT EXISTS visits (sid ${S(40)} PRIMARY KEY, vid ${S(24)}, started DATETIME NOT NULL, last_seen DATETIME NOT NULL, source ${S(80)}, medium ${S(40)}, campaign ${S(120)}, channel ${S(30)}, ref_host ${S(120)}, landing ${S(255)}, country CHAR(2) NULL, device ${S(10)}, browser ${S(20)}, os ${S(20)}, pages INT NOT NULL DEFAULT 0, product_views INT NOT NULL DEFAULT 0, carts INT NOT NULL DEFAULT 0, checkout TINYINT NOT NULL DEFAULT 0, order_id BIGINT NULL, revenue ${M} NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS hits (id ${ID}, sid ${S(40)} NOT NULL, ts DATETIME NOT NULL, type ${S(12)} NOT NULL, path ${S(255)}, product_id BIGINT NULL, value ${M} NULL)${E}`,
     `CREATE TABLE IF NOT EXISTS returns (id ${ID}, order_id BIGINT NOT NULL, customer_id BIGINT NULL, items TEXT, reason ${S(80)}, note TEXT, reply TEXT, status ${S(20)} NOT NULL DEFAULT 'requested', created_at DATETIME, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS payments (id ${ID}, order_id BIGINT NOT NULL, provider ${S(30)} NOT NULL, kind ${S(12)} NOT NULL DEFAULT 'charge', status ${S(20)} NOT NULL, amount ${M} NOT NULL DEFAULT 0, currency CHAR(3), txn_id ${S(120)}, note ${S(500)}, raw TEXT, by_admin ${S(191)}, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS notify_templates (event ${S(40)} NOT NULL, channel ${S(12)} NOT NULL, active TINYINT NOT NULL DEFAULT 1, subject ${S(255)}, body ${TXT}, wa_template ${S(120)}, wa_lang ${S(12)}, PRIMARY KEY (event, channel))${E}`,
+    `CREATE TABLE IF NOT EXISTS notify_log (id ${ID}, event ${S(40)}, channel ${S(12)}, recipient ${S(191)}, order_id BIGINT NULL, status ${S(12)} NOT NULL, error ${S(500)}, provider_id ${S(191)}, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS admin_notices (id ${ID}, event ${S(40)}, title ${S(255)}, body TEXT, link ${S(255)}, seen TINYINT NOT NULL DEFAULT 0, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS drafts (k ${S(80)} PRIMARY KEY, data ${TXT}, updated_at DATETIME, updated_by ${S(191)})${E}`,
+    `CREATE TABLE IF NOT EXISTS conversations (id ${ID}, token ${S(64)} NOT NULL UNIQUE, channel ${S(12)} NOT NULL DEFAULT 'web', status ${S(10)} NOT NULL DEFAULT 'bot', customer_id BIGINT NULL, name ${S(120)}, email ${S()}, phone ${S(40)}, last_text ${S(191)}, unread INT NOT NULL DEFAULT 0, assigned ${S(191)}, last_at DATETIME, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS chat_messages (id ${ID}, conv_id BIGINT NOT NULL, sender ${S(10)} NOT NULL, body TEXT, meta TEXT, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS shipping_methods (id ${ID}, name ${S(120)} NOT NULL, description ${S(255)}, countries TEXT, price ${M} NOT NULL DEFAULT 0, per_kg ${M} NOT NULL DEFAULT 0, free_over ${M} NOT NULL DEFAULT 0, min_days INT NOT NULL DEFAULT 0, max_days INT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1, sort INT NOT NULL DEFAULT 0)${E}`,
+    `CREATE TABLE IF NOT EXISTS reviews (id ${ID}, product_id BIGINT NOT NULL, customer_id BIGINT NULL, name ${S(120)}, rating TINYINT NOT NULL, title_text ${S(150)}, body TEXT, status ${S(12)} NOT NULL DEFAULT 'pending', created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS counters (k ${S(40)} PRIMARY KEY, n BIGINT NOT NULL DEFAULT 0)${E}`,
     `CREATE TABLE IF NOT EXISTS messages (id ${ID}, name ${S(120)}, email ${S()}, phone ${S(40)}, subject ${S(200)}, body TEXT, created_at DATETIME)${E}`,
   ];
   for (const t of tables) await db.exec(t);
@@ -50,6 +60,24 @@ export async function migrate() {
     if (!has) await db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   };
   await addColumn('orders', 'visit_sid', S(40) + ' NULL');
+  await addColumn('orders', 'payment_status', S(20) + " NOT NULL DEFAULT 'pending'");
+  await addColumn('orders', 'invoice_number', S(40) + ' NULL');
+  await addColumn('orders', 'invoice_date', 'DATETIME NULL');
+  await addColumn('orders', 'billing_address', 'TEXT NULL');
+  await addColumn('orders', 'shipping_method', S(120) + ' NULL');
+  await addColumn('notify_templates', 'opts', 'TEXT NULL');
+  await addColumn('customers', 'notify_whatsapp', 'TINYINT NOT NULL DEFAULT 1');
+  for (const [col, def] of [['email_verified', 'TINYINT NOT NULL DEFAULT 0'], ['phone_verified', 'TINYINT NOT NULL DEFAULT 0'], ['firebase_uid', S(128) + ' NULL'], ['login_methods', S(60) + ' NULL'], ['last_login_method', S(20) + ' NULL'], ['last_login_at', 'DATETIME NULL'], ['last_seen_at', 'DATETIME NULL'], ['billing_address', 'TEXT NULL'], ['wishlist', 'TEXT NULL'], ['tags', S(255) + ' NULL']]) await addColumn('customers', col, def);
+  // customers created before these columns: whoever has an order or a real e-mail signed in with it
+  await db.run("UPDATE customers SET login_methods = CASE WHEN email LIKE '%@phone.local' THEN 'phone' WHEN password_hash IS NOT NULL THEN 'password' ELSE 'email' END WHERE login_methods IS NULL");
+  await db.run("UPDATE customers SET email_verified = 1 WHERE email_verified = 0 AND login_methods IN ('email','google') AND email NOT LIKE '%@phone.local'");
+  await db.run("UPDATE customers SET phone_verified = 1 WHERE phone_verified = 0 AND phone IS NOT NULL AND phone <> '' AND login_methods LIKE '%phone%'");
+  await addColumn('customers', 'notify_sms', 'TINYINT NOT NULL DEFAULT 1');
+  await addColumn('carts', 'ship_method', 'BIGINT NULL');
+  // older orders: "paid" was both a payment and an order status – split it once
+  await db.run("UPDATE orders SET payment_status = 'paid' WHERE paid_at IS NOT NULL AND payment_status = 'pending'");
+  await db.run("UPDATE orders SET payment_status = 'refunded' WHERE status = 'refunded' AND paid_at IS NOT NULL");
+  await db.run("UPDATE orders SET status = 'confirmed' WHERE status = 'paid'");
   const idx = [
     ['idx_products_status_sold', 'products', 'status, sold'],
     ['idx_products_brand', 'products', 'brand_id, status'],
@@ -65,6 +93,15 @@ export async function migrate() {
     ['idx_orders_customer', 'orders', 'customer_id'],
     ['idx_orders_email', 'orders', 'email'],
     ['idx_orders_status', 'orders', 'status'],
+    ['idx_payments_order', 'payments', 'order_id'],
+    ['idx_payments_txn', 'payments', 'txn_id'],
+    ['idx_nlog_order', 'notify_log', 'order_id'],
+    ['idx_reviews_product', 'reviews', 'product_id, status'],
+    ['idx_customers_phone', 'customers', 'phone'],
+    ['idx_customers_uid', 'customers', 'firebase_uid'],
+    ['idx_chatmsg_conv', 'chat_messages', 'conv_id, id'],
+    ['idx_conv_status', 'conversations', 'status, last_at'],
+    ['idx_conv_phone', 'conversations', 'phone'],
     ['idx_items_order', 'order_items', 'order_id'],
     ['idx_events_order', 'order_events', 'order_id'],
     ['idx_sessions_exp', 'sessions', 'expires_at'],

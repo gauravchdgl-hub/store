@@ -201,3 +201,48 @@ html body .yac-od-state>span{width:52px;height:52px;flex:none;border-radius:50%;
 html body .yac-od-state.is-ok>span{background:#E8F6EC;color:#16A34A}
 html body .yac-od-state b{font-size:20px;color:#071D49}
 html body .yac-od-state p{margin:4px 0 0;color:#64748B}
+/* order statuses (v2) + invoice buttons */
+.yd-ostatus.is-confirmed,.yd-ostatus.is-pay-paid{background:#dcfce7;color:#166534}.yd-ostatus.is-new,.yd-ostatus.is-pay-pending,.yd-ostatus.is-pay-cod{background:#fff4d6;color:#8a5a00}
+.yd-ostatus.is-packed,.yd-ostatus.is-out_for_delivery{background:#e0ecff;color:#1d4ed8}.yd-ostatus.is-failed,.yd-ostatus.is-pay-failed,.yd-ostatus.is-pay-refunded,.yd-ostatus.is-pay-partially_refunded{background:#fde2e2;color:#b91c1c}
+.yd-inv-btns{display:grid;gap:8px;margin-top:14px}.yd-inv-btns .yd-btn{text-align:center;text-decoration:none}
+.yd-btn-ghost{background:transparent!important;color:var(--yd-navy,#071B41)!important;box-shadow:inset 0 0 0 1.5px currentColor}
+/* ===== chat widget ===== */
+.yd-chat{position:fixed;right:18px;bottom:18px;z-index:950;font-family:inherit}
+.yd-chat-btn{width:58px;height:58px;border-radius:50%;border:0;background:var(--yd-orange,#F36A0A);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 30px rgba(243,106,10,.4);position:relative;margin-left:auto;transition:transform .15s}.yd-chat-btn:hover{transform:scale(1.06)}
+.yd-chat-btn em{position:absolute;top:-3px;right:-3px;background:var(--yd-navy,#071B41);color:#fff;font:700 11px/20px inherit;min-width:20px;height:20px;border-radius:10px;font-style:normal}
+.yd-chat-panel{width:min(370px,calc(100vw - 24px));height:min(560px,calc(100vh - 120px));background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,27,65,.25);display:flex;flex-direction:column;overflow:hidden;margin-bottom:12px;animation:ydchat .18s ease-out}
+@keyframes ydchat{from{opacity:0;transform:translateY(12px)}}
+.yd-chat-panel header{display:flex;gap:10px;align-items:center;padding:14px 14px;background:var(--yd-navy,#071B41);color:#fff}.yd-chat-panel header div{flex:1;min-width:0}.yd-chat-panel header b{display:block;font-size:15px}.yd-chat-panel header small{opacity:.8;font-size:12px}
+.yd-chat-panel header button{background:transparent;border:0;color:#fff;cursor:pointer;padding:6px;border-radius:8px}.yd-chat-av{width:38px;height:38px;border-radius:50%;background:var(--yd-orange,#F36A0A);display:flex;align-items:center;justify-content:center}
+.yd-chat-list{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#F7F8FA}
+.yd-chat-msg{max-width:86%;display:flex;flex-direction:column;gap:6px}.yd-chat-msg p{margin:0;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.yd-chat-msg.is-customer{align-self:flex-end}.yd-chat-msg.is-customer p{background:var(--yd-navy,#071B41);color:#fff;border-bottom-right-radius:4px}
+.yd-chat-msg.is-bot p,.yd-chat-msg.is-agent p{background:#fff;color:#172033;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06)}.yd-chat-msg.is-agent p{border-left:3px solid var(--yd-orange,#F36A0A)}
+.yd-chat-msg.is-system{align-self:center;max-width:95%}.yd-chat-msg.is-system p{background:transparent;color:#64748B;font-size:12px;text-align:center;padding:2px}.yd-chat-who{font-size:11px;color:#64748B;font-weight:700}
+.yd-chat-msg.is-typing p{display:flex;gap:4px;padding:12px}.yd-chat-msg.is-typing i{width:7px;height:7px;border-radius:50%;background:#94A3B8;animation:ydtype 1s infinite}.yd-chat-msg.is-typing i:nth-child(2){animation-delay:.15s}.yd-chat-msg.is-typing i:nth-child(3){animation-delay:.3s}
+@keyframes ydtype{50%{opacity:.25;transform:translateY(-2px)}}
+.yd-chat-cards{display:grid;gap:6px}.yd-chat-cards a{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:6px;text-decoration:none;color:#172033;box-shadow:0 1px 2px rgba(0,0,0,.06)}.yd-chat-cards img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
+.yd-chat-cards span{display:flex;flex-direction:column;min-width:0}.yd-chat-cards b{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.yd-chat-cards em{font-style:normal;color:var(--yd-orange,#F36A0A);font-weight:800;font-size:13px}
+.yd-chat-quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#F7F8FA;border-top:1px solid #EEF0F4}.yd-chat-quick button{border:1.5px solid #E2E5EC;background:#fff;border-radius:99px;padding:6px 11px;font:600 12.5px inherit;cursor:pointer;color:#172033}.yd-chat-quick button:hover{border-color:var(--yd-orange,#F36A0A);color:var(--yd-orange,#F36A0A)}
+.yd-chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #EEF0F4;background:#fff}.yd-chat-form input{flex:1;border:1.5px solid #E2E5EC;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;min-width:0}.yd-chat-form input:focus{outline:0;border-color:var(--yd-navy,#071B41)}
+.yd-chat-form button{width:44px;border:0;border-radius:12px;background:var(--yd-orange,#F36A0A);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}.yd-chat-form button:disabled{opacity:.45;cursor:default}
+@media(max-width:989px){.yd-chat{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(max-width:640px){.yd-chat.is-open{left:0;right:0;bottom:0;top:0;background:rgba(7,27,65,.35)}.yd-chat.is-open .yd-chat-panel{width:100%;height:100%;border-radius:0;margin:0}.yd-chat.is-open .yd-chat-btn{display:none}.yd-chat-btn{width:52px;height:52px}}
+.yd-ship-opts{display:grid;gap:8px}.yd-ship-opt{display:flex;gap:12px;align-items:center;border:1.5px solid #E2E5EC;border-radius:12px;padding:12px 14px;cursor:pointer}.yd-ship-opt.is-on{border-color:var(--yd-orange,#F36A0A);background:#FFF8F2}
+.yd-ship-opt input{accent-color:var(--yd-orange,#F36A0A);width:18px;height:18px}.yd-ship-opt span{flex:1;display:flex;flex-direction:column}.yd-ship-opt small{color:#64748B}.yd-ship-opt em{font-style:normal;font-weight:800}
+/* ===== my account: reviews, payments, settings, help ===== */
+.yam-h2{display:flex;gap:8px;align-items:center;font-size:17px;margin:0 0 12px}.yam-note{color:#64748B;margin:0 0 12px;font-size:14px}
+.yam-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}.yam-list>li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #EEF0F4}.yam-list>li:last-child{border:0}
+.yam-img{width:64px;height:64px;border-radius:12px;background:#F7F8FA;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center}.yam-img img{width:100%;height:100%;object-fit:contain}
+.yam-grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.yam-grow small{color:#64748B}.yam-grow p{margin:2px 0;color:#334155}.yam-hl{font-size:14px}
+.yam-stars{display:inline-flex;gap:2px;font-size:18px;line-height:1}.yam-stars i,.yam-stars button{color:#D0D5DD;font-style:normal}.yam-stars .on{color:#F5A524}.yam-stars button{border:0;background:none;font-size:28px;cursor:pointer;padding:0 2px}
+.yam-form{display:grid;gap:10px;margin-top:8px}.yam-form textarea{width:100%;border:0;outline:0;font:inherit;resize:vertical;background:transparent}.yam-btns{display:flex;gap:8px;flex-wrap:wrap}
+.yam-secure{display:flex;gap:14px;align-items:flex-start}.yam-secure p{margin:4px 0 0;color:#64748B}
+.yam-tbl{width:100%;border-collapse:collapse;font-size:14px}.yam-tbl th{text-align:left;color:#64748B;font-weight:700;font-size:12.5px;padding:8px 6px;border-bottom:1px solid #EEF0F4}.yam-tbl td{padding:10px 6px;border-bottom:1px solid #F3F4F6}.yam-tbl .r{text-align:right}.yam-tbl small{color:#94A3B8}
+.yam-switch{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #F3F4F6;cursor:pointer}.yam-switch span{flex:1;display:flex;flex-direction:column}.yam-switch small{color:#64748B}
+.yam-switch input{position:absolute;opacity:0}.yam-switch i{width:44px;height:26px;border-radius:13px;background:#D0D5DD;position:relative;flex:none;transition:.15s}.yam-switch i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.yam-switch input:checked+i{background:var(--yd-orange,#F36A0A)}.yam-switch input:checked+i:after{transform:translateX(18px)}.yam-switch input:focus-visible+i{outline:2px solid var(--yd-navy,#071B41);outline-offset:2px}
+.yam-checks{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px;color:#166534;font-size:14px}.yam-checks li{display:flex;gap:6px;align-items:center}
+.yam-help{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.yam-hcard{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;text-decoration:none}.yam-hcard svg{color:var(--yd-orange,#F36A0A)}.yam-hcard small{color:#64748B}
+.yam-faq>div{border-bottom:1px solid #EEF0F4}.yam-faq button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;padding:14px 0;font:700 15px inherit;text-align:left;cursor:pointer;color:inherit}.yam-faq .is-open svg{transform:rotate(180deg)}.yam-faq p{margin:0 0 14px;color:#475569;line-height:1.6}
+@media(max-width:640px){.yam-list>li{flex-wrap:wrap}.yam-tbl th:nth-child(4),.yam-tbl td:nth-child(4){display:none}}

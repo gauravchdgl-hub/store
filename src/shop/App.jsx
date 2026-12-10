@@ -1,4 +1,5 @@
 // Root of the storefront: shared state (cart, wishlist, menus), in-app navigation, page switch.
+import ChatWidget from './chat.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as Ctx, api, track, eid, beacon } from './ui.jsx';
 import { Sections, MobileMenu, CartDrawer } from './sections.jsx';
@@ -56,7 +57,10 @@ export default function App({ initial }) {
     const onPop = () => navigate(location.href, { replace: true, keepScroll: false });
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPop);
-    try { setWish(JSON.parse(localStorage.getItem('yd_wish') || '[]')); } catch { /* */ }
+    let local = [];
+    try { local = JSON.parse(localStorage.getItem('yd_wish') || '[]'); setWish(local); } catch { /* */ }
+    // signed in: the wishlist is kept on the account too (shows in the admin, works on every device)
+    if (st.layout.customer) api('/account/wishlist', { merge: local }).then((r) => { if (Array.isArray(r.list)) { setWish(r.list); try { localStorage.setItem('yd_wish', JSON.stringify(r.list)); } catch { /* */ } } });
     beacon('page'); // first page of this load (later pages are counted in navigate)
     return () => { document.removeEventListener('click', onClick); window.removeEventListener('popstate', onPop); };
   }, [navigate]);
@@ -82,7 +86,7 @@ export default function App({ initial }) {
 
   const wishlist = useMemo(() => ({
     list: wish, count: wish.length, has: (h) => wish.includes(h),
-    toggle: (h) => { const n = wish.includes(h) ? wish.filter((x) => x !== h) : [...wish, h]; setWish(n); try { localStorage.setItem('yd_wish', JSON.stringify(n)); } catch { /* */ } if (!wish.includes(h)) track('AddToWishlist', { content_ids: [h] }); },
+    toggle: (h) => { const n = wish.includes(h) ? wish.filter((x) => x !== h) : [...wish, h]; setWish(n); try { localStorage.setItem('yd_wish', JSON.stringify(n)); } catch { /* */ } if (st.layout.customer) api('/account/wishlist', { list: n }); if (!wish.includes(h)) track('AddToWishlist', { content_ids: [h] }); },
   }), [wish]);
 
   const ctx = { ...st, layout: { ...st.layout }, navigate, cart, wishlist, ui: { mobile, setMobile } };
@@ -95,6 +99,7 @@ export default function App({ initial }) {
       <Sections list={st.layout.footer} />
       <MobileMenu />
       <CartDrawer />
+      <ChatWidget />
     </Ctx.Provider>
   );
 }

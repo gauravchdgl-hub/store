@@ -9,15 +9,19 @@ import { migrate } from './schema.js';
 import { seed } from './seed.js';
 import { loadStore, visitorCountry, ctxFor, setting, settings, version } from './store.js';
 import { loadPage, layout, setHost } from './loaders.js';
-import { getCustomer, getAdmin, cleanupSessions } from './auth.js';
+import { getCustomer, getAdmin, cleanupSessions, startSession } from './auth.js';
 import { getCart, totals } from './cart.js';
 import { handleShopApi, stripeWebhook } from './shop-api.js';
 import { handleAdminApi } from './admin-api.js';
 import { serveFile } from './files.js';
 import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
-import { esc, redirect, LRU } from './util.js';
+import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { collect, startAnalyticsJobs } from './analytics.js';
+import { invoiceHtml, invoicePdf, invoiceFileName } from './invoice.js';
+import { als, loadDrafts, inPreview } from './preview.js';
+import { whatsappWebhook } from './chat.js';
+import { handleApiV1 } from './api-v1.js';
 
 async function main() {
 // ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
@@ -118,9 +122,9 @@ function page(req, res, status, state, seo) {
 <link rel="stylesheet" href="/t/theme.css?v=${manifest.css}"><style>${colors}</style>
 <link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png')}">${headTags(seo, s, state.layout)}
 <link rel="modulepreload" href="/build/${manifest.shop}"></head>
-<body class="yd-body">${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
+<body class="yd-body">${inPreview() ? '<div style="position:fixed;z-index:99999;left:50%;bottom:14px;transform:translateX(-50%);background:#111827;color:#fff;font:600 13px/1 Manrope,Arial,sans-serif;padding:10px 14px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center" id="yd-preview-bar">● Preview – unpublished changes are shown <a href="?preview=0" style="color:#FDBA74">Exit</a></div>' : ''}${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
 <script>window.__STATE__=${JSON.stringify(state).replace(/</g, '\\u003c')}</script><script type="module" src="/build/${manifest.shop}"></script>${s.body_html || ''}</body></html>`;
-  sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+  sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { ...(inPreview() ? { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } : {}), 'Cache-Control': inPreview() ? 'no-store' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
 }
 function adminShell(req, res) {
   const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
@@ -136,7 +140,21 @@ async function findRedirect(p) {
   return null;
 }
 
+// admin preview: drafts are shown to a signed-in admin who opened the store with ?preview=1
 async function handle(req, res) {
+  const pv = /(?:^|[?&])preview=([01])/.exec(req.url || '');
+  const ck = /(?:^|;\s*)yd_pv=1/.test(req.headers.cookie || '');
+  if (pv || ck) {
+    const admin = await getAdmin(req);
+    if (admin && pv?.[1] === '0') res.setHeader('Set-Cookie', 'yd_pv=; Path=/; Max-Age=0; SameSite=Lax');
+    else if (admin) {
+      if (pv?.[1] === '1' && !ck) res.setHeader('Set-Cookie', 'yd_pv=1; Path=/; HttpOnly; SameSite=Lax');
+      return als.run({ drafts: await loadDrafts() }, () => handleRequest(req, res));
+    }
+  }
+  return handleRequest(req, res);
+}
+async function handleRequest(req, res) {
   const u = new URL(req.url, 'http://x');
   let p = u.pathname;
   const query = Object.fromEntries(u.searchParams);
@@ -157,8 +175,28 @@ async function handle(req, res) {
   }
   if (p === '/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
   if (p === '/a' && req.method === 'POST') return collect(req, res);
+  if (p === '/account/magic') {
+    // one-time sign-in link from the "forgot / reset" e-mail
+    const k = `reset:${sha256(String(query.t || ''))}`;
+    const r = await db.get('SELECT * FROM otp_codes WHERE k = ?', [k]);
+    if (r) await db.run('DELETE FROM otp_codes WHERE k = ?', [k]);
+    if (!r || r.expires_at < new Date().toISOString().slice(0, 19).replace('T', ' ')) return redirect(res, '/account/login?expired=1');
+    await startSession(res, 'customer', Number(r.code_hash), 60);
+    return redirect(res, '/account');
+  }
+  // invoice for the customer (the long order token is the key, like the order page)
+  if ((m = p.match(/^\/invoice\/([A-Za-z0-9_-]{20,})(\.pdf)?$/))) {
+    const o = await db.get('SELECT * FROM orders WHERE token = ?', [m[1]]);
+    if (!o) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    if (m[2]) { const pdf = await invoicePdf(o); res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `${query.dl ? 'attachment' : 'inline'}; filename="${invoiceFileName(o)}"`, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' }); return res.end(pdf); }
+    const html = await invoiceHtml(o, { pdfUrl: `/invoice/${o.token}.pdf?dl=1`, autoPrint: query.print === '1' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
+    return res.end(html);
+  }
   if (p === '/hooks/17track' && req.method === 'POST') return webhook17(req, res);
   if (p === '/hooks/tracking' && req.method === 'POST') return pushWebhook(req, res);
+  if (p === '/hooks/whatsapp') return whatsappWebhook(req, res, query);
+  if (p === '/api/v1' || p.startsWith('/api/v1/')) return handleApiV1(req, res, p.slice(7), query);
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
   if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);
   if (p === '/admin' || p.startsWith('/admin/')) return adminShell(req, res);

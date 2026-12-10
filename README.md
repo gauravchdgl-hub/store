@@ -244,3 +244,105 @@ scripts/       build, import, admin password
 - Old Shopify links `/account/orders` and `/account/addresses` open the right tab.
 - **Returns**: customers can ask within *N* days of delivery (setting `returns_days`, default 7, 0 = off). The request shows on the order in Admin → Orders → (order) → *Returns*: Approve / Received / Refunded / Not accepted, with a message – the customer is e-mailed each time. Refund the money with the order status *Refunded*.
 - New table `returns` is created automatically on start (MySQL and SQLite).
+
+## 11. Update v3 – orders, invoice, notifications, live preview
+
+### Order status (11) + payment status (alag se)
+- Order: New · Pending payment · Confirmed · Processing · Packed · Shipped · Out for delivery · Delivered · Cancelled · Refunded · Failed
+- Payment: Pending · Paid · Failed · Refunded · Partially refunded
+- Purane orders ka status "paid" apne aap **Confirmed + Paid** ban jaata hai (pehli baar server start hone pe).
+- **Order sirf asli proof se paid hota hai:** Stripe webhook ya Stripe se seedha check (customer wapas aaye to), ya bank transfer ke liye admin reference number + "maine check kiya" tick karke. Har payment / refund `payments` table mein transaction ID ke saath save hota hai.
+- Refund: Admin → Order → Payment → Refund (poora ya thoda). Stripe orders ka paisa Stripe se wapas jaata hai.
+
+### Invoice
+- Payment confirm hote hi invoice number banta hai: `INV-2026-00001` (Settings mein `invoice_prefix`, `invoice_start` badal sakte ho).
+- Admin → Order → Invoice: Preview · Print · Download PDF · E-mail · WhatsApp.
+- Customer: order page aur My Account mein "View invoice" + "Download PDF".
+- PDF mein logo PNG/JPG chahiye (WebP/SVG logo ho to same naam ki .png/.jpg use hoti hai, warna store ka naam likha aata hai).
+
+### Notifications – Admin → Notifications
+- Har event (order confirmation, payment, processing, packed, shipped + tracking, out for delivery, delivered, cancel, refund, OTP, welcome, sign-in link, returns, contact form, chat) × har channel (E-mail, WhatsApp, SMS, Admin alert) – on/off switch.
+- Har message ka text edit karo, side mein **live preview** (asli order ke data ke saath), "Send test".
+- Variables: `{{name}} {{order_number}} {{tracking_number}} {{tracking_url}} {{products}} {{store_name}} {{total}}` … (editor mein click karke daalo).
+- "Sent log" mein har bheja / fail hua message dikhta hai. Order page pe bhi "Messages to the customer".
+- Admin ke upar 🔔 bell: naye order, payment, return, contact form.
+
+### Live preview: Draft → Preview → Publish
+- **Theme editor** (home page, header, footer, product page, category page) aur naya **"Logo, colours & store info"**: badlaav pehle *draft* mein jaate hain, right side preview mein sirf aapko dikhte hain. **Publish** dabao to customer ko dikhega, **Reset** se draft hat jaata hai.
+- Products, Brands, Categories, Pages: upar **◧ Live preview** button – left mein edit, right mein store ka page. **Save** = publish.
+- Store pe `?preview=1` sirf logged-in admin ke liye kaam karta hai. Neeche "Preview" patti aati hai – Exit se band.
+
+### Pictures – Admin → Files
+- Har picture field mein **thumbnail picker** (Uploaded / Product pictures / Brand logos), search, drag & drop upload. File naam yaad rakhne ki zaroorat nahi.
+
+### Secrets – sirf Environment variables mein (Hostinger → Web app → Environment variables)
+Jo env mein set hai woh hamesha jeet-ta hai, database mein nahi jaata, browser/GitHub tak nahi pahunchta. Admin mein "✔ set in environment" dikhega.
+
+| Kaam | Variable |
+|---|---|
+| Database | `DATABASE_URL` = `mysql://USER:PASS@127.0.0.1:3306/u178283279_desistores` |
+| Cookies | `APP_SECRET` (32+ random characters) |
+| Store URL | `PUBLIC_URL` = `https://desistoreeurope.store` |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
+| E-mail (Hostinger mail) | `SMTP_HOST=smtp.hostinger.com` `SMTP_PORT=465` `SMTP_USER=support@desistoreeurope.store` `SMTP_PASS=…` `SMTP_FROM=support@desistoreeurope.store` |
+| WhatsApp Cloud API | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` |
+| SMS | `SMS_PROVIDER=twilio` + `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (ya `vonage` + `VONAGE_API_KEY/SECRET/FROM`, ya `http` + `SMS_HTTP_URL`, `SMS_HTTP_TOKEN`) |
+| Meta CAPI | `META_CAPI_TOKEN` |
+| 17TRACK | `TRACK17_KEY`, `TRACKING_PUSH_SECRET` |
+| AI chatbot | `AI_PROVIDER` (anthropic / openai / gemini), `AI_API_KEY`, `AI_MODEL` |
+| Mobile app API | `APP_API_KEY` |
+
+Firebase web keys public hote hain (browser ke liye bane hain) – woh Settings → Login mein hi rehte hain; phone OTP login waise hi chalta hai.
+
+**Stripe webhook events** (Stripe dashboard → Webhooks → `https://desistoreeurope.store/stripe/webhook`): `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created`, `refund.updated`, `charge.refunded`.
+
+**WhatsApp:** business pehla message sirf **approved template** se bhej sakta hai. Meta Business Manager mein template banao (same text, `{{1}} {{2}}…`), phir Admin → Notifications → WhatsApp → Edit mein template ka naam daalo.
+
+## 12. Update v3 part 2 – chat + AI, shipping methods, account, app API
+
+### Customer chat + AI assistant (Admin → Inbox)
+- Har page pe neeche-right **chat bubble**. Assistant turant jawab deta hai: products (price + stock ke saath card), shipping, returns, payment, FAQ, aur **order status** (sign-in customer ke apne orders, ya guest order number + e-mail dekar).
+- AI key ke bina bhi chalta hai (simple rules). **AI_API_KEY** daalo (Anthropic / OpenAI / Gemini) to har sawal samajhta hai – lekin sirf aapke store ka asli data use karta hai, kuch invent nahi karta.
+- Customer "talk to a person" likhe → chat "Waiting for team" mein, aapko 🔔 alert + e-mail. Admin → Inbox se reply karo. "Let the assistant answer" se bot wapas.
+- **WhatsApp:** Meta → WhatsApp → Configuration → Webhook URL `https://desistoreeurope.store/hooks/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`, "messages" subscribe karo. Customer ke WhatsApp messages bhi Inbox mein aate hain, assistant jawab deta hai, aap Inbox se reply kar sakte ho.
+- Admin → Inbox → Chat & AI settings: greeting, FAQ (Q:/A:), on/off, AI test.
+
+### Shipping methods (Settings → Shipping methods)
+- Standard / Express … countries ki list (ya `*` sab), fixed price + per kg (variant weight se), "free over", delivery days. Checkout mein customer method chunta hai; order pe method ka naam save hota hai.
+- Koi method nahi banaya → pehle jaisa country ka shipping fee.
+
+### My Account – naye pages
+My Reviews (delivered products ka review, admin approve kare tab product page pe dikhta hai + stars update), Payments (payment/refund history; card save nahi hote), Notifications & Security (WhatsApp/SMS/offers on-off, sab devices se sign out), Help Center (FAQ + chat + track + returns).
+- Admin → Catalog → **Reviews**: Publish / Hide / Delete.
+
+### Mobile app API (Android / iOS)
+- `GET /api/v1` – saare endpoints ki list. Catalog: `/api/v1/products`, `/products/:handle`, `/categories`, `/brands`, `/home`, `/config`, `/suggest`.
+- Sign-in, cart, checkout, account, chat – wahi `/api/...` jo website use karti hai. App bheje: `X-Client: app` (login pe `token` milta hai), phir `Authorization: Bearer <token>`, cart ke liye `X-Cart-Token`, currency ke liye `X-Country-Code`.
+- Staff app: `POST /api/admin/login` (`X-Client: app`) → token, phir `/api/admin/...` with `Authorization: Bearer` + `X-Requested-With: admin`.
+- `APP_API_KEY` env set karo to `/api/v1` ko `X-App-Key` header chahiye.
+
+## 13. Update v4 – login fix, customer profile, e-mail templates
+
+### "Google / Mobile sign-in is not available" (pehle: "This sign-in method is switched off in Firebase")
+Ye message Firebase khud bhejta hai – code mein nahi, **Firebase console** mein switch on karna padta hai (project `yamuna-desi-store`):
+1. Firebase → **Authentication → Sign-in method** → **Google** → Enable → support e-mail chuno → Save. **Phone** → Enable → Save.
+2. **Authentication → Settings → Authorized domains** → Add domain → `desistoreeurope.store` aur `www.desistoreeurope.store`.
+3. Phone SMS ke liye project **Blaze plan** pe hona chahiye (Firebase → ⚙ Usage and billing → Modify plan). Phir Authentication → Settings → **SMS region policy** mein apne countries allow karo.
+4. Google Cloud → APIs & Services → Credentials → Browser key → website restriction ho to `https://desistoreeurope.store/*` add karo.
+Admin → Settings → Login (OTP) → **Check Firebase** button batata hai domain allowed hai ya nahi.
+Customer ko ab saaf message dikhta hai ("…use your e-mail instead"), technical reason browser console mein.
+
+### Ek customer = ek profile
+Google, e-mail code, mobile code – sab se same customer milta hai (Firebase user id → verified phone → verified e-mail). Logged-in customer apna phone add kare to woh bhi usi profile se judta hai. Duplicate nahi banta.
+Admin → Customers → customer: naam, e-mail + verified, phone + verified, country, shipping + billing address, sign-in methods, registration, last sign-in, last activity, orders, total spent, wishlist, reviews, returns, refunds, chats + contact messages, marketing consent, notes/tags.
+
+### E-mail templates (Admin → E-mail templates)
+Saari e-mails aapke v15 template design mein (header picture, icon, heading + orange ribbon, order summary with pictures, addresses, totals, trust icons, "Need help?" footer). Pictures `public/t/email/` mein hain.
+Welcome, E-mail OTP, Sign-in link (password reset), Order confirmation, Payment confirmation, Invoice, Processing, Packed, Shipped, Tracking update, Out for delivery, Delivered, Cancelled, Refund, Customer support e-mail, New order (admin), Payment failed, Returns, Contact form.
+Har ek: Edit (subject, heading, ribbon, message, button, icon, blocks) · live preview (asli order ke saath, desktop/mobile) · on/off · send test. "Header, footer & contact" tab mein support e-mail, location, areas, social links.
+Variables: `{{customer_name}} {{first_name}} {{last_name}} {{email}} {{phone}} {{order_number}} {{order_date}} {{order_status}} {{tracking_number}} {{tracking_url}} {{subtotal}} {{discount}} {{shipping}} {{tax}} {{total}} {{currency}} {{shipping_address}} {{billing_address}} {{store_name}} {{store_url}}` …
+
+SMTP: Hostinger env – `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER=support@desistoreeurope.store`, `SMTP_PASS=…`, `SMTP_FROM=support@desistoreeurope.store`. "Admin alerts go to" (new-order e-mail) E-mail templates → Header, footer & contact mein.
+
+### Hostinger build settings
+Framework preset **Express** (Next.js NAHI), Node 22.x, Build command `npm run build`, Entry file `server.js`, Output directory khaali.

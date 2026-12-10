@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
 import { Sections, Section } from './sections.jsx';
+import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
 
 // ================= home =================
 export const Home = ({ page }) => <Sections list={page.sections} />;
@@ -499,6 +500,17 @@ export function Checkout({ page }) {
             <label className="yd-co-f">Phone (for delivery updates)<input type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} /></label>
             <label className="yd-co-f">Order note (optional)<textarea rows="2" value={f.note} onChange={set('note')} /></label>
           </div>
+          {t.methods?.length ? (
+            <div className="yd-ccard yd-co-card">
+              <h2 className="yd-csum-title"><Icon name="plane" size={22} /> Shipping method</h2>
+              <div className="yd-ship-opts">{t.methods.map((m) => (
+                <label key={m.id} className={`yd-ship-opt${t.method === m.id ? ' is-on' : ''}`}>
+                  <input type="radio" name="ship" checked={t.method === m.id} onChange={async () => { await api('/cart/ship', { id: m.id }); cart.refresh(); }} />
+                  <span><b>{m.name}</b><small>{[m.days, m.description].filter(Boolean).join(' · ')}</small></span>
+                  <em>{m.price === 0 ? 'FREE' : money(m.price)}</em>
+                </label>))}</div>
+            </div>
+          ) : null}
           <div className="yd-ccard yd-co-card">
             <h2 className="yd-csum-title"><Icon name="lock" size={22} /> Payment</h2>
             {page.stripe ? <p>After you click <b>Pay now</b> you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.</p> : <p>{page.manualText}</p>}
@@ -550,11 +562,11 @@ export function OrderTracking({ page }) {
   };
   if (!list.length) {
     // paid / processing, nothing shipped yet
-    const pre = o.status === 'processing' ? 1 : 0;
-    const steps = ['Order confirmed', 'Packing your order', 'Shipped', 'Delivered'];
+    const pre = o.status === 'packed' ? 2 : o.status === 'processing' ? 1 : 0;
+    const steps = ['Order confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered'];
     return (
       <section className="yd-ccard yd-trk">
-        <div className="yd-trk-head"><span className="yd-trk-ic"><Icon name="box" size={22} /></span><div><h2>{pre ? 'We are packing your order' : 'Order confirmed'}</h2><p>You will get an e-mail with your tracking link as soon as your parcel ships.</p></div></div>
+        <div className="yd-trk-head"><span className="yd-trk-ic"><Icon name="box" size={22} /></span><div><h2>{pre === 2 ? 'Your order is packed' : pre ? 'We are preparing your order' : 'Order confirmed'}</h2><p>You will get an e-mail with your tracking link as soon as your parcel ships.</p></div></div>
         <ol className="yd-trk-steps" style={{ '--n': steps.length }}>{steps.map((s, i) => <li key={s} className={i <= pre ? 'is-done' : ''}><i />{s}</li>)}</ol>
       </section>
     );
@@ -598,16 +610,19 @@ export function Order({ page }) {
   const ctx = { symbol: o.symbol, decimals: o.decimals };
   const m = (v) => `${ctx.symbol}${Number(v).toFixed(ctx.decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
   const a = o.address || {};
-  useEffect(() => { if (page.paidParam && o.status !== 'pending') track('Purchase', { value: o.total, currency: o.currency }, `Purchase-${o.number}`); }, []);
-  const at = ['paid', 'processing', 'shipped', 'delivered'].indexOf(o.status);
+  const unpaid = o.paymentStatus !== 'paid' && o.paymentStatus !== 'partially_refunded' && o.paymentStatus !== 'refunded' && o.paymentStatus !== 'cod';
+  useEffect(() => { if (page.paidParam && o.paymentStatus === 'paid') track('Purchase', { value: o.total, currency: o.currency }, `Purchase-${o.number}`); }, []);
+  const at = SALE.indexOf(o.status);
+  const closed = ['cancelled', 'refunded', 'failed'].includes(o.status);
   return (
     <div className="yd yd-cpage yd-orderpage"><div className="yd-wrap">
       <Crumbs items={[{ title: `Order ${o.number}` }]} />
       <div className="yd-ccard yd-thanks">
-        <span className="yd-thanks-ic"><Icon name={o.status === 'pending' ? 'info' : 'checkcircle'} size={46} /></span>
-        <div><h1>{o.status === 'pending' ? (page.paidParam ? 'Thank you! We are confirming your payment…' : 'Thank you! Your order is saved') : 'Thank you for your order!'}</h1>
-          <p>Order <b>{o.number}</b> · {o.createdAt?.slice(0, 10)} · <span className={`yd-ostatus is-${o.status}`}>{o.statusLabel}</span></p>
-          {o.status === 'pending' && o.method === 'manual' ? <p className="yd-co-tax">{page.manualText}</p> : null}
+        <span className="yd-thanks-ic"><Icon name={closed || unpaid ? 'info' : 'checkcircle'} size={46} /></span>
+        <div><h1>{o.status === 'failed' ? 'The payment did not go through' : o.status === 'cancelled' ? 'This order was cancelled' : o.status === 'refunded' ? 'This order was refunded' : o.status === 'pending' ? (page.paidParam ? 'Thank you! We are confirming your payment…' : 'Your order is waiting for payment') : o.status === 'new' ? 'Thank you! Your order is saved' : 'Thank you for your order!'}</h1>
+          <p>Order <b>{o.number}</b> · {o.createdAt?.slice(0, 10)} · <span className={`yd-ostatus is-${o.status}`}>{o.statusLabel}</span>{o.paymentStatus && (PAYMENT_STATUSES[o.paymentStatus] || '') !== o.statusLabel ? <> · <span className={`yd-ostatus is-pay-${o.paymentStatus}`}>{PAYMENT_STATUSES[o.paymentStatus] || o.paymentStatus}</span></> : null}</p>
+          {unpaid && o.method === 'manual' && !closed ? <p className="yd-co-tax">{page.manualText}</p> : null}
+          {o.status === 'failed' ? <p className="yd-co-tax">Nothing was charged. You can place the order again any time.</p> : null}
           {o.status === 'pending' && page.paidParam ? <p className="yd-co-tax">This page updates in a few seconds. <a href="" onClick={(e) => { e.preventDefault(); location.reload(); }}>Refresh</a></p> : null}
         </div>
       </div>
@@ -621,7 +636,10 @@ export function Order({ page }) {
           <dl className="yd-csum-rows"><div><dt>Subtotal</dt><dd>{m(o.subtotal)}</dd></div>{o.discount ? <div className="is-disc"><dt>Discount {o.code}</dt><dd>− {m(o.discount)}</dd></div> : null}<div><dt>Shipping</dt><dd>{m(o.shipping)}</dd></div>{!o.taxIncluded && o.tax ? <div><dt>Tax</dt><dd>{m(o.tax)}</dd></div> : null}</dl>
           <div className="yd-csum-total"><span>Total</span><b>{m(o.total)} {o.currency}</b></div>{o.taxIncluded && o.tax ? <p className="yd-co-tax">Including {m(o.tax)} tax</p> : null}
           <h3>Delivery address</h3><p>{a.first_name} {a.last_name}<br />{a.address1}{a.address2 ? <>, {a.address2}</> : null}<br />{a.zip} {a.city} {a.province}<br />{a.country_name || o.country}</p>
-          <button type="button" className="yd-btn yd-btn-block" onClick={() => print()}>Print / Save invoice (PDF)</button>
+          <div className="yd-inv-btns">
+            <a className="yd-btn yd-btn-block" href={`/invoice/${page.token}`} target="_blank" rel="noopener">{o.invoice ? 'View invoice' : 'View order summary'}</a>
+            <a className="yd-btn yd-btn-block yd-btn-ghost" href={`/invoice/${page.token}.pdf?dl=1`}>Download PDF</a>
+          </div>
         </aside>
       </div>
     </div></div>

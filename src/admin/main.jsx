@@ -4,82 +4,17 @@ import { createRoot } from 'react-dom/client';
 import './admin.css';
 import { Ico, Home, Analytics, CommandPalette } from './insights.jsx';
 
-// ---------- api + helpers ----------
-async function call(path, body, isForm) {
-  const r = await fetch(`/api/admin${path}`, body ? { method: 'POST', headers: isForm ? { 'X-Requested-With': 'admin' } : { 'Content-Type': 'application/json', 'X-Requested-With': 'admin' }, body: isForm ? body : JSON.stringify(body) } : { headers: { 'X-Requested-With': 'admin' } });
-  const j = await r.json().catch(() => ({ error: `Server error (${r.status})` }));
-  if (r.status === 401 && j.auth === false) { window.dispatchEvent(new Event('admin-logout')); }
-  if (!r.ok) throw new Error(j.error || 'Error');
-  return j;
-}
-const Ctx = createContext(null);
-const useAdmin = () => useContext(Ctx);
-const fmt = (v, cur = '') => `${cur ? cur + ' ' : ''}${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const date = (d) => (d ? String(d).slice(0, 16).replace('T', ' ') : '');
-function useLoad(fn, deps = []) {
-  const [state, set] = useState({ data: null, error: '', loading: true });
-  const load = async () => { set((s) => ({ ...s, loading: true })); try { set({ data: await fn(), error: '', loading: false }); } catch (e) { set({ data: null, error: e.message, loading: false }); } };
-  useEffect(() => { load(); }, deps);
-  return { ...state, reload: load };
-}
-function go(path) { history.pushState({}, '', `/admin${path}`); window.dispatchEvent(new Event('admin-nav')); }
-const A = ({ to, children, className }) => <a href={`/admin${to}`} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(to); }}>{children}</a>;
+import { Notifications } from './notify.jsx';
+import { Inbox } from './inbox.jsx';
+import { EmailTemplates } from './emails.jsx';
+import { CustomerView } from './customer.jsx';
+import { Reviews } from './reviews.jsx';
+import { ShippingMethods } from './shipping.jsx';
+import { MediaPage, MediaPicker } from './media.jsx';
+import { useDraftEditor, PublishBar, PreviewFrame, WithPreview, PreviewToggle, usePreviewToggle } from './preview.jsx';
+import { StatusCard, PaymentCard, InvoiceCard, MessagesCard } from './orders.jsx';
+import { call, Ctx, useAdmin, fmt, date, useLoad, go, A, Card, Field, Input, Area, Select, Check, Badge, Empty, Pager, useToast, SaveBar, ImageField, RichText } from './kit.jsx';
 
-// ---------- small UI kit ----------
-const Card = ({ title, actions, children, pad = true }) => <section className={`card${pad ? '' : ' flush'}`}>{title || actions ? <div className="card-h"><h3>{title}</h3><div>{actions}</div></div> : null}{children}</section>;
-const Field = ({ label, help, children }) => <label className="field"><span>{label}</span>{children}{help ? <small>{help}</small> : null}</label>;
-const Input = ({ label, help, value, onChange, type = 'text', ...rest }) => <Field label={label} help={help}><input type={type} value={value ?? ''} onChange={(e) => onChange(type === 'number' ? e.target.value : e.target.value)} {...rest} /></Field>;
-const Area = ({ label, help, value, onChange, rows = 4, ...rest }) => <Field label={label} help={help}><textarea rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} /></Field>;
-const Select = ({ label, help, value, onChange, options }) => <Field label={label} help={help}><select value={value ?? ''} onChange={(e) => onChange(e.target.value)}>{options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{o}</option>))}</select></Field>;
-const Check = ({ label, value, onChange, help }) => <label className="check"><input type="checkbox" checked={!!value && value !== '0'} onChange={(e) => onChange(e.target.checked)} /> <span>{label}{help ? <small>{help}</small> : null}</span></label>;
-const Badge = ({ s }) => <span className={`badge b-${s}`}>{s}</span>;
-const Empty = ({ children }) => <div className="empty">{children}</div>;
-function Pager({ total, page, per = 50, onPage }) { const pages = Math.ceil(total / per); if (pages < 2) return null; return <div className="pager"><button disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Prev</button><span>Page {page} of {pages} · {total.toLocaleString()} items</span><button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button></div>; }
-
-function useToast() { return useAdmin().toast; }
-function SaveBar({ dirty, saving, onSave, onDiscard }) {
-  if (!dirty) return null;
-  return <div className="savebar"><span>Unsaved changes</span><div><button className="btn ghost" onClick={onDiscard}>Discard</button><button className="btn primary" disabled={saving} onClick={onSave}>{saving ? 'Saving…' : 'Save'}</button></div></div>;
-}
-
-// image field: upload or paste a link
-function ImageField({ label, value, onChange, help }) {
-  const toast = useToast();
-  const ref = useRef(null);
-  const up = async (file) => { const fd = new FormData(); fd.append('file', file); try { const r = await call('/upload', fd, true); onChange(r.files[0].url); } catch (e) { toast(e.message, true); } };
-  return (
-    <Field label={label} help={help}>
-      <div className="imgfield">
-        {value ? <img src={value.includes('cdn.shopify.com') ? `${value}${value.includes('?') ? '&' : '?'}width=200` : value} alt="" /> : <div className="imgph">No picture</div>}
-        <div><input value={value || ''} placeholder="https://… or upload" onChange={(e) => onChange(e.target.value)} />
-          <div className="row"><button type="button" className="btn" onClick={() => ref.current.click()}>Upload</button>{value ? <button type="button" className="btn ghost" onClick={() => onChange('')}>Remove</button> : null}</div>
-          <input ref={ref} type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && up(e.target.files[0])} /></div>
-      </div>
-    </Field>
-  );
-}
-
-// very small rich-text editor (bold, italic, lists, links, headings) – stores HTML
-function RichText({ label, value, onChange }) {
-  const ref = useRef(null);
-  const [html, setHtml] = useState(false);
-  useEffect(() => { if (ref.current && ref.current.innerHTML !== (value || '')) ref.current.innerHTML = value || ''; }, [value, html]);
-  const cmd = (c, v) => { document.execCommand(c, false, v); onChange(ref.current.innerHTML); };
-  return (
-    <Field label={label}>
-      <div className="rte-tools">
-        <button type="button" onClick={() => cmd('formatBlock', 'H2')}>H2</button><button type="button" onClick={() => cmd('formatBlock', 'H3')}>H3</button><button type="button" onClick={() => cmd('formatBlock', 'P')}>¶</button>
-        <button type="button" onClick={() => cmd('bold')}><b>B</b></button><button type="button" onClick={() => cmd('italic')}><i>I</i></button>
-        <button type="button" onClick={() => cmd('insertUnorderedList')}>• List</button><button type="button" onClick={() => cmd('insertOrderedList')}>1. List</button>
-        <button type="button" onClick={() => { const u = prompt('Link URL'); if (u) cmd('createLink', u); }}>Link</button><button type="button" onClick={() => cmd('removeFormat')}>Clear</button>
-        <button type="button" className={html ? 'on' : ''} onClick={() => setHtml(!html)}>&lt;/&gt; HTML</button>
-      </div>
-      {html ? <textarea className="mono" rows={12} value={value || ''} onChange={(e) => onChange(e.target.value)} /> : <div ref={ref} className="rte" contentEditable suppressContentEditableWarning onInput={(e) => onChange(e.currentTarget.innerHTML)} />}
-    </Field>
-  );
-}
-
-// ================= pages =================
 function Dashboard() {
   const [days, setDays] = useState(30);
   const { data, error } = useLoad(() => call(`/dashboard?days=${days}`), [days]);
@@ -127,8 +62,8 @@ function Orders() {
       <div className="tabs">{[['', 'All'], ...Object.entries(me.statuses)].map(([k, l]) => <button key={k} className={f.status === k ? 'on' : ''} onClick={() => setF({ ...f, status: k, page: 1 })}>{l}</button>)}</div>
       <Card pad={false}>
         <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}><input placeholder="Search order number, email, name" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /><button className="btn">Search</button></form>
-        <table className="tbl"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Country</th><th>Source</th><th>Status</th><th className="r">Total</th></tr></thead>
-          <tbody>{data?.rows.map((o) => <tr key={o.id} className="click" onClick={() => go(`/orders/${o.id}`)}><td><b>{o.number}</b></td><td>{date(o.created_at)}</td><td>{o.name}<br /><small className="muted">{o.email}</small></td><td>{o.country}</td><td>{o.source ? <><span className="src">{o.source.channel}</span><br /><small className="muted">{o.source.source}{o.source.campaign ? ` · ${o.source.campaign}` : ''}</small></> : <small className="muted">—</small>}</td><td><Badge s={o.status} /></td><td className="r">{fmt(o.total, o.currency)}</td></tr>)}</tbody></table>
+        <table className="tbl"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Country</th><th>Source</th><th>Status</th><th>Payment</th><th className="r">Total</th></tr></thead>
+          <tbody>{data?.rows.map((o) => <tr key={o.id} className="click" onClick={() => go(`/orders/${o.id}`)}><td><b>{o.number}</b></td><td>{date(o.created_at)}</td><td>{o.name}<br /><small className="muted">{o.email}</small></td><td>{o.country}</td><td>{o.source ? <><span className="src">{o.source.channel}</span><br /><small className="muted">{o.source.source}{o.source.campaign ? ` · ${o.source.campaign}` : ''}</small></> : <small className="muted">—</small>}</td><td><Badge s={o.status} /></td><td><Badge s={`pay-${o.payment_status || 'pending'}`} /></td><td className="r">{fmt(o.total, o.currency)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No orders found.</Empty> : null}
         {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
       </Card>
@@ -263,29 +198,24 @@ function OrderView({ id }) {
   const { data, reload } = useLoad(() => call(`/orders/${id}`), [id]);
   const { me } = useAdmin();
   const toast = useToast();
-  const [f, setF] = useState(null);
-  useEffect(() => { if (data) setF({ status: data.order.status, note: '' }); }, [data]);
-  if (!data || !f) return <Empty>Loading…</Empty>;
+  if (!data) return <Empty>Loading…</Empty>;
   const o = data.order, a = o.shipping_address || {};
-  const save = async () => { try { await call(`/orders/${id}`, f); toast('Order updated'); reload(); } catch (e) { toast(e.message, true); } };
   return (
     <>
-      <div className="pagehead"><A to="/orders" className="back">←</A><h1>{o.number} <Badge s={o.status} /></h1><span className="muted">{date(o.created_at)}</span><a className="btn ghost" target="_blank" rel="noreferrer" href={`/orders/${o.token}`}>Invoice ↗</a></div>
+      <div className="pagehead"><A to="/orders" className="back">←</A><h1>{o.number} <Badge s={o.status} /> <Badge s={`pay-${o.payment_status || 'pending'}`} /></h1><span className="muted">{date(o.created_at)}</span><a className="btn ghost" target="_blank" rel="noreferrer" href={`/orders/${o.token}`}>Customer view ↗</a></div>
       <div className="cols wide">
         <div>
           <Card title="Items" pad={false}>
             <table className="tbl"><tbody>{data.items.map((i) => <tr key={i.id}><td>{i.image ? <img className="thumb" src={i.image.includes('cdn.shopify') ? `${i.image}&width=80` : i.image} alt="" /> : null}</td><td>{i.product_id ? <A to={`/products/${i.product_id}`}>{i.title}</A> : i.title} <small className="muted">{i.variant_title}</small><br /><small className="muted">{i.sku}</small></td><td>{i.qty} × {fmt(i.price)}</td><td>{Number(i.tax_rate)}%</td><td className="r">{fmt(i.total)}</td></tr>)}</tbody></table>
             <div className="sums"><p>Subtotal <b>{fmt(o.subtotal, o.currency)}</b></p>{Number(o.discount) ? <p>Discount {o.discount_code} <b>−{fmt(o.discount, o.currency)}</b></p> : null}<p>Shipping <b>{fmt(o.shipping, o.currency)}</b></p><p>Tax {o.tax_included ? '(included)' : ''} <b>{fmt(o.tax, o.currency)}</b></p><p className="big">Total <b>{fmt(o.total, o.currency)}</b></p><p className="muted">≈ {fmt(o.total_base)} in base currency · {o.payment_method} {o.payment_ref ? `· ${o.payment_ref}` : ''}</p></div>
           </Card>
+          <MessagesCard id={id} messages={data.messages || []} events={data.notifyEvents || {}} reload={reload} />
           <Card title="Timeline"><ul className="timeline">{data.events.map((e) => <li key={e.id}><b>{e.kind}</b> <small className="muted">{date(e.created_at)}</small><br />{e.message}</li>)}</ul></Card>
         </div>
         <div>
-          <Card title="Update order">
-            <Select label="Status" value={f.status} onChange={(v) => setF({ ...f, status: v })} options={Object.entries(me.statuses)} />
-            <Area label="Internal note" rows={2} value={f.note} onChange={(v) => setF({ ...f, note: v })} />
-            <button className="btn primary" onClick={save}>Save</button>
-            <p className="muted small">Paid → stock goes down. Cancelled/Refunded → stock comes back; Stripe payments are refunded automatically. Adding a shipment marks the order Shipped and e-mails the customer.</p>
-          </Card>
+          <StatusCard key={o.status} id={id} o={o} reload={reload} hasShipments={(data.shipments || []).length > 0} />
+          <PaymentCard id={id} o={o} payments={data.payments || []} statuses={data.paymentStatuses} stripe={data.stripe} reload={reload} />
+          <InvoiceCard id={id} o={o} channels={data.channels || {}} reload={reload} />
           {data.source ? <Card title="Where this order came from"><p><span className="src">{data.source.channel}</span> {data.source.source} / {data.source.medium}{data.source.campaign ? <><br /><small className="muted">Campaign: {data.source.campaign}</small></> : null}</p><p className="muted small">First page: <code>{data.source.landing}</code> · {data.source.device}{data.source.country ? ` · ${data.source.country}` : ''}</p></Card> : null}
           {data.returns?.length ? <ReturnsCard list={data.returns} statuses={data.returnStatuses} reload={reload} /> : null}
           <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
@@ -342,6 +272,8 @@ function ProductEdit({ id }) {
   const cats = useLoad(() => call('/categories'), []);
   const brands = useLoad(() => call('/brands/all'), []);
   const [p, setP] = useState(null), [vs, setVs] = useState([]), [imgs, setImgs] = useState([]), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
+  const [pv, setPv] = usePreviewToggle();
+  const [lib, setLib] = useState(false);
   const reset = () => { if (!data) return; setP(data.product); setVs(data.variants.length ? data.variants : [{ title: 'Default', price: '', compare_at: '', sku: '', stock: 0, track: 1, continue_selling: 0, weight_g: 0 }]); setImgs(data.images); setDirty(false); };
   useEffect(reset, [data]);
   if (!p || !cats.data || !brands.data) return <Empty>Loading…</Empty>;
@@ -358,11 +290,13 @@ function ProductEdit({ id }) {
   const seoTitle = p.seo_title || p.title, seoDesc = p.seo_description || (p.body_html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 155);
   return (
     <>
-      <div className="pagehead"><A to="/products" className="back">←</A><h1>{p.id ? p.title : 'Add product'}</h1>{p.id ? <a className="btn ghost" href={`/products/${p.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <div className="pagehead"><A to="/products" className="back">←</A><h1>{p.id ? p.title : 'Add product'}</h1><PreviewToggle on={pv} set={setPv} />{p.id ? <a className="btn ghost" href={`/products/${p.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <WithPreview on={pv} draftKey={p.id ? `product:${p.id}` : ''} payload={{ product: p, variants: vs, images: imgs }} url={`/products/${p.handle}`}>
       <div className="cols wide">
         <div>
           <Card><Input label="Title" value={p.title} onChange={(v) => up('title', v)} placeholder="Aashirvaad Shudh Chakki Atta" /><RichText label="Description" value={p.body_html} onChange={(v) => up('body_html', v)} /></Card>
-          <Card title="Media" actions={<label className="btn">Upload<input type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} /></label>}>
+          <Card title="Media" actions={<div className="row"><button type="button" className="btn" onClick={() => setLib(true)}>Choose from library</button><label className="btn">Upload<input type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} /></label></div>}>
+            <MediaPicker open={lib} multiple onClose={() => setLib(false)} onPick={(urls) => { setImgs([...imgs, ...[].concat(urls).map((u) => ({ url: u, alt: p.title }))]); setDirty(true); }} />
             <div className="media">{imgs.map((im, i) => <div className="mediaitem" key={i}><img src={im.url.includes('cdn.shopify') ? `${im.url}${im.url.includes('?') ? '&' : '?'}width=200` : im.url} alt="" /><div><button title="Move left" disabled={!i} onClick={() => { const n = [...imgs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setImgs(n); setDirty(true); }}>◀</button><button title="Remove" onClick={() => { setImgs(imgs.filter((_, k) => k !== i)); setDirty(true); }}>✕</button></div>{i === 0 ? <small>Main</small> : null}</div>)}</div>
             <button className="btn ghost" onClick={() => { const u = prompt('Picture URL'); if (u) { setImgs([...imgs, { url: u, alt: p.title }]); setDirty(true); } }}>+ Add picture by URL</button>
           </Card>
@@ -408,7 +342,8 @@ function ProductEdit({ id }) {
           </Card>
         </div>
       </div>
-      <SaveBar dirty={dirty || !p.id} saving={saving} onSave={save} onDiscard={reset} />
+      </WithPreview>
+      <SaveBar dirty={dirty || !p.id} saving={saving} onSave={save} onDiscard={() => { reset(); if (p.id) call(`/drafts/product:${p.id}/discard`, {}).catch(() => {}); }} />
     </>
   );
 }
@@ -418,6 +353,7 @@ function Categories() {
   const toast = useToast();
   const [edit, setEdit] = useState(null);
   const [open, setOpen] = useState({});
+  const [pv, setPv] = usePreviewToggle();
   if (!data) return <Empty>Loading…</Empty>;
   const kids = {}; for (const c of data.rows) (kids[c.parent_id || 0] ||= []).push(c);
   const save = async (body) => { try { await call('/categories', body); toast(body.action === 'delete' ? 'Deleted' : 'Saved'); setEdit(null); reload(); } catch (e) { toast(e.message, true); } };
@@ -434,8 +370,9 @@ function Categories() {
   ));
   return (
     <>
-      <div className="pagehead"><h1>Categories</h1><button className="btn primary" onClick={() => setEdit({ title: '', parent_id: null })}>Add category</button></div>
+      <div className="pagehead"><h1>Categories</h1><PreviewToggle on={pv} set={setPv} /><button className="btn primary" onClick={() => setEdit({ title: '', parent_id: null })}>Add category</button></div>
       <p className="muted">Category → Sub-category → Sub-sub-category. The main menu follows this tree automatically (Navigation can switch that off).</p>
+      <WithPreview on={pv} draftKey={edit?.id ? `category:${edit.id}` : ''} payload={{ category: edit }} url={edit?.handle ? `/collections/${edit.handle}` : '/collections/all'}>
       <div className="cols wide">
         <Card pad={false}><div className="tree"><Tree pid={0} d={0} /></div></Card>
         {edit ? (
@@ -452,6 +389,7 @@ function Categories() {
           </Card>
         ) : <Card><p className="muted">Click a category to edit it.</p></Card>}
       </div>
+      </WithPreview>
     </>
   );
 }
@@ -472,6 +410,7 @@ function BrandEdit({ id }) {
   const toast = useToast();
   const { data } = useLoad(() => call(`/brands/${id}`), [id]);
   const [b, setB] = useState(null);
+  const [pv, setPv] = usePreviewToggle();
   useEffect(() => { if (data) setB(data.brand); }, [data]);
   if (!b) return <Empty>Loading…</Empty>;
   const up = (k, v) => setB({ ...b, [k]: v });
@@ -479,7 +418,8 @@ function BrandEdit({ id }) {
   const save = async (del) => { try { const r = await call('/brands', del ? { id: b.id, action: 'delete' } : b); toast(del ? 'Deleted' : 'Saved'); if (del) go('/brands'); else if (!b.id) go(`/brands/${r.id}`); } catch (e) { toast(e.message, true); } };
   return (
     <>
-      <div className="pagehead"><A to="/brands" className="back">←</A><h1>{b.id ? b.name : 'Add brand'}</h1>{b.id ? <a className="btn ghost" href={`/pages/brand/${b.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <div className="pagehead"><A to="/brands" className="back">←</A><h1>{b.id ? b.name : 'Add brand'}</h1><PreviewToggle on={pv} set={setPv} />{b.id ? <a className="btn ghost" href={`/pages/brand/${b.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <WithPreview on={pv} draftKey={b.id ? `brand:${b.id}` : ''} payload={{ brand: b }} url={`/pages/brand/${b.handle}`}>
       <div className="cols wide">
         <div>
           <Card><Input label="Name" value={b.name} onChange={(v) => up('name', v)} /><Input label="Tagline" value={b.tagline} onChange={(v) => up('tagline', v)} /><Area label="Description" value={b.description} onChange={(v) => up('description', v)} rows={4} /><Area label="Hero text" value={b.data.hero_text} onChange={(v) => ud('hero_text', v)} rows={2} /><Input label="Button label" value={b.data.button_label} onChange={(v) => ud('button_label', v)} /></Card>
@@ -490,6 +430,7 @@ function BrandEdit({ id }) {
         <div><Card title="Pictures"><ImageField label="Logo" value={b.logo} onChange={(v) => up('logo', v)} /><ImageField label="Banner (product picture)" value={b.banner} onChange={(v) => up('banner', v)} /><ImageField label="About picture" value={b.data.about_image} onChange={(v) => ud('about_image', v)} /><ImageField label="Hero background" value={b.data.background} onChange={(v) => ud('background', v)} /></Card>
           <div className="row"><button className="btn primary" onClick={() => save()}>Save brand</button>{b.id ? <button className="btn danger" onClick={() => confirm('Delete brand? Products stay, without brand.') && save(true)}>Delete</button> : null}</div></div>
       </div>
+      </WithPreview>
     </>
   );
 }
@@ -503,25 +444,11 @@ function Customers() {
       <div className="pagehead"><h1>Customers</h1>{subs.data ? <a className="btn ghost" download="subscribers.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent('email,source,date\n' + subs.data.rows.map((s) => `${s.email},${s.source},${s.created_at}`).join('\n'))}`}>Export {subs.data.rows.length} subscribers</a> : null}</div>
       <Card pad={false}>
         <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}><input placeholder="Search name, email, phone" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /><button className="btn">Search</button></form>
-        <table className="tbl"><thead><tr><th>Name</th><th>Email</th><th>Country</th><th>Orders</th><th className="r">Spent</th><th>Since</th></tr></thead>
-          <tbody>{data?.rows.map((c) => <tr key={c.id} className="click" onClick={() => go(`/customers/${c.id}`)}><td>{c.first_name} {c.last_name}</td><td>{c.email}</td><td>{c.country}</td><td>{c.orders_count}</td><td className="r">{fmt(c.total_spent)}</td><td>{date(c.created_at).slice(0, 10)}</td></tr>)}</tbody></table>
+        <table className="tbl"><thead><tr><th>Name</th><th>E-mail / phone</th><th>Signs in with</th><th>Country</th><th>Orders</th><th className="r">Spent</th><th>Last sign-in</th><th>Since</th></tr></thead>
+          <tbody>{data?.rows.map((c) => <tr key={c.id} className="click" onClick={() => go(`/customers/${c.id}`)}><td><b>{[c.first_name, c.last_name].filter(Boolean).join(' ') || '—'}</b></td><td>{c.email}{c.email && c.email_verified ? ' ✔' : ''}{c.phone ? <><br /><small className="muted">{c.phone}{c.phone_verified ? ' ✔' : ''}</small></> : null}</td><td><small>{(c.login_methods || '').replace(/,/g, ', ')}</small></td><td>{c.country}</td><td>{c.orders_count}</td><td className="r">{fmt(c.total_spent)}</td><td><small>{date(c.last_login_at).slice(0, 10)}</small></td><td>{date(c.created_at).slice(0, 10)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No customers yet.</Empty> : null}
         {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
       </Card>
-    </>
-  );
-}
-function CustomerView({ id }) {
-  const { data } = useLoad(() => call(`/customers/${id}`), [id]);
-  if (!data) return <Empty>Loading…</Empty>;
-  const c = data.customer;
-  return (
-    <>
-      <div className="pagehead"><A to="/customers" className="back">←</A><h1>{c.first_name} {c.last_name}</h1></div>
-      <div className="cols wide">
-        <Card title="Orders" pad={false}><table className="tbl"><tbody>{data.orders.map((o) => <tr key={o.id} className="click" onClick={() => go(`/orders/${o.id}`)}><td><b>{o.number}</b></td><td>{date(o.created_at)}</td><td><Badge s={o.status} /></td><td className="r">{fmt(o.total, o.currency)}</td></tr>)}</tbody></table>{!data.orders.length ? <Empty>No orders.</Empty> : null}</Card>
-        <Card title="Contact"><p><a href={`mailto:${c.email}`}>{c.email}</a><br />{c.phone}<br />{c.country}</p><p>{c.accepts_marketing ? '✓ Accepts email marketing' : 'No email marketing'}</p><p className="muted">Customer since {date(c.created_at)}</p></Card>
-      </div>
     </>
   );
 }
@@ -623,30 +550,46 @@ function SectionList({ list, setList, schemas }) {
   );
 }
 function Theme() {
-  const toast = useToast();
   const sch = useLoad(() => call('/schemas'), []);
-  const [tpl, setTpl] = useState('index');
-  const { data } = useLoad(() => call(`/templates/${tpl}`), [tpl]);
-  const [list, setList] = useState(null);
-  const [dirty, setDirty] = useState(false);
+  const [tpl, setTpl] = useState(new URLSearchParams(location.search).get('t') || 'index');
   const [preview, setPreview] = useState('/');
-  const [ver, setVer] = useState(0);
-  const [device, setDevice] = useState('desktop');
-  useEffect(() => { if (data) { setList(data.sections); setDirty(false); } }, [data]);
+  const isBrand = tpl === 'settings';
+  const ed = useDraftEditor(isBrand ? 'settings' : `tpl:${tpl}`, async () => (isBrand ? pickBrand((await call('/settings')).settings) : (await call(`/templates/${tpl}`)).sections));
   useEffect(() => { const t = TEMPLATES.find((x) => x[0] === tpl); if (t?.[2]) setPreview(t[2]); }, [tpl]);
-  if (!sch.data || !list) return <Empty>Loading…</Empty>;
-  const save = async () => { try { await call(`/templates/${tpl}`, { sections: list }); toast('Saved – preview updated'); setDirty(false); setVer(ver + 1); } catch (e) { toast(e.message, true); } };
+  if (!sch.data) return <Empty>Loading…</Empty>;
   return (
     <div className="themeed">
       <div className="themeside">
-        <select value={tpl} onChange={(e) => { if (dirty && !confirm('Discard unsaved changes?')) return; setTpl(e.target.value); }}>{TEMPLATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <SectionList list={list} setList={(n) => { setList(n); setDirty(true); }} schemas={sch.data.schemas} />
-        <div className="row stick"><button className="btn primary" disabled={!dirty} onClick={save}>Save</button></div>
+        <select value={tpl} onChange={(e) => setTpl(e.target.value)}>{[...TEMPLATES, ['settings', 'Logo, colours & store info']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        {ed.value === null ? <Empty>Loading…</Empty> : isBrand ? <BrandingForm v={ed.value} set={ed.setValue} /> : <SectionList list={ed.value} setList={ed.setValue} schemas={sch.data.schemas} />}
+        <PublishBar draft={ed.draft} hasDraft={ed.hasDraft} busy={ed.busy} onPublish={ed.publish} onReset={ed.reset} onPreview={() => ed.draft.save().catch(() => {})} />
       </div>
-      <div className="themeprev">
-        <div className="prevbar"><input value={preview} onChange={(e) => setPreview(e.target.value)} /><button className={device === 'desktop' ? 'on' : ''} onClick={() => setDevice('desktop')}>🖥</button><button className={device === 'mobile' ? 'on' : ''} onClick={() => setDevice('mobile')}>📱</button><button onClick={() => setVer(ver + 1)}>↻</button></div>
-        <iframe key={`${ver}-${preview}`} src={preview} title="Preview" className={device} />
-      </div>
+      <PreviewFrame url={preview} setUrl={setPreview} ver={ed.draft.ver} />
+    </div>
+  );
+}
+const BRAND_KEYS = ['store_name', 'store_tagline', 'logo', 'logo_white', 'favicon', 'color_navy', 'color_orange', 'color_cream', 'color_text', 'card_btn', 'free_ship_bar', 'cart_note', 'whatsapp', 'store_phone', 'store_email', 'store_address'];
+const pickBrand = (s) => Object.fromEntries(BRAND_KEYS.map((k) => [k, s[k] ?? '']));
+function BrandingForm({ v, set }) {
+  const up = (k) => (x) => set({ ...v, [k]: typeof x === 'boolean' ? (x ? '1' : '0') : x });
+  const Color = ({ k, label }) => <Field label={label}><div className="colorrow"><input type="color" value={v[k] || '#000000'} onChange={(e) => up(k)(e.target.value)} /><input value={v[k] || ''} onChange={(e) => up(k)(e.target.value)} /></div></Field>;
+  return (
+    <div className="brandform">
+      <h4>Logo</h4>
+      <ImageField label="Logo (on light background)" value={v.logo} onChange={up('logo')} />
+      <ImageField label="Logo for dark background (footer)" value={v.logo_white} onChange={up('logo_white')} />
+      <ImageField label="Browser icon (favicon)" value={v.favicon} onChange={up('favicon')} help="Square PNG, 64×64 or bigger" />
+      <h4>Colours</h4>
+      <Color k="color_navy" label="Main colour (navy)" /><Color k="color_orange" label="Accent colour (buttons, offers)" /><Color k="color_cream" label="Soft background" /><Color k="color_text" label="Text colour" />
+      <Select label="Add-to-cart button on product cards" value={v.card_btn} onChange={up('card_btn')} options={[['navy', 'Main colour'], ['orange', 'Accent colour']]} />
+      <h4>Store info</h4>
+      <Input label="Store name" value={v.store_name} onChange={up('store_name')} />
+      <Input label="Tagline" value={v.store_tagline} onChange={up('store_tagline')} />
+      <Input label="WhatsApp number (with country code, digits only)" value={v.whatsapp} onChange={up('whatsapp')} />
+      <Input label="Phone" value={v.store_phone} onChange={up('store_phone')} /><Input label="Support e-mail" value={v.store_email} onChange={up('store_email')} />
+      <Area label="Address (shown on invoices)" rows={2} value={v.store_address} onChange={up('store_address')} />
+      <Check label="Show the free-shipping progress bar in the cart" value={v.free_ship_bar === '1'} onChange={up('free_ship_bar')} />
+      <Input label="Note under the cart total" value={v.cart_note} onChange={up('cart_note')} />
     </div>
   );
 }
@@ -667,13 +610,15 @@ function PageEdit({ id }) {
   const { data } = useLoad(() => call(`/pages/${id}`), [id]);
   const sch = useLoad(() => call('/schemas'), []);
   const [p, setP] = useState(null);
+  const [pv, setPv] = usePreviewToggle();
   useEffect(() => { if (data) setP(data.page); }, [data]);
   if (!p || !sch.data) return <Empty>Loading…</Empty>;
   const up = (k, v) => setP({ ...p, [k]: v });
   const save = async (del) => { try { const r = await call('/pages', del ? { id: p.id, action: 'delete' } : p); toast(del ? 'Deleted' : 'Saved'); if (del) go('/pages'); else if (!p.id) go(`/pages/${r.id}`); } catch (e) { toast(e.message, true); } };
   return (
     <>
-      <div className="pagehead"><A to="/pages" className="back">←</A><h1>{p.title || 'New page'}</h1>{p.id ? <a className="btn ghost" href={`/pages/${p.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <div className="pagehead"><A to="/pages" className="back">←</A><h1>{p.title || 'New page'}</h1><PreviewToggle on={pv} set={setPv} />{p.id ? <a className="btn ghost" href={`/pages/${p.handle}`} target="_blank" rel="noreferrer">View ↗</a> : null}</div>
+      <WithPreview on={pv} draftKey={p.id ? `page:${p.id}` : ''} payload={{ page: p }} url={`/pages/${p.handle}`}>
       <div className="cols wide">
         <div>
           <Card><Input label="Title" value={p.title} onChange={(v) => up('title', v)} />
@@ -685,6 +630,7 @@ function PageEdit({ id }) {
         <div><Card title="Visibility"><Check label="Visible on the store" value={p.published} onChange={(v) => up('published', v)} /></Card>
           <div className="row"><button className="btn primary" onClick={() => save()}>Save page</button>{p.id ? <button className="btn danger" onClick={() => confirm('Delete page?') && save(true)}>Delete</button> : null}</div></div>
       </div>
+      </WithPreview>
     </>
   );
 }
@@ -753,6 +699,7 @@ function SettingsPage({ tab = 'general' }) {
           <p className="small">Customers see orders, order details, live tracking, Buy again, saved addresses, returns and wishlist in <b>My Account</b>.</p></Card>
         <Card title="Firebase (Project settings → Your apps → Web app)"><Input label="apiKey" value={s.firebase_api_key} onChange={up('firebase_api_key')} /><Input label="authDomain" value={s.firebase_auth_domain} onChange={up('firebase_auth_domain')} /><Input label="projectId" value={s.firebase_project_id} onChange={up('firebase_project_id')} /><Input label="appId" value={s.firebase_app_id} onChange={up('firebase_app_id')} />
           <p className="small">Firebase console → Authentication → Settings → <b>Authorized domains</b> → add <code>{location.host}</code>. Sign-in method → enable <b>Phone</b> and <b>Google</b>. SMS region policy → allow your countries.</p></Card>
+        <FirebaseCheck />
       </div> : null}
       {tab === 'tracking' ? <div className="cols">
         <Card title="Automatic tracking – 17TRACK (DHL, FedEx, UPS, USPS, Canada Post, Aramex, India Post, DTDC and 3,000+ more)">
@@ -786,7 +733,9 @@ Authorization: Bearer <secret>
       {tab === 'payments' ? <div className="cols">
         <Card title="Stripe (cards, Apple Pay, Google Pay, Klarna, iDEAL…)"><p className="muted small">Stripe dashboard → Developers → API keys. Use <b>test</b> keys first.</p>
           <Input label="Publishable key" value={s.stripe_public} onChange={up('stripe_public')} placeholder="pk_live_…" /><Input label="Secret key" type="password" value={s.stripe_secret} onChange={up('stripe_secret')} placeholder="sk_live_…" autoComplete="off" /><Input label="Webhook signing secret" type="password" value={s.stripe_webhook} onChange={up('stripe_webhook')} placeholder="whsec_…" autoComplete="off" />
-          <p className="small">Webhook URL: <code>{base}/stripe/webhook</code> – events <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code>.</p></Card>
+          <p className="small">Webhook URL: <code>{base}/stripe/webhook</code> – events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>refund.created</code>, <code>refund.updated</code>.</p>
+          <p className="muted small">Safest: set <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> in Hostinger → Environment variables. They then win over this form.</p></Card>
+        <Card title="Invoices"><Input label="Invoice number prefix" value={s.invoice_prefix} onChange={up('invoice_prefix')} help="{year} becomes the year, e.g. INV-{year}- → INV-2026-00001" /><Input label="First number" type="number" value={s.invoice_start} onChange={up('invoice_start')} help="Only used for the first invoice of a year" /><Check label="Start again at the first number every year" value={s.invoice_yearly === '1'} onChange={up('invoice_yearly')} /><Input label="Text at the bottom of the invoice" value={s.invoice_footer} onChange={up('invoice_footer')} /><Input label="Tax / VAT number (shown on invoices)" value={s.tax_number} onChange={up('tax_number')} /></Card>
         <Card title="Manual payment"><Check label="Allow orders without online payment (when Stripe is not set up)" value={s.manual_payment === '1'} onChange={up('manual_payment')} /><Area label="Text shown to the customer" value={s.manual_payment_text} onChange={up('manual_payment_text')} rows={3} /></Card>
       </div> : null}
       {tab === 'seo' ? <div className="cols">
@@ -929,11 +878,11 @@ function MediaTools() {
 // ================= shell =================
 const NAV = [
   ['Overview', [['/', 'home', 'Home'], ['/analytics', 'chart', 'Analytics']]],
-  ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts']]],
-  ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands']]],
+  ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts'], ['/inbox', 'chat', 'Inbox'], ['/emails', 'mail', 'E-mail templates'], ['/notifications', 'bell', 'Notifications']]],
+  ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands'], ['/reviews', 'star', 'Reviews'], ['/media', 'image', 'Files']]],
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
 ];
-const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
+const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/shipping', 'Shipping methods', 'truck'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
 const COMMANDS = [
   ...NAV.flatMap(([g, items]) => items.map(([to, icon, label]) => ({ group: 'Go to', label, icon, to }))),
   { group: 'Go to', label: 'Settings', icon: 'gear', to: '/settings' },
@@ -967,6 +916,11 @@ function route(path) {
   if (path === '/orders') return <Orders key={location.search} />;
   if ((m = path.match(/^\/orders\/(\d+)$/))) return <OrderView id={m[1]} />;
   if (path === '/tracking') return <Tracking key={location.search} />;
+  if (path === '/notifications') return <Notifications key={location.search} />;
+  if (path === '/media') return <MediaPage />;
+  if (path === '/emails') return <EmailTemplates key={location.search} />;
+  if (path === '/reviews') return <Reviews />;
+  if (path === '/inbox') return <Inbox key={location.search} />;
   if (path === '/products') return <Products key={location.search} />;
   if ((m = path.match(/^\/products\/(\w+)$/))) return <ProductEdit id={m[1]} key={m[1]} />;
   if (path === '/categories') return <Categories />;
@@ -981,10 +935,51 @@ function route(path) {
   if (path === '/navigation') return <Navigation />;
   if (path === '/settings') { const t = new URLSearchParams(location.search).get('tab') || 'general'; return <SettingsShell active={t}><SettingsPage key={t} tab={t} /></SettingsShell>; }
   if (path === '/settings/countries') return <SettingsShell active="/settings/countries"><Countries /></SettingsShell>;
+  if (path === '/settings/shipping') return <SettingsShell active="/settings/shipping"><ShippingMethods /></SettingsShell>;
   if (path === '/settings/redirects') return <SettingsShell active="/settings/redirects"><Redirects /></SettingsShell>;
   if (path === '/settings/staff') return <SettingsShell active="/settings/staff"><Staff /></SettingsShell>;
   if (path === '/import') return <SettingsShell active="/import"><Importer /></SettingsShell>;
   return <Empty>Page not found</Empty>;
+}
+
+function FirebaseCheck() {
+  const [d, setD] = useState(null), [busy, setBusy] = useState(false);
+  const run = async () => { setBusy(true); try { setD(await call('/auth-check')); } catch (e) { setD({ error: e.message }); } setBusy(false); };
+  const steps = (
+    <ol className="small fbsteps">
+      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'yamuna-desi-store'}/authentication/providers`} target="_blank" rel="noreferrer">Firebase → Authentication → Sign-in method</a>: <b>Google</b> → Enable (choose a support e-mail) → Save. <b>Phone</b> → Enable → Save.</li>
+      <li><a href={`https://console.firebase.google.com/project/${d?.projectId || 'yamuna-desi-store'}/authentication/settings`} target="_blank" rel="noreferrer">Authentication → Settings → Authorized domains</a> → Add domain → <code>{d?.site || location.hostname}</code> (and <code>www.{(d?.site || location.hostname).replace(/^www\./, '')}</code>).</li>
+      <li>Phone (SMS) codes need the <b>Blaze</b> (pay-as-you-go) plan: Firebase → ⚙ → Usage and billing → Modify plan. Then Authentication → Settings → <b>SMS region policy</b> → allow the countries you sell to.</li>
+      <li>Google Cloud → APIs & Services → Credentials → your <b>Browser key</b>: under "Website restrictions" add <code>https://{d?.site || location.hostname}/*</code> (or leave it unrestricted).</li>
+    </ol>
+  );
+  return (
+    <Card title="Check Firebase (Google + mobile sign-in)" actions={<button className="btn" disabled={busy} onClick={run}>{busy ? 'Checking…' : 'Check now'}</button>}>
+      {d ? (d.error ? <p className="red small">Could not check: {d.error}</p> : <dl className="kv">
+        <div><dt>Project</dt><dd>{d.projectId}</dd></div>
+        <div><dt>This website</dt><dd>{d.site}</dd></div>
+        <div><dt>Website allowed in Firebase</dt><dd className={d.domainOk ? '' : 'red'}>{d.domainOk ? '✔ yes' : '✘ not in the authorized domains'}</dd></div>
+        <div><dt>Authorized domains</dt><dd><small>{d.domains.join(', ')}</small></dd></div>
+        {d.providers ? <div><dt>Providers</dt><dd><small>{d.providers.map((p) => `${p.provider}${p.enabled ? ' ✔' : ' ✘'}`).join(', ')}</small></dd></div> : null}
+      </dl>) : <p className="muted small">Shows whether Firebase allows sign-in on your website.</p>}
+      <p className="small"><b>“Google / Mobile sign-in is not available”</b> on the login page means Firebase has that method switched off. It is switched on in the Firebase console (the store can't do it for you):</p>
+      {steps}
+    </Card>
+  );
+}
+
+function Bell() {
+  const [d, setD] = useState({ rows: [], unseen: 0 });
+  const [open, setOpen] = useState(false);
+  const load = () => call('/notices').then(setD).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, []);
+  const toggle = async () => { setOpen(!open); if (!open && d.unseen) { await call('/notices/seen', {}).catch(() => {}); setD({ ...d, unseen: 0 }); } };
+  return (
+    <div className="bell">
+      <button type="button" className="btn ghost icon" title="Alerts" onClick={toggle}><Ico n="bell" />{d.unseen ? <em>{d.unseen > 9 ? '9+' : d.unseen}</em> : null}</button>
+      {open ? <div className="bellpop" onMouseLeave={() => setOpen(false)}><b>Alerts</b>{d.rows.length ? d.rows.map((r) => <a key={r.id} href={r.link ? r.link : '#'} onClick={(e) => { if (r.link?.startsWith('/admin')) { e.preventDefault(); setOpen(false); go(r.link.slice(6)); } }} className={r.seen ? '' : 'new'}><span>{r.title}</span><small>{date(r.created_at)}</small></a>) : <p className="muted small">Nothing yet.</p>}<A to="/notifications">Notification settings</A></div> : null}
+    </div>
+  );
 }
 
 function Login({ setup, onDone }) {
@@ -1039,6 +1034,7 @@ function Admin() {
             <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" s={22} /></button>
             <button type="button" className="gsearch" onClick={() => setCmd(true)}><Ico n="search" s={16} /><span>Search or jump to…</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
             <span className="sp" />
+            <Bell />
             <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
             <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
           </header>
