@@ -14984,7 +14984,7 @@ var NotFound = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { class
 // src/shop/account.jsx
 var import_react4 = __toESM(require_react(), 1);
 var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-var FB = "https://www.gstatic.com/firebasejs/10.14.1/";
+var FB = "https://www.gstatic.com/firebasejs/11.10.0/";
 var fbReady = null;
 function loadScript(src) {
   return new Promise((ok, bad) => {

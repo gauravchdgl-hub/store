@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon, Crumbs, Html, asset, pic, useApp, api, ProductCard } from './ui.jsx';
 
-const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+const FB = 'https://www.gstatic.com/firebasejs/11.10.0/'; // Fraud Defense (SMS defense) needs web SDK 11+
 let fbReady = null;
 function loadScript(src) { return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
 function firebase(cfg) {
