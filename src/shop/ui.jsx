@@ -1,0 +1,147 @@
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { ICONS, STRIP_ICONS } from '../shared/icons.js';
+import { money as fmt } from '../shared/price.js';
+import { asset, pic, imgUrl } from '../shared/img.js';
+
+export { asset, pic, imgUrl };
+export const App = createContext(null);
+export const useApp = () => useContext(App);
+
+// ---------- icons (same SVGs as the Shopify theme) ----------
+const ATTR = { 'stroke-width': 'strokeWidth', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', 'fill-rule': 'fillRule', 'clip-rule': 'clipRule', 'stroke-miterlimit': 'strokeMiterlimit', 'aria-hidden': 'aria-hidden', class: 'className', 'xmlns:xlink': 'xmlnsXlink', 'stop-color': 'stopColor', 'stop-opacity': 'stopOpacity' };
+const parsed = {};
+function parseSvg(src) {
+  const m = /^<svg([^>]*)>([\s\S]*)<\/svg>$/.exec(src.trim());
+  if (!m) return null;
+  const attrs = {};
+  for (const a of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) attrs[ATTR[a[1]] || a[1]] = a[2];
+  return { attrs, inner: m[2] };
+}
+function svgFrom(table, name, size) {
+  const key = `${table === STRIP_ICONS ? 's' : 'i'}:${name}`;
+  if (!(key in parsed)) parsed[key] = table[name] ? parseSvg(table[name]) : null;
+  const p = parsed[key];
+  if (!p) return null;
+  const props = {};
+  for (const [k, v] of Object.entries(p.attrs)) props[k] = v === '__S__' ? size : v === '__H__' ? Math.round(size * 0.7) : v;
+  return <svg {...props} aria-hidden="true" dangerouslySetInnerHTML={{ __html: p.inner.replace(/__S__/g, size) }} />;
+}
+export const Icon = ({ name, size = 24 }) => svgFrom(ICONS, name, size);
+export const StripIcon = ({ name }) => svgFrom(STRIP_ICONS, name, 34);
+
+export function Flag({ code, size = 22 }) {
+  const c = String(code || '').toLowerCase().replace('uk', 'gb');
+  if (c.length !== 2) return <Icon name="globe" size={size} />;
+  return <img className="yd-cflag yd-cflag-img" src={`https://flagcdn.com/w80/${c}.png`} srcSet={`https://flagcdn.com/w160/${c}.png 2x`} width={size} height={size} style={{ width: size, height: size }} alt={code} loading="lazy" />;
+}
+export const Mark = ({ size = 22 }) => <img className="ys-mark" src={asset('yd-logo-icon-filled.png')} alt="" width={size} height={size} loading="lazy" aria-hidden="true" />;
+export const Html = ({ html, as: Tag = 'div', ...rest }) => (html ? <Tag {...rest} dangerouslySetInnerHTML={{ __html: html }} /> : null);
+export const nl2br = (s) => String(s || '').split('\n').flatMap((x, i) => (i ? [<br key={i} />, x] : [x]));
+
+export function useMoney() {
+  const { layout } = useApp();
+  return (v) => fmt(v, layout.ctx);
+}
+
+/** picture with sizes for Shopify CDN / our own files */
+export function Img({ src, alt = '', w = 600, widths, sizes, className, loading = 'lazy', ...rest }) {
+  const u = pic(src);
+  if (!u) return null;
+  const ws = widths || [Math.round(w / 2), w, w * 2].filter((x) => x <= 2400);
+  const resizable = /cdn\.shopify\.com|^\/files\//.test(u);
+  return <img src={imgUrl(u, w)} srcSet={resizable ? ws.map((x) => `${imgUrl(u, x)} ${x}w`).join(', ') : undefined} sizes={resizable ? sizes || `${w}px` : undefined} alt={alt} className={className} loading={loading} decoding="async" {...rest} />;
+}
+
+export function SecHead({ title, align = 'left', link, label, titleLink }) {
+  if (!title) return null;
+  return (
+    <div className={`yd-sechead yd-sechead-${align}`}>
+      <h2 className="yd-sechead-title">{titleLink ? <a href={titleLink} style={{ color: 'inherit', textDecoration: 'none' }}>{title}</a> : title}</h2>
+      {label ? <a className="yd-viewall" href={link || '/collections/all'}>{label} <Icon name="arrow" size={20} /></a> : null}
+    </div>
+  );
+}
+
+// ---------- horizontal slider with arrows + dots (same behaviour as the theme's yd-global.js) ----------
+const ARROW = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+export function Slider({ className = '', trackClass = '', style, children }) {
+  const track = useRef(null);
+  const [st, setSt] = useState({ over: false, pages: 1, cur: 0 });
+  useEffect(() => {
+    const t = track.current; if (!t) return;
+    const upd = () => {
+      const max = Math.max(0, t.scrollWidth - t.clientWidth);
+      const pages = t.clientWidth ? Math.max(1, Math.ceil(t.scrollWidth / t.clientWidth - 0.08)) : 1;
+      setSt({ over: max > 4, pages, cur: max ? Math.round((t.scrollLeft / max) * (pages - 1)) : 0 });
+    };
+    upd();
+    t.addEventListener('scroll', upd, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(upd) : null;
+    ro && ro.observe(t);
+    return () => { t.removeEventListener('scroll', upd); ro && ro.disconnect(); };
+  }, []);
+  const go = (i) => { const t = track.current; const max = t.scrollWidth - t.clientWidth; t.scrollTo({ left: st.pages > 1 ? (max * i) / (st.pages - 1) : 0, behavior: 'smooth' }); };
+  const step = (d) => { const t = track.current; t.scrollBy({ left: d * t.clientWidth * 0.9, behavior: 'smooth' }); };
+  return (
+    <div className={`yd-slider yd-arrows-always ${className}${st.over ? ' has-overflow' : ''}`}>
+      <div className={`yd-scroll ${trackClass}`} style={style} ref={track}>{children}</div>
+      <button type="button" className="yd-arrow yd-arrow-prev" aria-label="Previous" onClick={() => step(-1)} disabled={st.cur <= 0}>{ARROW('m15 18-6-6 6-6')}</button>
+      <button type="button" className="yd-arrow yd-arrow-next" aria-label="Next" onClick={() => step(1)} disabled={st.cur >= st.pages - 1}>{ARROW('m9 18 6-6-6-6')}</button>
+      <div className="yd-sdots">{st.over && Array.from({ length: st.pages }, (_, i) => <button key={i} type="button" aria-label={`Go to slide ${i + 1}`} className={i === st.cur ? 'is-active' : ''} onClick={() => go(i)} />)}</div>
+    </div>
+  );
+}
+
+export function Stars({ value, size = 15, cls = 'yd-pc-stars' }) {
+  const r = Number(value) || 0;
+  return <span className={cls}>{[1, 2, 3, 4, 5].map((s) => <span key={s} className={r < s - 0.5 ? 'off' : r < s ? 'half' : ''}><Icon name="star" size={size} /></span>)}</span>;
+}
+
+// ---------- product card (same markup as snippets/yd-product-card.liquid) ----------
+export function ProductCard({ p, layout: lay, atc, btn, wish = true }) {
+  const { layout, cart, wishlist } = useApp();
+  const money = useMoney();
+  const [busy, setBusy] = useState(false);
+  const off = p.compare && p.compare > p.price ? Math.round(((p.compare - p.price) * 100) / p.compare) : 0;
+  const url = `/products/${p.handle}`;
+  const label = atc || 'Add to Cart';
+  const add = async (e) => { e.preventDefault(); if (!p.variantId) return; setBusy(true); await cart.add(p.variantId, 1, { id: p.id, title: p.title, price: p.price }); setBusy(false); };
+  const vl = p.variantTitle && !p.title.toLowerCase().includes(p.variantTitle.toLowerCase()) ? p.variantTitle : '';
+  return (
+    <div className={`yd-pc${lay === 'row' ? ' yd-pc-row' : ''} yd-pc-btn-${btn || layout.store.cardBtn || 'navy'}`}>
+      <div className="yd-pc-media">
+        {p.best ? <span className="yd-pc-badge is-best">Bestseller</span> : off > 0 ? <span className="yd-pc-badge">{off}% OFF</span> : null}
+        {wish ? <button type="button" className={`yd-pc-wish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label={`Add ${p.title} to wishlist`} onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={20} /></button> : null}
+        <a href={url} className="yd-pc-img" tabIndex={-1} aria-hidden="true">{p.image ? <Img src={p.image} alt={p.alt || p.title} w={500} sizes="(min-width:1200px) 240px, 45vw" /> : <img src={asset('yd-product-1.jpg')} alt="" loading="lazy" />}</a>
+      </div>
+      <div className="yd-pc-body">
+        <a href={url} className="yd-pc-title"><h3>{p.title}{vl ? <> <span className="yd-pc-vt">({vl})</span></> : null}</h3></a>
+        {p.rating ? <div className="yd-pc-rating" aria-label={`${p.rating} out of 5`}><Stars value={p.rating} />{p.ratingCount ? <small>({p.ratingCount})</small> : null}</div> : <div className="yd-pc-rating is-empty" aria-hidden="true" />}
+        <div className="yd-pc-price"><b>{money(p.price)}</b>{off > 0 ? <s>{money(p.compare)}</s> : null}</div>
+        <form className="yd-pc-form" onSubmit={add}>
+          <button type="submit" className="yd-pc-btn" disabled={!p.available || busy}><Icon name="cart" size={17} /> <span>{p.available ? (busy ? 'Adding…' : label) : 'Sold out'}</span></button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function Crumbs({ items }) {
+  return (
+    <nav className="yd-crumbs" aria-label="Breadcrumb">
+      <a href="/"><Icon name="home" size={16} /> Home</a>
+      {items.map((x, i) => (
+        <React.Fragment key={i}><span>›</span>{x.url && i < items.length - 1 ? <a href={x.url}>{x.title}</a> : <b className="is-current">{x.title}</b>}</React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
+export async function api(path, body) {
+  const r = await fetch(`/api${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({ error: 'Network error' }));
+  if (!r.ok && !j.error) j.error = 'Something went wrong';
+  return j;
+}
+export const track = (name, data, eventID) => { try { if (window.fbq) window.fbq('track', name, data, eventID ? { eventID } : undefined); if (window.gtag) window.gtag('event', name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), data); } catch { /* ignore */ } };
+export const eid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);

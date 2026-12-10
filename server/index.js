@@ -1,0 +1,185 @@
+// Yamuna Desi Store – web server (Node.js, no framework).  Start: node server/index.js
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { config, ROOT } from './config.js';
+import { connect, db } from './db.js';
+import { migrate } from './schema.js';
+import { seed } from './seed.js';
+import { loadStore, visitorCountry, ctxFor, setting, settings, version } from './store.js';
+import { loadPage, layout, setHost } from './loaders.js';
+import { getCustomer, getAdmin, cleanupSessions } from './auth.js';
+import { getCart, totals } from './cart.js';
+import { handleShopApi, stripeWebhook } from './shop-api.js';
+import { handleAdminApi } from './admin-api.js';
+import { serveFile } from './files.js';
+import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
+import { esc, redirect, LRU } from './util.js';
+
+async function main() {
+// ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
+let startError = null;
+let ssr, manifest;
+try {
+  const dbu = config.databaseUrl;
+  if (dbu && !/^mysql:\/\//.test(dbu) && !/^sqlite:/.test(dbu)) throw new Error(`DATABASE_URL must start with mysql://  (now it starts with "${dbu.slice(0, 12)}…"). Format: mysql://USER:PASSWORD@HOST:3306/DATABASE`);
+  await connect();
+  await migrate();
+  await seed();
+  await loadStore();
+  if (!fs.existsSync(path.join(ROOT, 'dist', 'ssr.mjs'))) throw new Error('Build missing – the build command must be: npm run build');
+  ssr = await import(path.join(ROOT, 'dist', 'ssr.mjs'));
+  manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'build', 'manifest.json'), 'utf8'));
+} catch (e) {
+  startError = e;
+  console.error('START-UP FAILED:', e);
+}
+if (startError) {
+  const msg = String(startError.code ? `${startError.code}: ${startError.message}` : startError.message).replace(/:[^:@/]*@/, ':****@');
+  http.createServer((req, res) => {
+    res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`<!doctype html><meta name="robots" content="noindex"><body style="font-family:system-ui;max-width:720px;margin:60px auto;padding:0 20px"><h1>Store is starting up – setup problem</h1><p>The app could not start. Reason:</p><pre style="background:#fee;padding:14px;border-radius:8px;white-space:pre-wrap">${msg.replace(/</g, '&lt;')}</pre><p>Fix it in Hostinger → Environment variables (DATABASE_URL, APP_SECRET) and press Redeploy.</p></body>`);
+  }).listen(config.port, () => console.log('Setup-problem page on port', config.port));
+} else {
+setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
+
+// ---------- static files (theme pictures, css, js) with gzip/brotli kept in memory ----------
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.map': 'application/json' };
+const staticCache = new LRU(800, 24 * 3600 * 1000);
+function sendCompressed(req, res, status, type, body, headers = {}) {
+  const ae = String(req.headers['accept-encoding'] || '');
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  const h = { 'Content-Type': type, Vary: 'Accept-Encoding', ...headers };
+  if (buf.length > 1024 && /text|json|xml|javascript|svg/.test(type)) {
+    if (ae.includes('br')) { const z = zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }); res.writeHead(status, { ...h, 'Content-Encoding': 'br', 'Content-Length': z.length }); return res.end(z); }
+    if (ae.includes('gzip')) { const z = zlib.gzipSync(buf, { level: 6 }); res.writeHead(status, { ...h, 'Content-Encoding': 'gzip', 'Content-Length': z.length }); return res.end(z); }
+  }
+  res.writeHead(status, { ...h, 'Content-Length': buf.length });
+  res.end(buf);
+}
+function serveStatic(req, res, urlPath) {
+  const file = path.normalize(path.join(ROOT, 'public', decodeURIComponent(urlPath)));
+  if (!file.startsWith(path.join(ROOT, 'public'))) return false;
+  const ae = String(req.headers['accept-encoding'] || '');
+  const enc = ae.includes('br') ? 'br' : ae.includes('gzip') ? 'gzip' : '';
+  const key = `${file}:${enc}`;
+  let hit = staticCache.get(key);
+  if (!hit) {
+    let st; try { st = fs.statSync(file); } catch { return false; }
+    if (!st.isFile()) return false;
+    const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    let data = fs.readFileSync(file), encoding = '';
+    if (enc && /text|javascript|json|svg|xml/.test(type) && data.length > 1024) {
+      data = enc === 'br' ? zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }) : zlib.gzipSync(data, { level: 9 });
+      encoding = enc;
+    }
+    hit = staticCache.set(key, { data, type, encoding, etag: `"${st.size.toString(36)}-${st.mtimeMs.toString(36)}"` });
+  }
+  if (req.headers['if-none-match'] === hit.etag) { res.writeHead(304); res.end(); return true; }
+  const longCache = /^\/(build|t)\//.test(urlPath) && (/[.-][a-z0-9]{8}\.(js|css)$/i.test(urlPath) || /^\/t\//.test(urlPath));
+  res.writeHead(200, { 'Content-Type': hit.type, 'Content-Length': hit.data.length, ETag: hit.etag, Vary: 'Accept-Encoding', 'Cache-Control': longCache ? 'public, max-age=31536000, immutable' : 'public, max-age=3600', ...(hit.encoding ? { 'Content-Encoding': hit.encoding } : {}) });
+  res.end(hit.data);
+  return true;
+}
+
+// ---------- HTML shell ----------
+function headTags(seo, s, lay) {
+  const t = [];
+  t.push(`<title>${esc(seo.title)}</title>`);
+  if (seo.description) t.push(`<meta name="description" content="${esc(seo.description)}">`);
+  if (seo.canonical && !seo.noindex) t.push(`<link rel="canonical" href="${esc(seo.canonical)}">`);
+  if (seo.noindex) t.push('<meta name="robots" content="noindex,follow">');
+  t.push(`<meta property="og:site_name" content="${esc(s.store_name)}"><meta property="og:type" content="${seo.type || 'website'}"><meta property="og:title" content="${esc(seo.title)}">`);
+  if (seo.description) t.push(`<meta property="og:description" content="${esc(seo.description)}">`);
+  if (seo.canonical) t.push(`<meta property="og:url" content="${esc(seo.canonical)}">`);
+  if (seo.image) t.push(`<meta property="og:image" content="${esc(seo.image.startsWith('/') ? (s.public_url || '') + seo.image : seo.image)}"><meta name="twitter:card" content="summary_large_image">`);
+  if (s.google_verification) t.push(`<meta name="google-site-verification" content="${esc(s.google_verification)}">`);
+  if (s.bing_verification) t.push(`<meta name="msvalidate.01" content="${esc(s.bing_verification)}">`);
+  for (const j of seo.jsonld || []) t.push(`<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`);
+  // marketing tags (only when set in Admin → Marketing)
+  if (s.gtm_id) t.push(`<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','${esc(s.gtm_id)}');</script>`);
+  if (s.ga4_id || s.google_ads_id) t.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(s.ga4_id || s.google_ads_id)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());${s.ga4_id ? `gtag('config','${esc(s.ga4_id)}');` : ''}${s.google_ads_id ? `gtag('config','${esc(s.google_ads_id)}');` : ''}</script>`);
+  if (s.meta_pixel_id) t.push(`<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${esc(s.meta_pixel_id)}');</script>`);
+  if (s.head_html) t.push(s.head_html);
+  return t.join('\n');
+}
+function page(req, res, status, state, seo) {
+  const s = settings();
+  const html = ssr.render(state);
+  const colors = `:root{--yd-navy:${s.color_navy};--ys-navy:${s.color_navy};--yd-orange:${s.color_orange};--ys-orange:${s.color_orange};--yd-red:${s.color_orange};--yd-cream-2:${s.color_cream};--yd-text:${s.color_text}}html body .yd-news{background:${s.color_navy}}`;
+  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.shopify.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/t/theme.css?v=${manifest.css}"><style>${colors}</style>
+<link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png')}">${headTags(seo, s, state.layout)}
+<link rel="modulepreload" href="/build/${manifest.shop}"></head>
+<body class="yd-body">${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
+<script>window.__STATE__=${JSON.stringify(state).replace(/</g, '\\u003c')}</script><script type="module" src="/build/${manifest.shop}"></script>${s.body_html || ''}</body></html>`;
+  sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+}
+function adminShell(req, res) {
+  const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="/t/yd-logo-icon-filled.png"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
+  sendCompressed(req, res, 200, 'text/html; charset=utf-8', doc, { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
+}
+
+// ---------- redirects (old Shopify URLs etc.) ----------
+const SHOPIFY_PATHS = [[/^\/collections\/[^/]+\/products\/([^/]+)$/, '/products/$1'], [/^\/collections\/vendors$/, '/pages/brands'], [/^\/pages\/account$/, '/account'], [/^\/account\/(orders|addresses)(\/.*)?$/, '/account'], [/^\/blogs\/[^/]+.*$/, '/']];
+async function findRedirect(p) {
+  const r = await db.get('SELECT to_path, code FROM redirects WHERE from_path = ?', [p.slice(0, 190)]);
+  if (r) return r;
+  for (const [re, to] of SHOPIFY_PATHS) if (re.test(p)) return { to_path: p.replace(re, to), code: 301 };
+  return null;
+}
+
+async function handle(req, res) {
+  const u = new URL(req.url, 'http://x');
+  let p = u.pathname;
+  const query = Object.fromEntries(u.searchParams);
+  if (req.headers.host) setHost(`${String(req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http')).split(',')[0]}://${req.headers.host}`);
+  if (p.length > 1 && p.endsWith('/')) return redirect(res, p.replace(/\/+$/, '') + u.search, 301);
+  if (p.startsWith('/t/') || p.startsWith('/build/')) { if (serveStatic(req, res, p)) return; res.writeHead(404); return res.end(); }
+  if (p.startsWith('/files/')) return serveFile(res, p.slice(7), query.w);
+  if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
+  if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });
+  let m = p.match(/^\/sitemap-([a-z0-9-]+)\.xml$/);
+  if (m) { const x = await sitemapPart(m[1]); if (x) return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', x, { 'Cache-Control': 'public, max-age=3600' }); }
+  if ((m = p.match(/^\/feeds\/(meta|google)\.(csv|tsv)$/))) {
+    const sep = m[2] === 'tsv' ? '\t' : ',';
+    res.writeHead(200, { 'Content-Type': `text/${m[2] === 'tsv' ? 'tab-separated-values' : 'csv'}; charset=utf-8`, 'Cache-Control': 'public, max-age=1800' });
+    res.write(FEED_COLS.join(sep) + '\n');
+    for await (const row of feedRows(query.country)) res.write(FEED_COLS.map((c) => (sep === ',' ? csvCell(row[c]) : String(row[c] ?? '').replace(/[\t\n\r]/g, ' '))).join(sep) + '\n');
+    return res.end();
+  }
+  if (p === '/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
+  if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
+  if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);
+  if (p === '/admin' || p.startsWith('/admin/')) return adminShell(req, res);
+  if (p === '/favicon.ico') return redirect(res, setting('favicon') || '/t/yd-logo-icon-filled.png', 302);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+
+  // storefront page (server-rendered React)
+  const country = visitorCountry(req);
+  const ctx = ctxFor(country);
+  const [user, admin] = await Promise.all([getCustomer(req), getAdmin(req)]);
+  const data = await loadPage(p, query, ctx, admin ? { ...(user || {}), admin: true } : user);
+  if (data.status === 404) { const r = await findRedirect(p); if (r) return redirect(res, r.to_path, r.code); }
+  if ((p === '/account' && !user) || ((p === '/account/login' || p === '/account/register') && user)) return redirect(res, user ? '/account' : '/account/login');
+  const cart = await getCart(req, res);
+  const lay = await layout(ctx, user, cart.items.reduce((s2, x) => s2 + x.q, 0));
+  page(req, res, data.status || 200, { layout: lay, page: data, path: p, query, v: version }, data.seo);
+}
+
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.error(new Date().toISOString(), req.method, req.url, e);
+    if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<h1>Sorry, something went wrong.</h1><p>Please try again in a moment.</p>'); }
+  });
+});
+server.keepAliveTimeout = 65000;
+server.listen(config.port, () => console.log(`${setting('store_name')} running on http://localhost:${config.port}  (database: ${config.databaseUrl.startsWith('mysql') ? 'MySQL' : 'SQLite'})`));
+process.on('unhandledRejection', (e) => console.error('unhandled', e));
+}
+}
+
+main().catch((e) => { console.error('START-UP FAILED:', e); });

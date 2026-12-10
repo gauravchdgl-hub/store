@@ -1,0 +1,70 @@
+// Database tables. Same structure on MySQL and SQLite.
+import { db, driver } from './db.js';
+
+export async function migrate() {
+  const my = driver === 'mysql';
+  const ID = my ? 'BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+  const S = (n = 191) => `VARCHAR(${n})`;
+  const TXT = my ? 'MEDIUMTEXT' : 'TEXT';
+  const BLOB = my ? 'LONGBLOB' : 'BLOB';
+  const M = 'DECIMAL(12,2)';
+  const E = my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+  const tables = [
+    `CREATE TABLE IF NOT EXISTS settings (k ${S(100)} PRIMARY KEY, v ${TXT})${E}`,
+    `CREATE TABLE IF NOT EXISTS admins (id ${ID}, email ${S()} NOT NULL UNIQUE, name ${S(120)}, password_hash ${S(255)} NOT NULL, role ${S(20)} NOT NULL DEFAULT 'owner', created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS sessions (id ${S(64)} PRIMARY KEY, kind ${S(10)} NOT NULL, user_id BIGINT NOT NULL, expires_at DATETIME NOT NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS customers (id ${ID}, email ${S()} NOT NULL UNIQUE, first_name ${S(100)}, last_name ${S(100)}, phone ${S(40)}, password_hash ${S(255)}, accepts_marketing TINYINT NOT NULL DEFAULT 0, country ${S(2)}, addresses TEXT, note TEXT, orders_count INT NOT NULL DEFAULT 0, total_spent ${M} NOT NULL DEFAULT 0, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS categories (id ${ID}, parent_id BIGINT NULL, title ${S(200)} NOT NULL, handle ${S()} NOT NULL UNIQUE, level TINYINT NOT NULL DEFAULT 1, sort INT NOT NULL DEFAULT 0, description TEXT, image ${S(600)}, banner ${S(600)}, banner_mobile ${S(600)}, seo_title ${S(255)}, seo_description ${S(500)}, product_count INT NOT NULL DEFAULT 0)${E}`,
+    `CREATE TABLE IF NOT EXISTS brands (id ${ID}, name ${S(200)} NOT NULL, handle ${S()} NOT NULL UNIQUE, tagline ${S(255)}, description TEXT, logo ${S(600)}, banner ${S(600)}, data TEXT, seo_title ${S(255)}, seo_description ${S(500)}, product_count INT NOT NULL DEFAULT 0)${E}`,
+    `CREATE TABLE IF NOT EXISTS products (id ${ID}, handle ${S()} NOT NULL UNIQUE, title ${S(255)} NOT NULL, body_html ${TXT}, brand_id BIGINT NULL, category_id BIGINT NULL, product_type ${S(120)}, tags TEXT, status ${S(10)} NOT NULL DEFAULT 'active', tax_class ${S(10)} NOT NULL DEFAULT 'standard', info ${TXT}, option_names TEXT, seo_title ${S(255)}, seo_description ${S(500)}, image ${S(600)}, image_alt ${S(255)}, price_min ${M} NOT NULL DEFAULT 0, price_max ${M} NOT NULL DEFAULT 0, compare_max ${M} NULL, available TINYINT NOT NULL DEFAULT 1, total_stock INT NOT NULL DEFAULT 0, variant_count INT NOT NULL DEFAULT 1, sold INT NOT NULL DEFAULT 0, rating DECIMAL(3,2) NULL, rating_count INT NOT NULL DEFAULT 0, search_text TEXT, created_at DATETIME, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS variants (id ${ID}, product_id BIGINT NOT NULL, title ${S(200)} NOT NULL, option1 ${S(120)}, option2 ${S(120)}, option3 ${S(120)}, sku ${S(120)}, barcode ${S(60)}, price ${M} NOT NULL DEFAULT 0, compare_at ${M} NULL, cost ${M} NULL, stock INT NOT NULL DEFAULT 0, track TINYINT NOT NULL DEFAULT 1, continue_selling TINYINT NOT NULL DEFAULT 0, weight_g INT NOT NULL DEFAULT 0, image ${S(600)}, sort INT NOT NULL DEFAULT 0)${E}`,
+    `CREATE TABLE IF NOT EXISTS product_images (id ${ID}, product_id BIGINT NOT NULL, url ${S(600)} NOT NULL, alt ${S(255)}, sort INT NOT NULL DEFAULT 0)${E}`,
+    `CREATE TABLE IF NOT EXISTS product_categories (product_id BIGINT NOT NULL, category_id BIGINT NOT NULL, PRIMARY KEY (category_id, product_id))${E}`,
+    `CREATE TABLE IF NOT EXISTS menus (handle ${S(100)} PRIMARY KEY, title ${S(120)}, items ${TXT})${E}`,
+    `CREATE TABLE IF NOT EXISTS pages (id ${ID}, handle ${S()} NOT NULL UNIQUE, title ${S(255)} NOT NULL, body ${TXT}, template ${S(40)} NOT NULL DEFAULT 'page', sections ${TXT}, seo_title ${S(255)}, seo_description ${S(500)}, published TINYINT NOT NULL DEFAULT 1, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS templates (k ${S(60)} PRIMARY KEY, data ${TXT}, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS countries (code CHAR(2) PRIMARY KEY, name ${S(80)} NOT NULL, currency CHAR(3) NOT NULL DEFAULT 'USD', tax_rate DECIMAL(5,2) NOT NULL DEFAULT 0, tax_reduced DECIMAL(5,2) NOT NULL DEFAULT 0, tax_included TINYINT NOT NULL DEFAULT 0, tax_label ${S(30)} NOT NULL DEFAULT 'Tax', shipping_fee ${M} NOT NULL DEFAULT 0, free_over ${M} NOT NULL DEFAULT 0, delivery_days ${S(40)}, active TINYINT NOT NULL DEFAULT 1, sort INT NOT NULL DEFAULT 100)${E}`,
+    `CREATE TABLE IF NOT EXISTS currencies (code CHAR(3) PRIMARY KEY, symbol ${S(8)} NOT NULL, rate DECIMAL(16,6) NOT NULL DEFAULT 1, decimals TINYINT NOT NULL DEFAULT 2, rounding ${S(10)} NOT NULL DEFAULT 'none', active TINYINT NOT NULL DEFAULT 1)${E}`,
+    `CREATE TABLE IF NOT EXISTS discounts (code ${S(60)} PRIMARY KEY, type ${S(20)} NOT NULL DEFAULT 'percent', value ${M} NOT NULL DEFAULT 0, min_subtotal ${M} NOT NULL DEFAULT 0, first_order_only TINYINT NOT NULL DEFAULT 0, usage_limit INT NOT NULL DEFAULT 0, used INT NOT NULL DEFAULT 0, starts_at DATETIME NULL, ends_at DATETIME NULL, active TINYINT NOT NULL DEFAULT 1)${E}`,
+    `CREATE TABLE IF NOT EXISTS carts (id ${S(64)} PRIMARY KEY, customer_id BIGINT NULL, items TEXT, discount_code ${S(60)}, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS orders (id ${ID}, number ${S(30)} NOT NULL UNIQUE, token ${S(40)} NOT NULL, customer_id BIGINT NULL, email ${S()} NOT NULL, phone ${S(40)}, status ${S(20)} NOT NULL DEFAULT 'pending', country CHAR(2) NOT NULL, currency CHAR(3) NOT NULL, fx_rate DECIMAL(16,6) NOT NULL DEFAULT 1, subtotal ${M} NOT NULL, discount ${M} NOT NULL DEFAULT 0, shipping ${M} NOT NULL DEFAULT 0, tax ${M} NOT NULL DEFAULT 0, total ${M} NOT NULL, total_base ${M} NOT NULL DEFAULT 0, tax_included TINYINT NOT NULL DEFAULT 0, discount_code ${S(60)}, shipping_address TEXT, note TEXT, payment_method ${S(30)}, payment_ref ${S(120)}, tracking ${S(120)}, carrier ${S(60)}, ip ${S(60)}, user_agent ${S(255)}, fbp ${S(120)}, fbc ${S(255)}, created_at DATETIME, paid_at DATETIME NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS order_items (id ${ID}, order_id BIGINT NOT NULL, product_id BIGINT NULL, variant_id BIGINT NULL, title ${S(255)} NOT NULL, variant_title ${S(200)}, sku ${S(120)}, image ${S(600)}, qty INT NOT NULL, price ${M} NOT NULL, tax_rate DECIMAL(5,2) NOT NULL DEFAULT 0, total ${M} NOT NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS order_events (id ${ID}, order_id BIGINT NOT NULL, kind ${S(30)} NOT NULL, message TEXT, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS redirects (from_path ${S()} PRIMARY KEY, to_path ${S(600)} NOT NULL, code SMALLINT NOT NULL DEFAULT 301)${E}`,
+    `CREATE TABLE IF NOT EXISTS files (id ${S(40)} PRIMARY KEY, name ${S(255)}, mime ${S(60)} NOT NULL, size INT NOT NULL, data ${BLOB} NOT NULL, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS subscribers (email ${S()} PRIMARY KEY, source ${S(40)}, created_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS otp_codes (k ${S()} PRIMARY KEY, code_hash ${S(80)} NOT NULL, tries INT NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL)${E}`,
+    `CREATE TABLE IF NOT EXISTS jobs (k ${S(60)} PRIMARY KEY, status ${S(20)}, done INT NOT NULL DEFAULT 0, total INT NOT NULL DEFAULT 0, message TEXT, updated_at DATETIME)${E}`,
+    `CREATE TABLE IF NOT EXISTS messages (id ${ID}, name ${S(120)}, email ${S()}, phone ${S(40)}, subject ${S(200)}, body TEXT, created_at DATETIME)${E}`,
+  ];
+  for (const t of tables) await db.exec(t);
+  const idx = [
+    ['idx_products_status_sold', 'products', 'status, sold'],
+    ['idx_products_brand', 'products', 'brand_id, status'],
+    ['idx_products_cat', 'products', 'category_id'],
+    ['idx_products_price', 'products', 'price_min'],
+    ['idx_products_created', 'products', 'created_at'],
+    ['idx_pc_product', 'product_categories', 'product_id'],
+    ['idx_variants_product', 'variants', 'product_id'],
+    ['idx_variants_sku', 'variants', 'sku'],
+    ['idx_images_product', 'product_images', 'product_id, sort'],
+    ['idx_categories_parent', 'categories', 'parent_id, sort'],
+    ['idx_orders_created', 'orders', 'created_at'],
+    ['idx_orders_customer', 'orders', 'customer_id'],
+    ['idx_orders_email', 'orders', 'email'],
+    ['idx_orders_status', 'orders', 'status'],
+    ['idx_items_order', 'order_items', 'order_id'],
+    ['idx_events_order', 'order_events', 'order_id'],
+    ['idx_sessions_exp', 'sessions', 'expires_at'],
+  ];
+  for (const [name, table, cols] of idx) {
+    if (my) {
+      const exists = await db.val('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?', [table, name]);
+      if (!exists) await db.exec(`CREATE INDEX ${name} ON ${table} (${cols})`);
+    } else await db.exec(`CREATE INDEX IF NOT EXISTS ${name} ON ${table} (${cols})`);
+  }
+  if (my) {
+    const ft = await db.val("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'products' AND index_name = 'ft_products'");
+    if (!ft) await db.exec('CREATE FULLTEXT INDEX ft_products ON products (title, search_text)');
+  }
+}

@@ -1,0 +1,178 @@
+[
+ {
+  "id": "yd_why",
+  "type": "yd-features",
+  "settings": {
+   "heading": "Why Shop Yamuna Desi Store?",
+   "style": "cream",
+   "pt": 24,
+   "pb": 28
+  },
+  "blocks": [
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "plane",
+     "title": "International Shipping",
+     "text": "Worldwide"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "shield",
+     "title": "100% Genuine Products",
+     "text": "From Trusted Indian Brands"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "returns",
+     "title": "Easy Returns",
+     "text": "Subject to Policy"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "support",
+     "title": "Dedicated Support",
+     "text": "Quick & Friendly Assistance"
+    }
+   }
+  ]
+ },
+ {
+  "id": "yd_strip",
+  "type": "yd-india-strip",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "item",
+    "settings": {
+     "icon": "bowl",
+     "label": "Traditional\nSpices"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "basket",
+     "label": "Handmade\nHandicrafts"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "plant",
+     "label": "Herbal\nProducts"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "cup",
+     "label": "Ayurvedic\nProducts"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "lamp",
+     "label": "Indian\nSnacks"
+    }
+   }
+  ]
+ },
+ {
+  "id": "yd_footer",
+  "type": "yd-footer",
+  "settings": {
+   "facebook": "https://facebook.com",
+   "instagram": "https://instagram.com",
+   "youtube": "https://youtube.com",
+   "pinterest": "",
+   "dark": true,
+   "bg": "#111111",
+   "text_color": "#e6e6e6",
+   "heading_color": "#ffffff",
+   "bar_bg": "#111111",
+   "bar_text": "#ffffff",
+   "show_art": false,
+   "whatsapp": "918595553056",
+   "show_news": true,
+   "tagline": ""
+  },
+  "blocks": [
+   {
+    "type": "menu",
+    "settings": {
+     "heading": "Shop by Category",
+     "fallback": "Groceries | /collections/groceries\nHealth & Wellness | /collections/health-wellness\nBeauty & Personal Care | /collections/beauty-and-personal-care\nBaby & Kids | /collections/baby-kids\nHome & Kitchen | /collections/home-kitchen\nPets | /collections/pets\nFashion | /collections/fashion"
+    }
+   },
+   {
+    "type": "menu",
+    "settings": {
+     "heading": "Customer Support",
+     "fallback": "Contact Us | /pages/contact\nTrack Your Order | /pages/track-order\nReturns & Refunds | /policies/refund-policy\nShipping Information | /policies/shipping-policy\nFAQs | /pages/faqs\nHelp Center | /pages/contact"
+    }
+   },
+   {
+    "type": "menu",
+    "settings": {
+     "heading": "Policies",
+     "fallback": "Privacy Policy | /policies/privacy-policy\nTerms & Conditions | /policies/terms-of-service\nRefund & Return Policy | /policies/refund-policy\nShipping Policy | /policies/shipping-policy\nPayment Information | /pages/payment-info"
+    }
+   },
+   {
+    "type": "menu",
+    "settings": {
+     "heading": "About Us",
+     "fallback": "Our Story | /pages/about-us\nWhy Choose Us | /pages/about-us\nBrands | /pages/brands\nCareers | /pages/careers"
+    }
+   }
+  ]
+ },
+ {
+  "id": "yd_bnav",
+  "type": "yd-bottom-nav",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "item",
+    "settings": {
+     "icon": "home",
+     "label": "Home",
+     "action": "link",
+     "link": "/"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "grid",
+     "label": "Categories",
+     "action": "menu"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "percent",
+     "label": "Offers",
+     "action": "link"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "user",
+     "label": "Account",
+     "action": "account"
+    }
+   }
+  ]
+ }
+]
