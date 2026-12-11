@@ -52,6 +52,7 @@ export async function marketsData() {
     categories: await db.all('SELECT id, parent_id, title, level FROM categories ORDER BY level, sort, title'),
     brands: await db.all('SELECT id, name FROM brands ORDER BY name'),
     methods: await db.all('SELECT * FROM shipping_methods ORDER BY sort, id'),
+    primary: setting('default_country', 'US'),
     detect: { mode: setting('geo_detect', 'auto'), language: setting('geo_language') === '1', locate: setting('geo_locate_button', '1') === '1', places: !!setting('google_places_key') },
   };
 }

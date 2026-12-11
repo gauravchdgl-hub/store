@@ -10,12 +10,11 @@ import { HomeDashboard } from './home.jsx';
 import { EmailTemplates } from './emails.jsx';
 import { CustomerView } from './customer.jsx';
 import { Reviews } from './reviews.jsx';
-import { ShippingMethods } from './shipping.jsx';
 import { MediaPage, MediaPicker } from './media.jsx';
 import { OptionsBuilder } from './options.jsx';
 import { useDraftEditor, PublishBar, PreviewFrame, WithPreview, PreviewToggle, usePreviewToggle } from './preview.jsx';
 import { StatusCard, PaymentCard, InvoiceCard, MessagesCard, ShipGlobalCard } from './orders.jsx';
-import Markets from './markets.jsx';
+import Markets, { MARKET_MENU } from './markets.jsx';
 import { call, Ctx, useAdmin, fmt, date, useLoad, go, A, Card, Field, Input, Area, Select, Check, Badge, Empty, Pager, useToast, SaveBar, ImageField, RichText } from './kit.jsx';
 
 function Dashboard() {
@@ -738,12 +737,9 @@ function SettingsPage({ tab = 'general' }) {
       {tab === 'general' ? <div className="cols">
         <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} /><Input label="Store website (with https)" value={s.public_url} onChange={up('public_url')} placeholder="https://desistoreeurope.store" help="Used for SEO links, sitemaps, feeds and e-mails." />
           <Input label="Order number prefix" value={s.order_prefix} onChange={up('order_prefix')} /><Select label="Base currency (prices in admin)" value={s.base_currency} onChange={up('base_currency')} options={['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD']} help="Change only before you add prices." /><Input label="Default country (when we cannot tell)" value={s.default_country} onChange={up('default_country')} placeholder="US" /></Card>
-        <Card title="Visitor country (prices, currency, phone code)">
-          <Select label="Detect the visitor's country" value={s.geo_detect || 'auto'} onChange={up('geo_detect')} options={[['auto', 'Automatically – from the browser time zone (recommended)'], ['default', 'Always start with the default country']]} help="Used only until the customer picks a country in “Deliver to”. Behind Cloudflare the IP country is used first." />
-          <Check label="Also use the browser language (e.g. en-GB → United Kingdom)" value={s.geo_language === '1'} onChange={up('geo_language')} />
-          <p className="muted small">Off is safer: many customers in India have an “English (UK)” browser.</p>
-          <Check label="Show “Use my location” in Deliver to (Google Maps)" value={(s.geo_locate_button || '1') === '1'} onChange={up('geo_locate_button')} />
-          <p className="muted small">Needs the Google Maps key (Settings → Countries → Address suggestions) with the <b>Geocoding API</b> switched on in Google Cloud.</p>
+        <Card title="Countries, prices & delivery">
+          <p className="small">Countries, states, markup %, taxes, currency, delivery rates, payment gateways per country and visitor country detection are managed in <b>Markets &amp; Pricing</b>.</p>
+          <A to="/markets?tab=markets" className="btn">Open Markets &amp; Pricing →</A>
         </Card>
         <Card title="Contact & legal"><Input label="Store email" value={s.store_email} onChange={up('store_email')} /><Input label="Phone" value={s.store_phone} onChange={up('store_phone')} /><Input label="WhatsApp number (with country code)" value={s.whatsapp} onChange={up('whatsapp')} /><Area label="Company address (invoices)" rows={3} value={s.store_address} onChange={up('store_address')} /><Input label="Tax / VAT / GST number" value={s.tax_number} onChange={up('tax_number')} /></Card>
         <Card title="Brand"><ImageField label="Logo" value={s.logo} onChange={up('logo')} /><ImageField label="Logo (white, for the dark footer)" value={s.logo_white} onChange={up('logo_white')} /><ImageField label="Favicon" value={s.favicon} onChange={up('favicon')} />
@@ -885,75 +881,6 @@ Authorization: Bearer <secret>
   );
 }
 
-function Regions({ countries: list }) {
-  const toast = useToast();
-  const [cc, setCc] = useState(list.find((x) => x.code === 'US') ? 'US' : list[0]?.code || 'US');
-  const { data, reload } = useLoad(() => call(`/regions?country=${cc}`), [cc]);
-  const [rows, setRows] = useState(null);
-  useEffect(() => { if (data) setRows(data.regions.map((r) => ({ ...r, tax_rate: r.tax_rate ?? '', tax_reduced: r.tax_reduced ?? '' }))); }, [data]);
-  const up = (i, k, v) => { const n = [...rows]; n[i] = { ...n[i], [k]: v }; setRows(n); };
-  const save = async () => { try { await call('/regions', { country: cc, regions: rows }); toast('States saved'); reload(); } catch (e) { toast(e.message, true); } };
-  return (
-    <Card title="States / provinces – tax and price change" actions={<div className="row"><select value={cc} onChange={(e) => setCc(e.target.value)}>{list.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</select><button className="btn primary" onClick={save}>Save states</button></div>} pad={false}>
-      {!rows ? <Empty>Loading…</Empty> : (
-        <div className="scrollx"><table className="tbl ctry"><thead><tr><th>On</th><th>Code</th><th>Name</th><th>Tax %</th><th>Food tax %</th><th>Price +/- %</th><th /></tr></thead>
-          <tbody>{rows.filter((r) => !r.delete).map((r) => { const i = rows.indexOf(r); return (
-            <tr key={r.code} className={r.active ? '' : 'dim'}><td><input type="checkbox" checked={!!r.active} onChange={(e) => up(i, 'active', e.target.checked ? 1 : 0)} /></td><td><b>{r.code}</b></td><td><input value={r.name} onChange={(e) => up(i, 'name', e.target.value)} /></td>
-              <td><input value={r.tax_rate} placeholder="country" onChange={(e) => up(i, 'tax_rate', e.target.value)} /></td><td><input value={r.tax_reduced} placeholder="= tax %" onChange={(e) => up(i, 'tax_reduced', e.target.value)} /></td>
-              <td><input value={r.price_adjust} onChange={(e) => up(i, 'price_adjust', e.target.value)} /></td><td><button className="x" title="Remove" onClick={() => up(i, 'delete', true)}>✕</button></td></tr>); })}
-            <tr><td colSpan={7}><button className="btn ghost" onClick={() => { const code = prompt('State / province code (e.g. ON, CA, NSW)'); const name = code && prompt('Name'); if (code && name) setRows([...rows, { country: cc, code: code.toUpperCase(), name, tax_rate: '', tax_reduced: '', price_adjust: 0, active: 1 }]); }}>+ Add state / province</button></td></tr></tbody></table></div>
-      )}
-      <p className="muted small pad">Empty tax = the country rate is used. “Price +/- %” is added on top of the country change (e.g. country +10 and state +5 → 15.5% higher). Customers choose their state in the “Ship to” picker and at checkout; the price of the delivery address’ state is charged. <b>Check state tax rates with your accountant.</b></p>
-    </Card>
-  );
-}
-function PlacesKey() {
-  const toast = useToast();
-  const { data } = useLoad(() => call('/settings'), []);
-  const [k, setK] = useState(null);
-  useEffect(() => { if (data && k === null) setK(data.settings?.google_places_key || ''); }, [data]);
-  if (k === null) return null;
-  return (
-    <Card title="Address suggestions at checkout (Google)">
-      <Input label="Google Maps / Places API key (browser key)" value={k} onChange={setK} placeholder="AIza…" help="Google Cloud → APIs & Services: enable “Places API (New)” and “Maps JavaScript API”, create an API key, restrict it to https://desistoreeurope.store/* and to those two APIs. Empty = normal address form." />
-      <button className="btn" onClick={async () => { try { await call('/settings', { settings: { google_places_key: k.trim() } }); toast('Saved'); } catch (e) { toast(e.message, true); } }}>Save key</button>
-    </Card>
-  );
-}
-function Countries() {
-  const toast = useToast();
-  const { data, reload } = useLoad(() => call('/countries'), []);
-  const [c, setC] = useState(null), [cur, setCur] = useState(null);
-  useEffect(() => { if (data) { setC(data.countries); setCur(data.currencies); } }, [data]);
-  if (!c) return <Empty>Loading…</Empty>;
-  const upC = (i, k, v) => { const n = [...c]; n[i] = { ...n[i], [k]: v }; setC(n); };
-  const upK = (i, k, v) => { const n = [...cur]; n[i] = { ...n[i], [k]: v }; setCur(n); };
-  const save = async () => { try { await call('/countries', { countries: c, currencies: cur }); toast('Saved'); reload(); } catch (e) { toast(e.message, true); } };
-  return (
-    <>
-      <div className="pagehead"><A to="/settings" className="back">←</A><h1>Countries, tax & currency</h1><button className="btn primary" onClick={save}>Save</button></div>
-      <Card title="Where you sell" pad={false}>
-        <div className="scrollx"><table className="tbl ctry"><thead><tr><th>On</th><th>Country</th><th>Currency</th><th>Tax %</th><th>Food tax %</th><th>Tax in price</th><th>Label</th><th>Shipping fee</th><th>Free from</th><th>Delivery time</th><th title="Change all product prices in this country by this percentage">Price +/- %</th><th title="Minimum order (base currency, products after discount)">Min. order</th></tr></thead>
-          <tbody>{c.map((x, i) => <tr key={x.code} className={x.active ? '' : 'dim'}><td><input type="checkbox" checked={!!x.active} onChange={(e) => upC(i, 'active', e.target.checked ? 1 : 0)} /></td><td><b>{x.code}</b> {x.name}</td>
-            <td><select value={x.currency} onChange={(e) => upC(i, 'currency', e.target.value)}>{cur.map((k) => <option key={k.code}>{k.code}</option>)}</select></td>
-            <td><input value={x.tax_rate} onChange={(e) => upC(i, 'tax_rate', e.target.value)} /></td><td><input value={x.tax_reduced} onChange={(e) => upC(i, 'tax_reduced', e.target.value)} /></td>
-            <td><input type="checkbox" checked={!!x.tax_included} onChange={(e) => upC(i, 'tax_included', e.target.checked ? 1 : 0)} /></td><td><input value={x.tax_label} onChange={(e) => upC(i, 'tax_label', e.target.value)} /></td>
-            <td><input value={x.shipping_fee} onChange={(e) => upC(i, 'shipping_fee', e.target.value)} /></td><td><input value={x.free_over} onChange={(e) => upC(i, 'free_over', e.target.value)} /></td><td><input value={x.delivery_days || ''} onChange={(e) => upC(i, 'delivery_days', e.target.value)} /></td><td><input value={x.price_adjust ?? 0} onChange={(e) => upC(i, 'price_adjust', e.target.value)} /></td><td><input value={x.min_order ?? 0} onChange={(e) => upC(i, 'min_order', e.target.value)} /></td></tr>)}
-            <tr><td colSpan={12}><button className="btn ghost" onClick={() => { const code = prompt('2-letter country code (e.g. ZA)'); const name = code && prompt('Country name'); if (code && name) setC([...c, { code: code.toUpperCase(), name, currency: 'USD', tax_rate: 0, tax_reduced: 0, tax_included: 0, tax_label: 'Tax', shipping_fee: 14.99, free_over: 99, active: 1 }]); }}>+ Add country</button></td></tr></tbody></table></div>
-        <p className="muted small pad">Shipping fee and “free from” are in your base currency. Tax rates are pre-filled (2026) but <b>check them with your accountant</b> – e.g. EU IOSS, UK, Australia and Norway rules for imported low-value goods. “Tax in price” on = prices shown with tax (EU/UK/AU style); off = tax added at checkout (US/CA style; set the rate if you collect sales tax).</p>
-      </Card>
-      <p className="muted small">“Price +/- %”: 10 = all prices 10% higher in that country, −5 = 5% lower (on top of the exchange rate). “Min. order”: customers cannot check out below this amount (base currency; 0 = no minimum).</p>
-      <Regions countries={c.filter((x) => x.active)} />
-      <PlacesKey />
-      <Card title="Currencies" actions={<button className="btn" onClick={async () => { try { const r = await call('/currencies/update-rates', {}); toast(`Updated ${r.updated} rates`); reload(); } catch (e) { toast(e.message, true); } }}>Update exchange rates</button>} pad={false}>
-        <table className="tbl"><thead><tr><th>Code</th><th>Symbol</th><th>Rate (per 1 base)</th><th>Decimals</th><th>Rounding</th></tr></thead>
-          <tbody>{cur.map((k, i) => <tr key={k.code}><td><b>{k.code}</b></td><td><input value={k.symbol} onChange={(e) => upK(i, 'symbol', e.target.value)} /></td><td><input value={k.rate} onChange={(e) => upK(i, 'rate', e.target.value)} /></td><td><input value={k.decimals} onChange={(e) => upK(i, 'decimals', e.target.value)} /></td><td><select value={k.rounding} onChange={(e) => upK(i, 'rounding', e.target.value)}><option value="none">Exact</option><option value="0.99">Ends in .99</option><option value="whole">Whole number</option></select></td></tr>)}
-            <tr><td colSpan={5}><button className="btn ghost" onClick={() => { const code = prompt('3-letter currency code (e.g. ZAR)'); if (code) setCur([...cur, { code: code.toUpperCase(), symbol: code.toUpperCase() + ' ', rate: 1, decimals: 2, rounding: 'none' }]); }}>+ Add currency</button></td></tr></tbody></table>
-      </Card>
-    </>
-  );
-}
-
 function Redirects() {
   const toast = useToast();
   const { data, reload } = useLoad(() => call('/redirects'), []);
@@ -1044,7 +971,7 @@ const NAV = [
   ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands'], ['/reviews', 'star', 'Reviews'], ['/media', 'image', 'Files']]],
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
 ];
-const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['shipglobal', 'ShipGlobal', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/shipping', 'Shipping methods', 'truck'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
+const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['shipglobal', 'ShipGlobal', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/markets?tab=markets', 'Countries & Markets', 'globe'], ['/markets?tab=delivery', 'Delivery & Shipping', 'truck'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
 const COMMANDS = [
   ...NAV.flatMap(([g, items]) => items.map(([to, icon, label]) => ({ group: 'Go to', label, icon, to }))),
   { group: 'Go to', label: 'Settings', icon: 'gear', to: '/settings' },
@@ -1091,15 +1018,15 @@ function route(path) {
   if ((m = path.match(/^\/brands\/(\w+)$/))) return <BrandEdit id={m[1]} key={m[1]} />;
   if (path === '/customers') return <Customers />;
   if ((m = path.match(/^\/customers\/(\d+)$/))) return <CustomerView id={m[1]} />;
-  if (path === '/markets') return <Markets />;
+  if (path === '/markets') return <Markets tab={new URLSearchParams(location.search).get('tab') || 'overview'} />;
   if (path === '/discounts') return <Discounts />;
   if (path === '/theme') return <Theme />;
   if (path === '/pages') return <Pages />;
   if ((m = path.match(/^\/pages\/(\w+)$/))) return <PageEdit id={m[1]} key={m[1]} />;
   if (path === '/navigation') return <Navigation />;
   if (path === '/settings') { const t = new URLSearchParams(location.search).get('tab') || 'general'; return <SettingsShell active={t}><SettingsPage key={t} tab={t} /></SettingsShell>; }
-  if (path === '/settings/countries') return <SettingsShell active="/settings/countries"><Countries /></SettingsShell>;
-  if (path === '/settings/shipping') return <SettingsShell active="/settings/shipping"><ShippingMethods /></SettingsShell>;
+  if (path === '/settings/countries') return <Markets tab="markets" />;
+  if (path === '/settings/shipping') return <Markets tab="delivery" />;
   if (path === '/settings/redirects') return <SettingsShell active="/settings/redirects"><Redirects /></SettingsShell>;
   if (path === '/settings/staff') return <SettingsShell active="/settings/staff"><Staff /></SettingsShell>;
   if (path === '/import') return <SettingsShell active="/import"><Importer /></SettingsShell>;
@@ -1193,7 +1120,7 @@ function Admin() {
       <div className={`shell${menu ? ' menu-open' : ''}`}>
         <aside className="side">
           <div className="store side-brand"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" className="store-icon" /><div><b>{/^desi\s?store/i.test(me.store || '') ? <>Desi<em>Store</em></> : me.store}</b><small>Store Admin</small></div></div>
-          <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => { const n = to === '/orders' ? me.badges?.orders : to === '/inbox' ? me.badges?.inbox : 0; return <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} />{l}{n ? <span className="nav-badge">{n > 99 ? '99+' : n}</span> : null}</A>; })}</div>)}</nav>
+          <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => { const n = to === '/orders' ? me.badges?.orders : to === '/inbox' ? me.badges?.inbox : 0; const open = to === '/markets' && base === '/markets'; const link = <A key={to} to={to} className={`${base === to || (to === '/' && path === '/') ? 'on' : ''}${to === '/markets' ? ' has-sub' : ''}`}><Ico n={ic} />{l}{n ? <span className="nav-badge">{n > 99 ? '99+' : n}</span> : null}{to === '/markets' ? <span className={`nav-caret${open ? ' up' : ''}`} /> : null}</A>; if (!open) return link; const t = new URLSearchParams(location.search).get('tab') || 'overview'; return <React.Fragment key={to}>{link}<div className="subnav">{MARKET_MENU.map(([k, sl]) => <A key={k} to={`/markets?tab=${k}`} className={t === k ? 'on' : ''}>{sl}</A>)}</div></React.Fragment>; })}</div>)}</nav>
           <div className="side-foot">
             <A to="/settings" className={base === '/settings' || base === '/import' ? 'on' : ''}><Ico n="gear" />Settings</A>
             <a href="/" target="_blank" rel="noreferrer" className="view-store"><Ico n="globe" />View Store<span className="sp" /><Ico n="external" s={15} /></a>

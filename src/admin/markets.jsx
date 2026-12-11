@@ -1,10 +1,11 @@
 // Markets & Pricing: countries, states, delivery, markup rules, tax, currency, payment methods,
 // and a price preview that runs the same cart maths as the storefront.
 import React, { useEffect, useState } from 'react';
-import { call, useLoad, useToast, Card, Input, Select, Check, Empty, fmt } from './kit.jsx';
+import { call, useLoad, useToast, go, Input, Select, Check, Empty, fmt } from './kit.jsx';
 import { Ico } from './insights.jsx';
 
-const TABS = [['overview', 'Overview', 'chart'], ['markets', 'Markets', 'globe'], ['delivery', 'Delivery', 'truck'], ['pricing', 'Pricing & Markup', 'percent'], ['taxes', 'Taxes', 'page'], ['currency', 'Currency', 'card'], ['payments', 'Payments', 'lock'], ['preview', 'Preview & Test', 'eye'], ['settings', 'Settings', 'gear']];
+export const MARKET_MENU = [['overview', 'Markets Overview'], ['markets', 'Countries & Regions'], ['pricing', 'Pricing & Markup'], ['delivery', 'Delivery & Shipping'], ['taxes', 'Taxes (VAT/GST)'], ['currency', 'Currency'], ['payments', 'Payment Gateways'], ['preview', 'Preview & Test'], ['settings', 'Rules & Settings']];
+const TABS = [['overview', 'Overview', 'chart'], ['markets', 'Markets', 'globe'], ['delivery', 'Delivery Zones', 'truck'], ['pricing', 'Pricing & Markup', 'percent'], ['taxes', 'Taxes', 'page'], ['currency', 'Currency', 'card'], ['payments', 'Payments', 'lock'], ['preview', 'Preview & Test', 'eye'], ['settings', 'Settings', 'gear']];
 const SUB = [['general', 'General'], ['regions', 'States / Provinces'], ['delivery', 'Delivery'], ['rules', 'Pricing rules'], ['taxes', 'Taxes'], ['payments', 'Payments']];
 const COLORS = ['#5b2bd8', '#ff7a00', '#16a05a', '#2176e8', '#e14f6c', '#9b7bea', '#d9d0f8'];
 function Flag({ code, s = 28 }) {
@@ -18,13 +19,12 @@ const money = (v, c) => { try { return Number(v || 0).toLocaleString('en-US', { 
 const Toggle = ({ on, onChange, label, disabled }) => <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className={`mk-toggle${on ? ' on' : ''}`} onClick={() => onChange(!on)}><span /></button>;
 const change = (c, p) => (p ? `${c >= p ? '+' : ''}${(((c - p) / Math.abs(p)) * 100).toFixed(1)}%` : '');
 
-export default function Markets() {
+export default function Markets({ tab = 'overview' }) {
   const toast = useToast();
-  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'overview');
   const { data, reload } = useLoad(() => call('/markets'), []);
   const [sel, setSel] = useState('');
-  const pick = (t, c) => { setTab(t); if (c) setSel(c); history.replaceState({}, '', `/admin/markets?tab=${t}`); };
-  useEffect(() => { if (data && !sel) setSel(data.countries.find((c) => c.active)?.code || data.countries[0]?.code || ''); }, [data]);
+  const pick = (t, c) => { if (c) setSel(c); if (t !== tab) go(`/markets?tab=${t}`); };
+  useEffect(() => { if (data && !sel) setSel(data.countries.find((c) => c.code === data.primary && c.active)?.code || data.countries.find((c) => c.active)?.code || data.countries[0]?.code || ''); }, [data]);
   if (!data) return <div className="card skeleton" style={{ height: 400 }} />;
   const k = data.kpi, base = data.base;
   const exportFile = async () => {
@@ -59,7 +59,7 @@ export default function Markets() {
       </div>
       <div className="mk-tabs" role="tablist">{TABS.map(([t, l, ic]) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => pick(t)}><Ico n={ic} s={17} />{l}</button>)}</div>
       {tab === 'overview' ? <Overview data={data} base={base} pick={pick} reload={reload} /> : null}
-      {tab === 'markets' ? <MarketManager data={data} sel={sel} setSel={setSel} reload={reload} /> : null}
+      {tab === 'markets' ? <MarketManager data={data} sel={sel} setSel={setSel} reload={reload} pick={pick} /> : null}
       {tab === 'delivery' ? <Methods data={data} reload={reload} /> : null}
       {tab === 'pricing' ? <PricingAll data={data} reload={reload} pick={pick} /> : null}
       {tab === 'taxes' ? <TaxesAll data={data} reload={reload} pick={pick} /> : null}
@@ -86,7 +86,7 @@ function CountryList({ data, sel, setSel, reload }) {
       {shown.map((c) => (
         <div key={c.code} className={`mk-row${sel === c.code ? ' on' : ''}`} onClick={() => setSel(c.code)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(c.code)}>
           <Flag code={c.code} />
-          <div className="mk-row-t"><b>{c.name}{c.code === data.countries.find((x) => x.active)?.code ? <span className="mk-primary"> (Primary)</span> : null}</b>
+          <div className="mk-row-t"><b>{c.name}{c.code === data.primary ? <span className="mk-primary"> (Primary)</span> : null}</b>
             <small>{c.currency} · {c.active ? `${pct(c.price_adjust)} Markup` : 'Disabled'}{c.regions ? ` · ${c.regions} ${c.code === 'CA' ? 'Provinces' : 'States'}` : ''}</small></div>
           <span onClick={(e) => e.stopPropagation()}><Toggle on={!!c.active} label={`${c.name} active`} onChange={(v) => save({ ...c, active: v }, v ? `${c.name} is live` : `${c.name} switched off`)} /></span>
         </div>
@@ -113,13 +113,16 @@ function Overview({ data, base, pick, reload }) {
           <div className="mk-donut-wrap"><div className="mk-donut" style={{ background: `conic-gradient(${stops})` }}><div><b>{money(total, base)}</b><small>Total Sales</small></div></div>
             <div className="mk-legend">{rows.map((r, i) => <div key={r.code}><i style={{ background: COLORS[i] }} /><span>{r.name}</span><em>{total ? ((r.sales / total) * 100).toFixed(1) : 0}%</em><b>{money(r.sales, base)}</b></div>)}{!rows.length ? <p className="muted small">No paid orders in the last 30 days.</p> : null}</div></div>
         </div>
-        <div className="card mk-quick"><div className="card-h"><h3>Quick Actions</h3></div>
-          {[['globe', 'Add New Country / Market', () => pick('markets', '__new')], ['percent', 'Set Pricing & Markup Rules', () => pick('pricing')], ['truck', 'Configure Delivery Zones', () => pick('delivery')], ['page', 'Manage Taxes (VAT / GST)', () => pick('taxes')], ['lock', 'Payment Methods per Country', () => pick('payments')], ['cart', 'Test Pricing & Checkout', () => pick('preview')]].map(([ic, l, f]) => <button key={l} type="button" onClick={f}><span><Ico n={ic} s={18} /></span>{l}<em>›</em></button>)}
-        </div>
+        <QuickActions pick={pick} />
       </div>
       <PricePreviewTable data={data} base={base} />
     </>
   );
+}
+
+function QuickActions({ pick, compact }) {
+  const items = [['globe', 'Add New Country / Market', () => pick('markets', '__new')], ['percent', 'Set Pricing & Markup Rules', () => pick('pricing')], ['truck', 'Configure Delivery Zones', () => pick('delivery')], ['page', 'Manage Taxes (VAT / GST)', () => pick('taxes')], ['lock', 'Payment Methods per Country', () => pick('payments')], ['cart', 'Test Pricing & Checkout', () => pick('preview')]];
+  return <div className="card mk-quick"><div className="card-h"><h3>Quick Actions</h3></div>{(compact ? items.slice(4).concat([['download', 'Import / Export Markets', () => pick('settings')]]) : items).map(([ic, l, f]) => <button key={l} type="button" onClick={f}><span><Ico n={ic} s={18} /></span>{l}<em>›</em></button>)}</div>;
 }
 
 /** one product, its price in every active market (real maths from the server) */
@@ -145,28 +148,61 @@ function PricePreviewTable({ data, base }) {
 
 // ---------- Markets (country manager) ----------
 const NEW = { code: '', name: '', currency: 'USD', price_adjust: 0, tax_rate: 0, tax_reduced: 0, tax_included: 0, tax_label: 'Tax', shipping_fee: 0, free_over: 0, min_order: 0, delivery_days: '', active: 1, redirect: 1, label: '' };
-function MarketManager({ data, sel, setSel, reload }) {
+function MarketManager({ data, sel, setSel, reload, pick }) {
   const c = sel === '__new' ? null : data.countries.find((x) => x.code === sel);
   const [sub, setSub] = useState('general');
+  const toast = useToast();
   useEffect(() => { setSub('general'); }, [sel]);
   return (
-    <div className="mk-mm">
-      <CountryList data={data} sel={sel} setSel={setSel} reload={reload} />
-      <div className="card mk-detail">
-        {sel === '__new' ? <><div className="mk-dh"><h2>Add a country</h2></div><General key="new" c={NEW} data={data} reload={reload} isNew onCreated={setSel} /></> : !c ? <Empty>Choose a country on the left.</Empty> : (
-          <>
-            <div className="mk-dh"><Flag code={c.code} s={40} /><h2>{c.name}</h2>{c.active ? <span className="mk-pill ok">● Active</span> : <span className="mk-pill off">Disabled</span>}{c.code === data.countries.find((x) => x.active)?.code ? <span className="mk-pill pri">Primary Market</span> : null}</div>
-            <div className="mk-sub">{SUB.map(([k, l]) => <button key={k} type="button" className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{l}</button>)}</div>
-            {sub === 'general' ? <General key={c.code} c={c} data={data} reload={reload} /> : null}
-            {sub === 'regions' ? <Regions key={c.code} c={c} reload={reload} /> : null}
-            {sub === 'delivery' ? <CountryDelivery key={c.code} c={c} data={data} reload={reload} /> : null}
-            {sub === 'rules' ? <Rules key={c.code} c={c} data={data} reload={reload} /> : null}
-            {sub === 'taxes' ? <CountryTaxes key={c.code} c={c} reload={reload} onRegions={() => setSub('regions')} /> : null}
-            {sub === 'payments' ? <CountryPayments key={c.code} c={c} reload={reload} /> : null}
-          </>
-        )}
+    <>
+      <div className="mk-mm">
+        <CountryList data={data} sel={sel} setSel={setSel} reload={reload} />
+        <div className="mk-right">
+          <div className="card mk-detail">
+            {sel === '__new' ? <><div className="mk-dh"><h2>Add a country</h2></div><General key="new" c={NEW} data={data} reload={reload} isNew onCreated={setSel} /></> : !c ? <Empty>Choose a country on the left.</Empty> : (
+              <>
+                <div className="mk-dh"><Flag code={c.code} s={40} /><h2>{c.name}</h2>{c.active ? <span className="mk-pill ok">● Active</span> : <span className="mk-pill off">Disabled</span>}{c.code === data.primary ? <span className="mk-pill pri">Primary Market</span> : c.active ? <button type="button" className="btn ghost sm" onClick={async () => { try { await call('/settings', { settings: { default_country: c.code } }); toast(`${c.name} is now the primary market`); reload(); } catch (e) { toast(e.message, true); } }}>Make primary</button> : null}
+                  <button type="button" className="btn sm mk-dh-r" onClick={() => pick('settings')}><Ico n="gear" s={15} /> Market Settings</button></div>
+                <div className="mk-sub">{SUB.map(([k, l]) => <button key={k} type="button" className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{l}</button>)}</div>
+                {sub === 'general' ? <General key={c.code} c={c} data={data} reload={reload} /> : null}
+                {sub === 'regions' ? <Regions key={c.code} c={c} reload={reload} /> : null}
+                {sub === 'delivery' ? <CountryDelivery key={c.code} c={c} data={data} reload={reload} /> : null}
+                {sub === 'rules' ? <Rules key={c.code} c={c} data={data} reload={reload} /> : null}
+                {sub === 'taxes' ? <CountryTaxes key={c.code} c={c} reload={reload} onRegions={() => setSub('regions')} /> : null}
+                {sub === 'payments' ? <CountryPayments key={c.code} c={c} reload={reload} /> : null}
+              </>
+            )}
+          </div>
+          {c && sub === 'general' ? <div className="mk-two">
+            <RulesCard c={c} data={data} onEdit={() => setSub('rules')} />
+            <DeliveryCard c={c} data={data} onEdit={() => setSub('delivery')} />
+          </div> : null}
+        </div>
       </div>
-    </div>
+      <div className="mk-bottom"><PricePreviewTable data={data} base={data.base} /><QuickActions pick={pick} compact /></div>
+    </>
+  );
+}
+
+const forCountry = (m, code) => String(m.countries || '*').includes('*') || String(m.countries).toUpperCase().split(/[\s,]+/).includes(code);
+function RulesCard({ c, data, onEdit }) {
+  const rules = data.rules.filter((r) => r.country === c.code);
+  return (
+    <div className="card mk-mini"><div className="card-h"><div><h3>Pricing Rules ({c.name})</h3><small className="muted">Extra % on top of the base price in this country.</small></div><button type="button" className="btn sm mk-outline" onClick={onEdit}>+ Add Rule</button></div>
+      <table className="tbl"><thead><tr><th>Rule</th><th>Type</th><th className="r">Value</th><th /></tr></thead>
+        <tbody><tr><td><b>Default Markup</b></td><td>Percentage</td><td className="r mk-pct">{pct(c.price_adjust)}</td><td className="r"><button type="button" className="mk-icon" onClick={onEdit} aria-label="Edit"><Ico n="brush" s={15} /></button></td></tr>
+          {rules.map((r) => <tr key={r.id || `${r.kind}${r.target_id}`} className={r.active ? '' : 'dim'}><td>{r.kind === 'brand' ? 'Brand' : 'Category'}: <b>{r.name}</b></td><td>Percentage</td><td className="r mk-pct">{pct(r.pct)}</td><td className="r"><button type="button" className="mk-icon" onClick={onEdit} aria-label="Edit"><Ico n="brush" s={15} /></button></td></tr>)}
+          {!rules.length ? <tr><td colSpan="4" className="muted small">No category or brand rules yet – every product uses the default markup.</td></tr> : null}</tbody></table></div>
+  );
+}
+function DeliveryCard({ c, data, onEdit }) {
+  const rows = data.methods.filter((m) => m.active && forCountry(m, c.code));
+  const b = data.base;
+  return (
+    <div className="card mk-mini"><div className="card-h"><div><h3>Delivery &amp; Shipping ({c.name})</h3><small className="muted">Options the customer chooses at checkout.</small></div><button type="button" className="btn sm mk-outline" onClick={onEdit}>+ Add Rate</button></div>
+      <table className="tbl"><thead><tr><th>Method</th><th className="r">Price ({b})</th><th className="r">Free from</th><th>Days</th><th /></tr></thead>
+        <tbody>{rows.map((m) => <tr key={m.id}><td><b>{m.name}</b></td><td className="r">{Number(m.price) ? money(m.price, b) : <span className="mk-free">Free</span>}</td><td className="r">{Number(m.free_over) ? money(m.free_over, b) : '—'}</td><td>{m.max_days ? `${m.min_days || m.max_days}–${m.max_days}` : '—'}</td><td className="r"><button type="button" className="mk-icon" onClick={onEdit} aria-label="Edit"><Ico n="brush" s={15} /></button></td></tr>)}
+          {!rows.length ? <tr><td><b>Flat rate</b></td><td className="r">{Number(c.shipping_fee) ? money(c.shipping_fee, b) : <span className="mk-free">Free</span>}</td><td className="r">{Number(c.free_over) ? money(c.free_over, b) : '—'}</td><td>{c.delivery_days || '—'}</td><td className="r"><button type="button" className="mk-icon" onClick={onEdit} aria-label="Edit"><Ico n="brush" s={15} /></button></td></tr> : null}</tbody></table></div>
   );
 }
 
@@ -174,38 +210,27 @@ function General({ c, data, reload, isNew, onCreated }) {
   const [f, setF] = useState(c);
   const save = useSaveCountry(reload);
   const up = (k) => (v) => setF({ ...f, [k]: typeof v === 'boolean' ? (v ? 1 : 0) : v });
-  const methods = data.methods.filter((m) => m.active && (String(m.countries || '*').includes('*') || String(m.countries).toUpperCase().split(/[\s,]+/).includes(c.code)));
+  const methods = data.methods.filter((m) => m.active && forCountry(m, c.code));
   return (
-    <div className="mk-gen">
-      <div className="mk-form">
-        <div className="row">
-          <Input label="Market name *" value={f.name} onChange={up('name')} placeholder="Canada" />
-          <Input label="Country code *" value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase().slice(0, 2) })} placeholder="CA" disabled={!isNew} help={isNew ? '2 letters (ISO), e.g. CA, GB, DE' : ''} />
-        </div>
-        <div className="row">
-          <Select label="Currency *" value={f.currency} onChange={up('currency')} options={data.currencies.map((x) => [x.code, `${x.code} (${x.symbol})`])} />
-          <Input label="Default markup % *" type="number" value={f.price_adjust} onChange={up('price_adjust')} help="Added to every base price in this market, e.g. 2 = +2 %." />
-        </div>
-        <div className="row">
-          <Input label="Label on the store (optional)" value={f.label || ''} onChange={up('label')} placeholder={`Deliver to ${f.name || 'Canada'}`} />
-          <Input label="Delivery time" value={f.delivery_days || ''} onChange={up('delivery_days')} placeholder="8-12 days" />
-        </div>
-        <div className="row">
-          <Input label={`Minimum order (${data.base}, 0 = none)`} type="number" value={f.min_order} onChange={up('min_order')} />
-          <Input label={`Free shipping from (${data.base}, 0 = never)`} type="number" value={f.free_over} onChange={up('free_over')} help="Used when no delivery method is set up for this country." />
-        </div>
-        <div className="mk-switches">
-          <div><Toggle on={!!f.active} onChange={up('active')} label="Active" /><span><b>Status: {f.active ? 'Active' : 'Disabled'}</b><small>Customers can choose this country and order.</small></span></div>
-          <div><Toggle on={f.redirect !== 0} onChange={(v) => setF({ ...f, redirect: v ? 1 : 0 })} label="Customer redirection" /><span><b>Customer redirection</b><small>Visitors from this country (browser time zone or location) get this market automatically.</small></span></div>
-        </div>
+    <div className={`mk-gen${isNew ? ' new' : ''}`}>
+      <div className="mk-col">
+        <Input label="Market name *" value={f.name} onChange={up('name')} placeholder="Canada" />
+        <Select label="Currency *" value={f.currency} onChange={up('currency')} options={data.currencies.map((x) => [x.code, `${x.code} (${x.symbol})`])} />
+        <label className="field"><span>Default markup *</span><div className="mk-suffix"><input type="number" step="0.1" value={f.price_adjust ?? 0} onChange={(e) => setF({ ...f, price_adjust: e.target.value })} /><em>%</em></div><small>Added to every base price in this market. 2 = +2 %, −5 = 5 % cheaper.</small></label>
+        <div className="row2"><Input label={`Minimum order (${data.base})`} type="number" value={f.min_order} onChange={up('min_order')} help="0 = no minimum" /><Input label="Delivery time" value={f.delivery_days || ''} onChange={up('delivery_days')} placeholder="8-12 days" /></div>
+      </div>
+      <div className="mk-col">
+        <div className="field"><span>Status</span><div className="mk-inline"><Toggle on={!!f.active} onChange={up('active')} label="Active" /><b className={f.active ? 'ok' : ''}>{f.active ? 'Active' : 'Disabled'}</b></div></div>
+        <Input label="Label (on the store)" value={f.label || ''} onChange={up('label')} placeholder={`Deliver to ${f.name || 'Canada'}`} />
+        <Input label="Country code *" value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase().slice(0, 2) })} placeholder="CA" disabled={!isNew} help={isNew ? '2 letters (ISO), e.g. CA, GB, DE' : ''} />
+        <div className="mk-inline mk-boxed"><Toggle on={f.redirect !== 0} onChange={(v) => setF({ ...f, redirect: v ? 1 : 0 })} label="Customer redirection" /><div className="mk-inline-t"><b>Customer Redirection</b><small>Visitors from this country get this market automatically (time zone or location).</small></div></div>
         <div className="mk-save"><button type="button" className="btn primary" onClick={async () => { if (await save(f, isNew ? `${f.name} added` : 'Saved') && isNew) onCreated(f.code); }}>{isNew ? 'Add country' : 'Save changes'}</button></div>
       </div>
       {!isNew ? <div className="mk-facts">
         <div><Ico n="map" s={20} /><span><b>{c.regions || 0} {c.code === 'CA' ? 'Provinces' : 'States'}</b><small>with their own tax / markup</small></span></div>
-        <div><Ico n="truck" s={20} /><span><b>{methods.length} Delivery methods</b><small>{methods.map((m) => m.name).join(', ') || `flat ${money(c.shipping_fee, data.base)}`}</small></span></div>
-        <div><Ico n="percent" s={20} /><span><b>{c.rules} Pricing rules</b><small>category / brand markups</small></span></div>
-        <div><Ico n="card" s={20} /><span><b>{c.pay.filter((p) => p.on && p.ready).map((p) => p.name).join(', ') || 'No payment method'}</b><small>payment methods here</small></span></div>
-        <div><Ico n="orders" s={20} /><span><b>{c.orders} orders · {money(c.sales, data.base)}</b><small>last 30 days</small></span></div>
+        <div><Ico n="truck" s={20} /><span><b>{methods.length || 1} Delivery method{methods.length > 1 ? 's' : ''}</b><small>{methods.map((m) => m.name).join(', ') || `flat ${money(c.shipping_fee, data.base)}`}</small></span></div>
+        <div><Ico n="card" s={20} /><span><b>{c.pay.filter((p) => p.on && p.ready).length} Payment method{c.pay.filter((p) => p.on && p.ready).length === 1 ? '' : 's'}</b><small>{c.pay.filter((p) => p.on && p.ready).map((p) => p.name).join(', ') || 'none switched on'}</small></span></div>
+        <div><Ico n="orders" s={20} /><span><b>{c.orders} orders</b><small>{money(c.sales, data.base)} in 30 days</small></span></div>
       </div> : null}
     </div>
   );
@@ -266,7 +291,7 @@ function CountryDelivery({ c, data, reload }) {
   const ops = useMethods(reload);
   const save = useSaveCountry(reload);
   const [f, setF] = useState({ shipping_fee: c.shipping_fee, free_over: c.free_over });
-  const rows = data.methods.filter((m) => String(m.countries || '*').includes('*') || String(m.countries).toUpperCase().split(/[\s,]+/).includes(c.code));
+  const rows = data.methods.filter((m) => forCountry(m, c.code));
   return (
     <div>
       <p className="muted small">At checkout the customer chooses one of these. Price = price + per kg × parcel weight; free above the “free from” amount.</p>
@@ -423,17 +448,32 @@ function Preview({ data }) {
 }
 
 // ---------- detection settings ----------
+function SetRow({ title, help, children }) { return <div className="mk-setrow"><span><b>{title}</b>{help ? <small>{help}</small> : null}</span><div>{children}</div></div>; }
 function DetectSettings({ data, reload }) {
   const toast = useToast();
-  const [f, setF] = useState({ geo_detect: data.detect.mode, geo_language: data.detect.language ? '1' : '0', geo_locate_button: data.detect.locate ? '1' : '0' });
-  const save = async () => { try { await call('/settings', { settings: f }); toast('Saved'); reload(); } catch (e) { toast(e.message, true); } };
+  const { data: st } = useLoad(() => call('/settings'), []);
+  const [f, setF] = useState(null);
+  useEffect(() => { if (st) setF({ geo_detect: data.detect.mode, geo_language: data.detect.language ? '1' : '0', geo_locate_button: data.detect.locate ? '1' : '0', default_country: data.primary, google_places_key: st.settings?.google_places_key || '' }); }, [st]);
+  if (!f) return <div className="card skeleton" style={{ height: 300 }} />;
+  const on = (k) => f[k] === '1';
+  const flip = (k) => (v) => setF({ ...f, [k]: v ? '1' : '0' });
+  const save = async () => { try { await call('/settings', { settings: { ...f, google_places_key: f.google_places_key.trim() } }); toast('Saved'); reload(); } catch (e) { toast(e.message, true); } };
   return (
-    <div className="card"><div className="card-h"><h3>Customer country &amp; redirection</h3></div>
-      <Select label="Choose the market automatically" value={f.geo_detect} onChange={(v) => setF({ ...f, geo_detect: v })} options={[['auto', 'Yes – from the browser time zone (no permission needed)'], ['default', 'No – start with the default country']]} help="A country the customer picks in “Deliver to” is always kept. Turn redirection off for one market in Markets → General." />
-      <Check label="Also use the browser language (en-GB → United Kingdom)" value={f.geo_language === '1'} onChange={(v) => setF({ ...f, geo_language: v ? '1' : '0' })} />
-      <Check label="“Use my location” button (Google Maps)" value={f.geo_locate_button === '1'} onChange={(v) => setF({ ...f, geo_locate_button: v ? '1' : '0' })} />
-      <p className="muted small">{data.detect.places ? 'Google Maps key is set. Geocoding API must be on for that key.' : 'Add the Google Maps key in Settings → Countries → Address suggestions to show the button.'}</p>
-      <div className="mk-save"><button type="button" className="btn primary" onClick={save}>Save</button></div>
+    <div className="mk-set">
+      <div className="card"><div className="card-h"><h3>Customer country &amp; redirection</h3></div>
+        <SetRow title="Primary market" help="Shown first when the country is not known. Its currency is your base for reports."><select value={f.default_country} onChange={(e) => setF({ ...f, default_country: e.target.value })}>{data.countries.filter((c) => c.active).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></SetRow>
+        <SetRow title="Choose the market automatically" help="From the browser time zone – no permission pop-up. A country the customer picks is always kept."><Toggle on={f.geo_detect !== 'default'} onChange={(v) => setF({ ...f, geo_detect: v ? 'auto' : 'default' })} label="Automatic market" /></SetRow>
+        <SetRow title="Also use the browser language" help="en-GB → United Kingdom. Off is safer: many Indian browsers say en-GB."><Toggle on={on('geo_language')} onChange={flip('geo_language')} label="Browser language" /></SetRow>
+        <SetRow title="“Use my location” button" help="Exact country and state from the phone GPS (Google Geocoding API)."><Toggle on={on('geo_locate_button')} onChange={flip('geo_locate_button')} label="Use my location" /></SetRow>
+        <p className="muted small">Turn redirection off for one country in Countries &amp; Regions → General.</p>
+      </div>
+      <div className="card"><div className="card-h"><h3>Google Maps (address suggestions &amp; location)</h3><span className={`mk-pill ${f.google_places_key ? 'ok' : 'off'}`}>{f.google_places_key ? 'Connected' : 'Not set'}</span></div>
+        <Input label="Browser API key" value={f.google_places_key} onChange={(v) => setF({ ...f, google_places_key: v })} placeholder="AIza…" autoComplete="off" help="Google Cloud → APIs: turn on Places API (New), Maps JavaScript API and Geocoding API. Restrict the key to your website address." />
+      </div>
+      <div className="card"><div className="card-h"><h3>Import / Export</h3></div>
+        <p className="muted small">Export saves countries, states, pricing rules, delivery methods and currencies in one file – a backup, or to copy the setup to another store. Use Import / Export at the top of this page.</p>
+      </div>
+      <div className="mk-savebar"><button type="button" className="btn primary" onClick={save}>Save settings</button></div>
     </div>
   );
 }

@@ -608,3 +608,53 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,
 .mk-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.mk-kpi{padding:14px;gap:12px}.mk-kpi-ic{width:42px;height:42px}.mk-kpi b{font-size:21px}
 @media(min-width:1440px){.mk-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.mk-kpi small,.mk-kpi em{white-space:normal}}
 @media(max-width:900px){.mk-kpis{grid-template-columns:1fr 1fr}}@media(max-width:560px){.mk-kpis{grid-template-columns:1fr}}
+
+/* sidebar sub-menu (Markets & Pricing) */
+.side nav a.has-sub .nav-caret{margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.7}
+.side nav a.has-sub .nav-caret.up{transform:rotate(-135deg) translate(-2px,-1px)}
+.side nav .subnav{display:flex;flex-direction:column;gap:1px;margin:4px 0 6px 21px;padding-left:12px;border-left:1px solid rgba(255,255,255,.14)}
+.side nav .subnav a{padding:7px 12px;font-size:13.5px;font-weight:500;color:#C9D3EE;border-radius:8px;box-shadow:none}
+.side nav .subnav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.side nav .subnav a.on{background:rgba(255,255,255,.12);color:#fff;font-weight:600;box-shadow:none}
+
+/* every on/off checkbox is a switch */
+.check{align-items:center;gap:12px;padding:6px 0}
+.check input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;margin:0;border-radius:999px;background:#d5dae4;position:relative;cursor:pointer;transition:background .15s}
+.check input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:left .15s}
+.check input[type=checkbox]:checked{background:#16a05a}.check input[type=checkbox]:checked::after{left:21px}
+.check input[type=checkbox]:focus-visible{outline:2px solid #ff9a3d;outline-offset:2px}
+.check>span{font-weight:500;color:#1f2a44}
+
+/* settings: cleaner side menu and cards */
+.setnav{padding:14px;border-radius:14px;box-shadow:0 1px 2px rgba(15,30,60,.04)}
+.setnav a{padding:10px 12px;border-radius:10px}.setnav a .ico{width:18px;height:18px}
+.setnav a.on{background:#fff3e8;color:#c2570a;box-shadow:inset 3px 0 0 #ff7900}.setnav a.on .ico{color:#ff7900}
+.setbody .card{border-radius:14px}.setbody .card-h h3{font-size:16px}
+.setbody .cols{gap:18px}
+
+/* markets: country manager layout */
+.mk-right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mk-dh-r{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.mk-gen{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 230px;gap:22px}.mk-gen.new{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mk-col{display:flex;flex-direction:column;min-width:0}.mk-col .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mk-col+.mk-col{border-left:1px solid var(--mk-line);padding-left:22px}
+.mk-suffix{display:flex;align-items:center;border:1px solid #d8deea;border-radius:8px;overflow:hidden;background:#fff}.mk-suffix input{border:0!important;flex:1;min-width:0;box-shadow:none!important}.mk-suffix em{font-style:normal;padding:0 12px;color:#5f6c85;font-weight:700}
+.mk-inline{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.mk-inline b.ok{color:#16a05a}.mk-inline.mk-boxed{align-items:flex-start;border:1px solid var(--mk-line);border-radius:10px;padding:12px}.mk-inline small{display:block;color:var(--mk-mut);font-size:12.5px}
+.mk-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mk-mini .card-h{align-items:flex-start;gap:10px}.mk-mini .card-h h3{font-size:15px}.mk-mini .tbl td,.mk-mini .tbl th{padding:9px 10px;font-size:13.5px}
+.btn.mk-outline{border-color:#ffc89a;color:#e06a00;background:#fff;white-space:nowrap}.btn.mk-outline:hover{background:#fff6ee}
+.mk-pct{color:#16a05a;font-weight:700}.mk-free{display:inline-block;background:#e5f8ec;color:#16a05a;font-weight:700;border-radius:6px;padding:2px 8px;font-size:12px}
+.mk-icon{border:0;background:none;color:#5f6c85;cursor:pointer;padding:4px;border-radius:6px}.mk-icon:hover{background:#f1f3f8;color:#e06a00}
+.tbl tr.dim td{opacity:.55}
+.mk-bottom{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:16px;align-items:start}.mk-bottom .mk-pp{margin:0}
+.mk-set{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.mk-set>.card:first-child{grid-row:span 2}
+.mk-setrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #f0f2f7}.mk-setrow:last-of-type{border-bottom:0}.mk-setrow b{display:block;color:var(--mk-ink)}.mk-setrow small{display:block;color:var(--mk-mut);font-size:12.5px;margin-top:2px}.mk-setrow select{border:1px solid #d8deea;border-radius:8px;padding:8px 10px;font:inherit;min-width:170px}
+.mk-savebar{grid-column:1/-1;display:flex;justify-content:flex-end}
+@media(max-width:1300px){.mk-gen{grid-template-columns:1fr 1fr}.mk-facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr)}.mk-bottom{grid-template-columns:1fr}}
+@media(max-width:1000px){.mk-two,.mk-set{grid-template-columns:1fr}.mk-set>.card:first-child{grid-row:auto}}
+@media(max-width:760px){.mk-gen{grid-template-columns:1fr}.mk-col+.mk-col{border-left:0;padding-left:0}.mk-facts{grid-template-columns:1fr}.mk-dh-r{margin-left:0}}
+.mk-col>*{flex-shrink:0}
+.mk-mini .tbl th{white-space:nowrap}.mk-mini .tbl td{vertical-align:middle}
+@media(max-width:1500px){.mk-two{grid-template-columns:1fr}}
+.mk-inline-t{flex:1;min-width:0}.mk-inline-t b{display:block;color:var(--mk-ink)}
+.mk-set>.card:first-child{grid-row:auto}
