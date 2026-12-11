@@ -163,7 +163,7 @@ export async function handleShopApi(req, res, path, query) {
           try {
             const redirect = pay === 'paypal' ? await paypalCheckout(order, t, sctx, siteBase(req)) : await stripeCheckout(order, t, sctx, siteBase(req), pay === 'klarna' ? { only: 'klarna' } : {});
             PLACED.set(c.id, { redirect, at: Date.now() }); return send({ redirect });
-          } catch (e) { console.error(pay, e.message); fail(502, `Payment could not start: ${e.message}`); }
+          } catch (e) { console.error('payment start', pay, order.number, e.message); fail(502, 'The payment page could not be opened. Please try again or choose another payment method.'); }
         }
         notifyLater('order_placed', { order: await db.get('SELECT * FROM orders WHERE id = ?', [order.id]) });
         PLACED.set(c.id, { redirect: `/orders/${order.token}`, at: Date.now() });
