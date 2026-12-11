@@ -90,7 +90,8 @@ export async function markPaid(number, ref, note, { provider, amount, currency, 
   const o = await db.get('SELECT * FROM orders WHERE number = ?', [number]);
   if (!o) return null;
   if (['paid', 'refunded', 'partially_refunded'].includes(o.payment_status)) return o; // already done (webhooks can arrive twice)
-  const wasPlaced = o.status === 'new'; // manual/bank-transfer orders already got the "order received" message
+  // only online payments wait in "pending" without a confirmation e-mail – every other order already got "order received"
+  const wasPlaced = !['pending', 'failed'].includes(o.status);
   const next = ['new', 'pending', 'failed'].includes(o.status) ? 'confirmed' : o.status;
   await db.tx(async (tx) => {
     await db.update('orders', { status: next, payment_status: 'paid', paid_at: now(), payment_ref: ref || o.payment_ref }, 'id = ?', [o.id], tx);

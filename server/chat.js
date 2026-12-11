@@ -26,7 +26,14 @@ export async function conversationFor(req, res, user, { create = false } = {}) {
     c = await db.get('SELECT * FROM conversations WHERE id = ?', [id]);
   }
   if (c && parseCookies(req).yd_chat !== c.token) setCookie(res, 'yd_chat', c.token, { days: 60 });
-  if (c && user && !user.admin && !c.customer_id) { await db.update('conversations', { customer_id: user.id }, 'id = ?', [c.id]); c.customer_id = user.id; }
+  if (c && user && !user.admin) {
+    const fill = {};
+    if (!c.customer_id) fill.customer_id = user.id;
+    if (!c.name && (user.first_name || user.last_name)) fill.name = [user.first_name, user.last_name].filter(Boolean).join(' ').slice(0, 120);
+    if (!c.email && user.email && !/@phone\.local$/.test(user.email)) fill.email = String(user.email).toLowerCase();
+    if (!c.phone && user.phone) fill.phone = String(user.phone).slice(0, 40);
+    if (Object.keys(fill).length) { await db.update('conversations', fill, 'id = ?', [c.id]); Object.assign(c, fill); }
+  }
   return c;
 }
 export async function addMessage(convId, sender, body, meta = null) {

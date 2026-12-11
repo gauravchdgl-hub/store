@@ -17,7 +17,8 @@ export const setHost = (h) => { hostFallback = h; globalThis.__ydHost = h; };
 export const siteUrl = () => (setting('public_url') || config.publicUrl || hostFallback).replace(/\/$/, '');
 
 /** card with prices already in the visitor's currency */
-export const out = (c, ctx) => ({ ...c, price: showPrice(c.price, ctx, c.tax), compare: c.compare && c.compare > c.price ? showPrice(c.compare, ctx, c.tax) : null });
+export const out = (c, ctx) => ({ ...c, price: showPrice(c.price, ctx, c.tax), compare: c.compare && c.compare > c.price ? showPrice(c.compare, ctx, c.tax) : null,
+  ...(c.opts ? { opts: c.opts.map((o) => ({ ...o, price: showPrice(o.price, ctx, c.tax), compare: o.compare && o.compare > o.price ? showPrice(o.compare, ctx, c.tax) : null })) } : {}) });
 const cards = (list, ctx) => list.map((c) => out(c, ctx));
 
 export function withDefaults(sec) {

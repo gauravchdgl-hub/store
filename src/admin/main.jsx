@@ -12,6 +12,7 @@ import { CustomerView } from './customer.jsx';
 import { Reviews } from './reviews.jsx';
 import { ShippingMethods } from './shipping.jsx';
 import { MediaPage, MediaPicker } from './media.jsx';
+import { OptionsBuilder } from './options.jsx';
 import { useDraftEditor, PublishBar, PreviewFrame, WithPreview, PreviewToggle, usePreviewToggle } from './preview.jsx';
 import { StatusCard, PaymentCard, InvoiceCard, MessagesCard } from './orders.jsx';
 import { call, Ctx, useAdmin, fmt, date, useLoad, go, A, Card, Field, Input, Area, Select, Check, Badge, Empty, Pager, useToast, SaveBar, ImageField, RichText } from './kit.jsx';
@@ -230,7 +231,7 @@ function OrderView({ id }) {
           {data.returns?.length ? <ReturnsCard list={data.returns} statuses={data.returnStatuses} reload={reload} /> : null}
           <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
           <Card title="Customer"><p><b>{a.first_name} {a.last_name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</p>
-            <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{a.zip} {a.city} {a.province}<br />{a.country_name || o.country}</p>
+            <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{[a.city, a.province && a.province !== a.city ? a.province : '', a.zip].filter(Boolean).join(', ')}<br />{a.country_name || o.country}</p>
             {o.note ? <><h4>Note</h4><p>{o.note}</p></> : null}</Card>
         </div>
       </div>
@@ -311,7 +312,7 @@ function ProductEdit({ id }) {
             <button className="btn ghost" onClick={() => { const u = prompt('Picture URL'); if (u) { setImgs([...imgs, { url: u, alt: p.title }]); setDirty(true); } }}>+ Add picture by URL</button>
           </Card>
           <Card title="Variants & pricing">
-            <div className="row"><Input label="Option names (comma separated)" value={optNames.join(', ')} onChange={(v) => up('option_names', v.split(',').map((x) => x.trim()).filter(Boolean))} placeholder="Size, Pack" /></div>
+            <OptionsBuilder key={p.id || 'new'} names={optNames} variants={vs} onChange={(names, next) => { setP({ ...p, option_names: names }); setVs(next); setDirty(true); }} />
             <div className="scrollx"><table className="tbl vtbl"><thead><tr>{optNames.length ? optNames.map((n, i) => <th key={i}>{n}</th>) : <th>Variant</th>}<th>Price</th><th>Compare at</th><th>SKU</th><th>Barcode</th><th>Stock</th><th>Weight (g)</th><th title="Track stock">Track</th><th title="Keep selling when out of stock">Oversell</th><th /></tr></thead>
               <tbody>{vs.map((v, i) => <tr key={i}>
                 {optNames.length ? optNames.map((_, oi) => <td key={oi}><input value={v[`option${oi + 1}`] || ''} onChange={(e) => upV(i, `option${oi + 1}`, e.target.value)} /></td>) : <td><input value={v.title || ''} onChange={(e) => upV(i, 'title', e.target.value)} /></td>}

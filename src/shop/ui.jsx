@@ -102,11 +102,13 @@ export function ProductCard({ p, layout: lay, atc, btn, wish = true }) {
   const { layout, cart, wishlist } = useApp();
   const money = useMoney();
   const [busy, setBusy] = useState(false);
-  const off = p.compare && p.compare > p.price ? Math.round(((p.compare - p.price) * 100) / p.compare) : 0;
+  const [sel, setSel] = useState(() => (p.opts ? Math.max(0, p.opts.findIndex((o) => o.id === p.variantId)) : 0));
+  const cur = p.opts ? { ...p, ...p.opts[sel], variantId: p.opts[sel].id } : p;
+  const off = cur.compare && cur.compare > cur.price ? Math.round(((cur.compare - cur.price) * 100) / cur.compare) : 0;
   const url = `/products/${p.handle}`;
   const label = atc || 'Add to Cart';
-  const add = async (e) => { e.preventDefault(); if (!p.variantId) return; setBusy(true); await cart.add(p.variantId, 1, { id: p.id, title: p.title, price: p.price }); setBusy(false); };
-  const vl = p.variantTitle && !p.title.toLowerCase().includes(p.variantTitle.toLowerCase()) ? p.variantTitle : '';
+  const add = async (e) => { e.preventDefault(); if (p.multi) { location.href = url; return; } if (!cur.variantId) return; setBusy(true); await cart.add(cur.variantId, 1, { id: p.id, title: p.title, price: cur.price }); setBusy(false); };
+  const vl = !p.opts && !p.multi && p.variantTitle && !p.title.toLowerCase().includes(p.variantTitle.toLowerCase()) ? p.variantTitle : '';
   return (
     <div className={`yd-pc${lay === 'row' ? ' yd-pc-row' : ''} yd-pc-btn-${btn || layout.store.cardBtn || 'navy'}`}>
       <div className="yd-pc-media">
@@ -117,9 +119,10 @@ export function ProductCard({ p, layout: lay, atc, btn, wish = true }) {
       <div className="yd-pc-body">
         <a href={url} className="yd-pc-title"><h3>{p.title}{vl ? <> <span className="yd-pc-vt">({vl})</span></> : null}</h3></a>
         {p.rating ? <div className="yd-pc-rating" aria-label={`${p.rating} out of 5`}><Stars value={p.rating} />{p.ratingCount ? <small>({p.ratingCount})</small> : null}</div> : <div className="yd-pc-rating is-empty" aria-hidden="true" />}
-        <div className="yd-pc-price"><b>{money(p.price)}</b>{off > 0 ? <s>{money(p.compare)}</s> : null}</div>
+        {p.opts ? <div className="yd-pc-opts" role="radiogroup" aria-label="Size">{p.opts.map((o, i) => <button type="button" role="radio" aria-checked={i === sel} key={o.id} className={`${i === sel ? 'is-on' : ''}${o.available ? '' : ' is-out'}`} onClick={() => setSel(i)}>{o.label}</button>)}</div> : null}
+        <div className="yd-pc-price">{p.multi ? <small className="yd-pc-from">From</small> : null}<b>{money(cur.price)}</b>{off > 0 ? <s>{money(cur.compare)}</s> : null}</div>
         <form className="yd-pc-form" onSubmit={add}>
-          <button type="submit" className="yd-pc-btn" disabled={!p.available || busy}><Icon name="cart" size={17} /> <span>{p.available ? (busy ? 'Adding…' : label) : 'Sold out'}</span></button>
+          <button type="submit" className="yd-pc-btn" disabled={(!p.multi && !cur.available) || busy}><Icon name={p.multi ? 'arrow' : 'cart'} size={17} /> <span>{p.multi ? 'Choose options' : cur.available ? (busy ? 'Adding…' : label) : 'Sold out'}</span></button>
         </form>
       </div>
     </div>

@@ -62,9 +62,10 @@ export function PaymentCard({ id, o, payments, statuses, stripe, reload }) {
       {mode === 'paid' ? (
         <div className="subform">
           <Input label="Bank transfer / receipt reference" value={f.reference} onChange={(v) => setF({ ...f, reference: v })} placeholder="e.g. UTR or bank reference" />
-          <Input label={`Amount received (${o.currency})`} type="number" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} placeholder={String(o.total)} />
+          <Input label={`Amount received (${o.currency}) – leave empty for the full total`} type="number" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} placeholder={String(o.total)} />
+          {Number(f.amount) > Number(o.total) + 0.01 ? <p className="err small">This is more than the order total ({fmt(o.total, o.currency)}). Check the number.</p> : null}
           <Check label="I checked my bank account / receipt and the money has arrived" value={f.confirm} onChange={(v) => setF({ ...f, confirm: v })} />
-          <button className="btn primary" disabled={busy || !f.confirm || f.reference.trim().length < 3} onClick={() => act({ action: 'mark_paid', reference: f.reference, amount: f.amount, confirm: f.confirm }, 'Payment recorded')}>Record payment</button>
+          <button className="btn primary" disabled={busy || !f.confirm || f.reference.trim().length < 3 || Number(f.amount) > Number(o.total) + 0.01} onClick={() => act({ action: 'mark_paid', reference: f.reference, amount: f.amount, confirm: f.confirm }, 'Payment recorded')}>Record payment</button>
           <p className="muted small">The order is confirmed, stock goes down, an invoice number is created and the customer gets the “payment received” message.</p>
         </div>
       ) : null}
@@ -105,7 +106,7 @@ const CH = { email: 'E-mail', whatsapp: 'WhatsApp', sms: 'SMS', admin: 'Admin' }
 export function MessagesCard({ id, messages, events, reload }) {
   const toast = useToast();
   const [ev, setEv] = useState('');
-  const resend = async () => { try { const r = await call(`/orders/${id}`, { action: 'resend', event: ev }); const bad = r.results.filter((x) => !x.ok); toast(bad.length ? bad.map((x) => `${x.channel}: ${x.error}`).join(' · ') : 'Sent', !!bad.length); reload(); } catch (e) { toast(e.message, true); } };
+  const resend = async () => { if (!window.confirm(`Send "${notifyEvents[ev] || ev}" to the customer again?`)) return; try { const r = await call(`/orders/${id}`, { action: 'resend', event: ev }); const bad = r.results.filter((x) => !x.ok); toast(bad.length ? bad.map((x) => `${x.channel}: ${x.error}`).join(' · ') : 'Sent', !!bad.length); reload(); } catch (e) { toast(e.message, true); } };
   return (
     <Card title="Messages to the customer">
       {messages.length ? <ul className="msglog">{messages.map((m) => <li key={m.id} className={m.status}><span className={`dot ${m.status}`} /><div><b>{events[m.event] || m.event.replace(/_/g, ' ')}</b> · {CH[m.channel]}<br /><small className="muted">{date(m.created_at)} · {m.recipient}{m.error ? ` · ${m.error}` : ''}</small></div></li>)}</ul> : <p className="muted small">No messages sent yet.</p>}

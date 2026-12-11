@@ -36,7 +36,7 @@ export async function invoiceData(o) {
   const b = parseJSON(o.billing_address, null) || a;
   const dec = cur?.decimals ?? 2;
   const money = (v) => `${cur?.symbol || o.currency + ' '}${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
-  const addr = (x) => [[x.first_name, x.last_name].filter(Boolean).join(' '), x.company, x.address1, x.address2, [x.zip, x.city].filter(Boolean).join(' '), x.province, x.country_name || x.country, x.phone].filter(Boolean);
+  const addr = (x) => [[x.first_name, x.last_name].filter(Boolean).join(' '), x.company, x.address1, x.address2, [x.city, x.province && x.province !== x.city ? x.province : '', x.zip].filter(Boolean).join(', '), x.country_name || x.country, x.phone].filter(Boolean);
   const txn = pay.filter((p) => p.kind === 'charge' && p.status === 'success').map((p) => p.txn_id).filter(Boolean)[0] || (o.payment_status === 'paid' ? o.payment_ref : '') || '';
   return {
     store: { name: s.store_name, address: s.store_address, email: s.store_email || s.smtp_from || '', phone: s.store_phone, tax: s.tax_number, logo: s.logo, navy: s.color_navy || '#071B41', orange: s.color_orange || '#F36A0A', footer: s.invoice_footer || 'Thank you for shopping with us!' },

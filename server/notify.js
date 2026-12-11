@@ -82,7 +82,7 @@ const fmtMoney = (v, cur, sym, dec = 2) => `${sym || cur + ' '}${Number(v || 0).
 const absUrl = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${siteBase()}${u}`);
 const imgUrl = (u) => { const a = absUrl(u); return /cdn\.shopify\.com/.test(a) ? `${a}${a.includes('?') ? '&' : '?'}width=160` : a.includes('/files/') ? `${a}?w=160` : a; };
 const fmtDay = (d) => { const t = new Date(String(d || '').replace(' ', 'T') + 'Z'); return isNaN(t) ? String(d || '').slice(0, 10) : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
-export const addrText = (a) => (!a ? '' : [[a.first_name, a.last_name].filter(Boolean).join(' '), a.company, a.address1, a.address2, [a.zip, a.city].filter(Boolean).join(' '), a.province, a.country_name || a.country, a.phone].filter(Boolean).join('\n'));
+export const addrText = (a) => (!a ? '' : [[a.first_name, a.last_name].filter(Boolean).join(' '), a.company, a.address1, a.address2, [a.city, a.province && a.province !== a.city ? a.province : '', a.zip].filter(Boolean).join(', '), a.country_name || a.country, a.phone].filter(Boolean).join('\n'));
 function personVars(c) {
   if (!c) return {};
   const email = /@phone\.local$/.test(c.email || '') ? '' : c.email || '';
@@ -225,7 +225,15 @@ export async function sendWhatsApp(to, { text, template, lang = 'en', params = [
   }
   const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(s.wa_phone_id)}/messages`, { method: 'POST', headers: { Authorization: `Bearer ${s.wa_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(msg), signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`WhatsApp: ${j.error?.error_data?.details || j.error?.message || r.status}`);
+  if (!r.ok) {
+    const code = j.error?.code;
+    // 190 = the access token expired or is wrong (temporary tokens from the Meta dashboard last only 24 hours)
+    const hint = code === 190 || /authenticat|access token|session has expired/i.test(j.error?.message || '') ? ' – the WhatsApp access token expired or is wrong. Create a permanent System User token (see docs/06-notifications.md).'
+      : code === 131030 ? ' – this number is not in your test recipients list (Meta → WhatsApp → API setup).'
+      : code === 131047 || code === 470 ? ' – more than 24 hours since the customer wrote; use an approved template for this message.'
+      : code === 132001 ? ' – the template name/language does not exist or is not approved yet.' : '';
+    throw new Error(`WhatsApp: ${j.error?.error_data?.details || j.error?.message || r.status}${hint}`);
+  }
   return j.messages?.[0]?.id || '';
 }
 // the {{vars}} of a template body, in order → WhatsApp {{1}}, {{2}}, …
@@ -258,6 +266,8 @@ export async function notify(event, ctx = {}) {
       const pref = await db.get('SELECT notify_whatsapp, notify_sms FROM customers WHERE id = ?', [o.customer_id]).catch(() => null);
       if (pref && Number(pref[channel === 'sms' ? 'notify_sms' : 'notify_whatsapp']) === 0) continue;
     }
+    if (!ctx.force && channel === 'sms' && !(setting('sms_provider') || setting('twilio_sid') || setting('vonage_key') || setting('sms_http_url'))) continue;
+    if (!ctx.force && channel === 'whatsapp' && !(setting('wa_token') && setting('wa_phone_id'))) continue;
     const res = { channel, ok: false };
     try {
       if (channel === 'email') {

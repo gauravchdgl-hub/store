@@ -343,3 +343,54 @@ html body .yac-chips button{flex:none;white-space:nowrap}
 html body .yd-contact .yd-cinfo a[href^="mailto:"]{white-space:nowrap;font-size:14px}
 html body .ywy-flags{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 html body .ywy-where{min-width:0}
+/* chat: contact form before talking to a person */
+html body .yd-chat-ask{background:#fff;border:1px solid #F1E4D6;border-radius:14px;padding:14px;margin:6px 0 10px;display:grid;gap:10px;box-shadow:0 6px 18px #071b410f}
+html body .yd-chat-ask p{margin:0;display:grid;gap:2px}
+html body .yd-chat-ask p b{font-size:14px;color:#071D49}
+html body .yd-chat-ask p small{font-size:12.5px;color:#64748B}
+html body .yd-chat-ask label{display:grid;gap:4px}
+html body .yd-chat-ask label span{font-size:12px;font-weight:600;color:#334155}
+html body .yd-chat-ask input{height:40px;border:1px solid #E2E8F0;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box;background:#fff}
+html body .yd-chat-ask input:focus{outline:2px solid #F36A0A33;border-color:#F36A0A}
+html body .yd-chat-ask-btns{display:flex;gap:8px;justify-content:flex-end}
+html body .yd-chat-ask-btns button{height:38px;padding:0 16px;border-radius:10px;border:0;background:#F36A0A;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+html body .yd-chat-ask-btns button:disabled{opacity:.5;cursor:not-allowed}
+html body .yd-chat-ask-btns .is-ghost{background:#F1F5F9;color:#334155}
+/* weight / size pills on product cards */
+html body .yd-pc-opts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+html body .yd-pc-opts button{height:28px;min-width:0;padding:0 10px;border:1px solid #E2E8F0;border-radius:8px;background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;white-space:nowrap;line-height:1}
+html body .yd-pc-opts button.is-on{border-color:#F36A0A;background:#FFF4EC;color:#C2410C}
+html body .yd-pc-opts button.is-out{color:#94A3B8;text-decoration:line-through}
+html body .yd-pc-from{font-size:12px;color:#64748B;margin-right:4px;font-weight:500}
+@media(max-width:640px){html body .yd-pc-opts{gap:4px;margin:0 0 6px}html body .yd-pc-opts button{height:26px;padding:0 7px;font-size:11.5px;border-radius:7px}}
+/* product page option pills: wrap nicely on phones, show missing combinations */
+html body .yd-opt-pills{display:flex;flex-wrap:wrap;gap:10px}
+html body .yd-opt-pills .yd-pill.is-na{opacity:.45;border-style:dashed}
+html body .yd-opt-pills .yd-pill.is-soldout strong{text-decoration:line-through;color:#94A3B8}
+@media(max-width:640px){
+  html body .yd-opt-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  html body .yd-opt-pills .yd-pill{min-width:0!important;padding:8px 6px!important;border-radius:9px}
+  html body .yd-opt-pills .yd-pill strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  html body .yd-opt-pills .yd-pill small{font-size:12px}
+  html body .yd-opt-pills .yd-pill.is-active:after{top:-6px;right:-6px;width:16px;height:16px;background-size:10px}
+}
+html body .ys-pdp .yd-opt-pills .yd-pill,html body .yd-info .yd-opt-pills .yd-pill{height:auto!important;min-height:clamp(46px,4.4vw,64px);padding:7px 8px!important;line-height:1.2}
+html body .ys-pdp .yd-opt-pills .yd-pill strong,html body .yd-info .yd-opt-pills .yd-pill strong{line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-align:center}
+html body .ys-pdp .yd-opt-pills .yd-pill small,html body .yd-info .yd-opt-pills .yd-pill small{line-height:1.2;margin-top:2px}
+@media(max-width:640px){
+  html body .ys-pdp .yd-opt-pills,html body .yd-info .yd-opt-pills{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  html body #MainContent .yd-srch-head{flex-direction:column;align-items:stretch;gap:12px}
+  html body #MainContent .yd-srch-head h1,html body #MainContent .yd-srch-head h1 span{font-size:20px!important;line-height:1.25!important}
+  html body #MainContent .yd-srch-head form,html body #MainContent .yd-srch-form{width:100%;max-width:none}
+}
+/* search page header: title above the search box (desktop + phone) */
+html body form.yd-srch-form{display:block;border:0;background:none;overflow:visible;min-width:0;border-radius:0;flex:none}
+html body form.yd-srch-form .yd-srch-title{margin:6px 0 12px;font-size:clamp(20px,2vw,28px)!important;line-height:1.25!important;overflow-wrap:anywhere}
+html body form.yd-srch-form .yd-srch-box{max-width:640px;width:100%}
+html body form.yd-srch-form .yd-srch-box input{min-height:48px!important;height:48px!important;padding:0 14px!important;font-size:16px!important}
+html body form.yd-srch-form .yd-srch-box button{width:58px!important;min-height:48px}
+/* policy banner on phones: picture is too small for text on top – title goes under it */
+@media(max-width:767px){
+  html body .ypb2-k-policies .ypb2-text{position:static!important;width:auto!important;padding:12px 2px 0}
+  html body .ypb2-k-policies .ypb2-h{position:static!important;font-size:24px!important;white-space:normal!important;line-height:1.2!important}
+}

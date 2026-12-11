@@ -285,9 +285,12 @@ export function Product({ page }) {
                 const values = [...new Set(page.variants.map((x) => x.options[oi]).filter(Boolean))].filter((x) => !/offer/i.test(x));
                 return (
                   <div className="yd-opt" key={oi}><div className="yd-opt-label">{name}</div>
-                    <div className="yd-opt-pills">{values.map((val) => {
-                      const pv = single ? page.variants.find((x) => x.options[0] === val) : null;
-                      return <button type="button" key={val} className={`yd-pill${v.options[oi] === val ? ' is-active' : ''}${pv && !pv.available ? ' is-soldout' : ''}`} onClick={() => selectOpt(oi, val)}><strong>{val}</strong>{pv ? <small>{money(pv.price)}</small> : null}</button>;
+                    <div className="yd-opt-pills" role="radiogroup" aria-label={name}>{values.map((val) => {
+                      // the variant this pill leads to, keeping the other choices (e.g. 1 kg + Pack of 2)
+                      const want = [...(v.options || [])]; want[oi] = val;
+                      const pv = page.variants.find((x) => x.options.every((o, k) => o === want[k]));
+                      const na = !pv; // this combination does not exist
+                      return <button type="button" role="radio" aria-checked={v.options[oi] === val} key={val} className={`yd-pill${v.options[oi] === val ? ' is-active' : ''}${pv && !pv.available ? ' is-soldout' : ''}${na ? ' is-na' : ''}`} onClick={() => selectOpt(oi, val)}><strong>{val}</strong>{pv && (single || pv.price !== v.price) ? <small>{money(pv.price)}</small> : null}</button>;
                     })}</div>
                   </div>
                 );
@@ -698,7 +701,14 @@ export function Page({ page }) {
   return (
     <div className="yd yd-cpage yd-policy"><div className="yd-wrap">
       <Crumbs items={[{ title: page.page.title }]} />
-      <div className="ypb" style={{ backgroundImage: `url('${asset('yd-pbg-policies.jpg')}')` }}><div className="yd-wrap"><h1>{page.page.title}</h1></div></div>
+      {(() => { const t = page.page.title || ''; const fk = t.length > 32 ? '.5' : t.length > 24 ? '.64' : t.length > 18 ? '.8' : '1'; return (
+        <section className="yd ypb2 ypb2-tile ypb2-k-policies" style={{ '--fk': fk }} aria-label={t}>
+          <div className="ypb2-box">
+            <picture className="ypb2-bg"><img src={asset('yd-pbg-policies.jpg')} alt="" width="1670" height="286" fetchpriority="high" /></picture>
+            <a className="ypb2-logo" href="/" aria-label="Home" />
+            <div className="ypb2-text"><h1 className="ypb2-h">{t}</h1></div>
+          </div>
+        </section>); })()}
       <div className="yd-ccard yd-rte yd-page-body"><Html html={page.page.body} /></div>
     </div></div>
   );

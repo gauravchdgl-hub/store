@@ -56,7 +56,7 @@ function Conversation({ id, onChange }) {
       {c.status !== 'bot' ? <button className="btn sm" onClick={() => act('bot')}>Let the assistant answer</button> : <button className="btn sm" onClick={() => act('open')}>I'll take over</button>}
       {c.status !== 'closed' ? <button className="btn sm ghost" onClick={() => act('close')}>Close</button> : null}
     </div>}>
-      <p className="muted small">{c.channel === 'whatsapp' ? 'WhatsApp' : 'Website chat'}{c.email ? ` · ${c.email}` : ''}{c.phone ? ` · ${c.phone}` : ''}{c.customer_id ? <> · <A to={`/customers/${c.customer_id}`}>customer profile</A></> : ''}</p>
+      <p className="muted small">{c.channel === 'whatsapp' ? 'WhatsApp' : 'Website chat'}{c.email ? <> · <a href={`mailto:${c.email}`}>{c.email}</a></> : ''}{c.phone ? <> · <a href={`tel:${String(c.phone).replace(/[^+\d]/g, '')}`}>{c.phone}</a> · <a href={`https://wa.me/${String(c.phone).replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp</a></> : ''}{!c.email && !c.phone && c.channel !== 'whatsapp' ? ' · no contact details yet (guest)' : ''}{c.customer_id ? <> · <A to={`/customers/${c.customer_id}`}>customer profile</A></> : ''}</p>
       {d.orders.length ? <div className="convorders">{d.orders.map((o) => <A key={o.id} to={`/orders/${o.id}`}><b>{o.number}</b> <Badge s={o.status} /> {o.currency} {Number(o.total).toFixed(2)}</A>)}</div> : null}
       <div className="thread" ref={box}>{d.messages.map((m) => (
         <div key={m.id} className={`tmsg ${m.sender}`}><small>{m.sender === 'customer' ? 'Customer' : m.sender === 'bot' ? 'Assistant' : m.sender === 'agent' ? (m.meta?.by || 'Team') : 'System'} · {date(m.created_at).slice(5)}</small><p>{m.body}</p>

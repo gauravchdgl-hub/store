@@ -99,6 +99,11 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
     if (o.payment_method === 'stripe') fail(400, 'Card orders are marked paid automatically by Stripe. Use "Check payment with Stripe".');
     const ref = String(body.reference || '').trim();
     if (ref.length < 3 || !body.confirm) fail(400, 'Enter the bank transfer / receipt reference and tick the confirmation box.');
+    if (body.amount !== undefined && body.amount !== '' && body.amount !== null) {
+      const amt = Number(String(body.amount).replace(',', '.'));
+      if (!(amt > 0)) fail(400, 'Enter the amount you received, or leave it empty for the full order total.');
+      if (amt > Number(o.total) + 0.01) fail(400, `The amount received (${o.currency} ${amt.toFixed(2)}) is more than the order total (${o.currency} ${Number(o.total).toFixed(2)}). Check the number – leave it empty for the full total.`);
+    }
     await markPaid(o.number, ref, `Payment confirmed by ${admin.email} – ref. ${ref}`, { provider: o.payment_method || 'manual', amount: Number(body.amount) > 0 ? Number(body.amount) : undefined, by: admin.email });
     return { ok: true };
   }

@@ -51,7 +51,7 @@ export async function handleShopApi(req, res, path, query) {
       case 'GET /chat': {
         if (setting('chat_enabled', '1') !== '1') return send({ off: true });
         const c = await conversationFor(req, res, user);
-        return send({ conv: c ? { id: c.id, status: c.status, name: c.name } : null, messages: c ? await messagesOf(c.id, query.after) : [], greeting: setting('chat_greeting', 'Namaste! 👋 How can we help you today?'), ai: aiReady() });
+        return send({ conv: c ? { id: c.id, status: c.status, name: c.name, hasContact: !!(c.email || c.phone) } : null, messages: c ? await messagesOf(c.id, query.after) : [], greeting: setting('chat_greeting', 'Namaste! 👋 How can we help you today?'), ai: aiReady() });
       }
       case 'POST /chat/send': {
         if (setting('chat_enabled', '1') !== '1') fail(403, 'Chat is off');
@@ -65,10 +65,16 @@ export async function handleShopApi(req, res, path, query) {
       }
       case 'POST /chat/human': {
         const c = await conversationFor(req, res, user, { create: true });
+        const det = {};
+        if (body.name) det.name = String(body.name).trim().slice(0, 120);
+        if (/^\S+@\S+\.\S+$/.test(body.email || '')) det.email = String(body.email).trim().toLowerCase().slice(0, 190);
+        if (String(body.phone || '').replace(/\D/g, '').length >= 6) det.phone = String(body.phone).trim().slice(0, 40);
+        if (Object.keys(det).length) await db.update('conversations', det, 'id = ?', [c.id]);
         if (c.status !== 'open') {
-          await db.update('conversations', { status: 'open', ...(body.email && /^\S+@\S+\.\S+$/.test(body.email) ? { email: String(body.email).toLowerCase() } : {}) }, 'id = ?', [c.id]);
-          await addMessage(c.id, 'system', 'You asked for a person – our team will reply here. We also e-mail you if you leave your e-mail.');
-          notifyLater('support_handoff', { only: ['admin'], link: `/admin/inbox?c=${c.id}`, vars: { name: c.name || c.email || 'A visitor', message: c.last_text || '' } });
+          await db.update('conversations', { status: 'open' }, 'id = ?', [c.id]);
+          const who = det.name || c.name;
+          await addMessage(c.id, 'system', `${who ? `Thanks ${String(who).split(' ')[0]}! ` : ''}A person from our team will reply here${det.email || c.email ? ' and by e-mail' : ''}${det.phone || c.phone ? ', or call/WhatsApp you if needed' : ''}.`);
+          notifyLater('support_handoff', { only: ['admin'], link: `/admin/inbox?c=${c.id}`, vars: { name: who || det.email || c.email || det.phone || c.phone || 'A visitor', message: c.last_text || '' } });
         }
         return send({ messages: await messagesOf(c.id, body.after), status: 'open' });
       }

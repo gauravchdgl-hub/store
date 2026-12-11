@@ -3,7 +3,7 @@ import { db, driver } from './db.js';
 import { cache, version } from './store.js';
 import { parseJSON } from './util.js';
 
-const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id';
+const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id, p.option_names';
 
 async function cached(key, fn) {
   const k = `${version}:${key}`;
@@ -18,7 +18,7 @@ export const variantAvailable = (v) => !v.track || v.continue_selling || v.stock
 export async function decorateCards(rows) {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const vs = await db.all(`SELECT id, product_id, title, price, compare_at, stock, track, continue_selling FROM variants WHERE product_id IN (${ids.map(() => '?').join(',')}) ORDER BY product_id, sort, id`, ids);
+  const vs = await db.all(`SELECT id, product_id, title, option1, price, compare_at, stock, track, continue_selling FROM variants WHERE product_id IN (${ids.map(() => '?').join(',')}) ORDER BY product_id, sort, id`, ids);
   const byP = new Map();
   for (const v of vs) { if (!byP.has(v.product_id)) byP.set(v.product_id, []); byP.get(v.product_id).push(v); }
   const bids = [...new Set(rows.map((r) => r.brand_id).filter(Boolean))];
@@ -34,6 +34,10 @@ export async function decorateCards(rows) {
       compare: v.compare_at != null ? Number(v.compare_at) : null, available: !!(v.id && variantAvailable(v)),
       rating: r.rating != null ? Number(r.rating) : null, ratingCount: r.rating_count || 0,
       best: /(^|,)\s*bestseller\s*(,|$)/i.test(r.tags || ''), brand: b ? b.name : '', brandHandle: b ? b.handle : '',
+      // one option (e.g. weight 500 g / 1 kg / 5 kg) → small pills on the card; several options → "Choose options"
+      ...(list.length > 1 ? (parseJSON(r.option_names, []).length <= 1 && list.length <= 6
+        ? { opts: list.map((x) => ({ id: x.id, label: x.option1 || x.title, price: Number(x.price), compare: x.compare_at != null ? Number(x.compare_at) : null, available: variantAvailable(x) })) }
+        : { multi: true }) : {}),
     };
   });
 }
