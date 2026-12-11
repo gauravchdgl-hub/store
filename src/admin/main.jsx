@@ -813,6 +813,41 @@ Authorization: Bearer <secret>
   );
 }
 
+function Regions({ countries: list }) {
+  const toast = useToast();
+  const [cc, setCc] = useState(list.find((x) => x.code === 'US') ? 'US' : list[0]?.code || 'US');
+  const { data, reload } = useLoad(() => call(`/regions?country=${cc}`), [cc]);
+  const [rows, setRows] = useState(null);
+  useEffect(() => { if (data) setRows(data.regions.map((r) => ({ ...r, tax_rate: r.tax_rate ?? '', tax_reduced: r.tax_reduced ?? '' }))); }, [data]);
+  const up = (i, k, v) => { const n = [...rows]; n[i] = { ...n[i], [k]: v }; setRows(n); };
+  const save = async () => { try { await call('/regions', { country: cc, regions: rows }); toast('States saved'); reload(); } catch (e) { toast(e.message, true); } };
+  return (
+    <Card title="States / provinces – tax and price change" actions={<div className="row"><select value={cc} onChange={(e) => setCc(e.target.value)}>{list.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</select><button className="btn primary" onClick={save}>Save states</button></div>} pad={false}>
+      {!rows ? <Empty>Loading…</Empty> : (
+        <div className="scrollx"><table className="tbl ctry"><thead><tr><th>On</th><th>Code</th><th>Name</th><th>Tax %</th><th>Food tax %</th><th>Price +/- %</th><th /></tr></thead>
+          <tbody>{rows.filter((r) => !r.delete).map((r) => { const i = rows.indexOf(r); return (
+            <tr key={r.code} className={r.active ? '' : 'dim'}><td><input type="checkbox" checked={!!r.active} onChange={(e) => up(i, 'active', e.target.checked ? 1 : 0)} /></td><td><b>{r.code}</b></td><td><input value={r.name} onChange={(e) => up(i, 'name', e.target.value)} /></td>
+              <td><input value={r.tax_rate} placeholder="country" onChange={(e) => up(i, 'tax_rate', e.target.value)} /></td><td><input value={r.tax_reduced} placeholder="= tax %" onChange={(e) => up(i, 'tax_reduced', e.target.value)} /></td>
+              <td><input value={r.price_adjust} onChange={(e) => up(i, 'price_adjust', e.target.value)} /></td><td><button className="x" title="Remove" onClick={() => up(i, 'delete', true)}>✕</button></td></tr>); })}
+            <tr><td colSpan={7}><button className="btn ghost" onClick={() => { const code = prompt('State / province code (e.g. ON, CA, NSW)'); const name = code && prompt('Name'); if (code && name) setRows([...rows, { country: cc, code: code.toUpperCase(), name, tax_rate: '', tax_reduced: '', price_adjust: 0, active: 1 }]); }}>+ Add state / province</button></td></tr></tbody></table></div>
+      )}
+      <p className="muted small pad">Empty tax = the country rate is used. “Price +/- %” is added on top of the country change (e.g. country +10 and state +5 → 15.5% higher). Customers choose their state in the “Ship to” picker and at checkout; the price of the delivery address’ state is charged. <b>Check state tax rates with your accountant.</b></p>
+    </Card>
+  );
+}
+function PlacesKey() {
+  const toast = useToast();
+  const { data } = useLoad(() => call('/settings'), []);
+  const [k, setK] = useState(null);
+  useEffect(() => { if (data && k === null) setK(data.settings?.google_places_key || ''); }, [data]);
+  if (k === null) return null;
+  return (
+    <Card title="Address suggestions at checkout (Google)">
+      <Input label="Google Maps / Places API key (browser key)" value={k} onChange={setK} placeholder="AIza…" help="Google Cloud → APIs & Services: enable “Places API (New)” and “Maps JavaScript API”, create an API key, restrict it to https://desistoreeurope.store/* and to those two APIs. Empty = normal address form." />
+      <button className="btn" onClick={async () => { try { await call('/settings', { settings: { google_places_key: k.trim() } }); toast('Saved'); } catch (e) { toast(e.message, true); } }}>Save key</button>
+    </Card>
+  );
+}
 function Countries() {
   const toast = useToast();
   const { data, reload } = useLoad(() => call('/countries'), []);
@@ -826,15 +861,18 @@ function Countries() {
     <>
       <div className="pagehead"><A to="/settings" className="back">←</A><h1>Countries, tax & currency</h1><button className="btn primary" onClick={save}>Save</button></div>
       <Card title="Where you sell" pad={false}>
-        <div className="scrollx"><table className="tbl ctry"><thead><tr><th>On</th><th>Country</th><th>Currency</th><th>Tax %</th><th>Food tax %</th><th>Tax in price</th><th>Label</th><th>Shipping fee</th><th>Free from</th><th>Delivery time</th></tr></thead>
+        <div className="scrollx"><table className="tbl ctry"><thead><tr><th>On</th><th>Country</th><th>Currency</th><th>Tax %</th><th>Food tax %</th><th>Tax in price</th><th>Label</th><th>Shipping fee</th><th>Free from</th><th>Delivery time</th><th title="Change all product prices in this country by this percentage">Price +/- %</th><th title="Minimum order (base currency, products after discount)">Min. order</th></tr></thead>
           <tbody>{c.map((x, i) => <tr key={x.code} className={x.active ? '' : 'dim'}><td><input type="checkbox" checked={!!x.active} onChange={(e) => upC(i, 'active', e.target.checked ? 1 : 0)} /></td><td><b>{x.code}</b> {x.name}</td>
             <td><select value={x.currency} onChange={(e) => upC(i, 'currency', e.target.value)}>{cur.map((k) => <option key={k.code}>{k.code}</option>)}</select></td>
             <td><input value={x.tax_rate} onChange={(e) => upC(i, 'tax_rate', e.target.value)} /></td><td><input value={x.tax_reduced} onChange={(e) => upC(i, 'tax_reduced', e.target.value)} /></td>
             <td><input type="checkbox" checked={!!x.tax_included} onChange={(e) => upC(i, 'tax_included', e.target.checked ? 1 : 0)} /></td><td><input value={x.tax_label} onChange={(e) => upC(i, 'tax_label', e.target.value)} /></td>
-            <td><input value={x.shipping_fee} onChange={(e) => upC(i, 'shipping_fee', e.target.value)} /></td><td><input value={x.free_over} onChange={(e) => upC(i, 'free_over', e.target.value)} /></td><td><input value={x.delivery_days || ''} onChange={(e) => upC(i, 'delivery_days', e.target.value)} /></td></tr>)}
-            <tr><td colSpan={10}><button className="btn ghost" onClick={() => { const code = prompt('2-letter country code (e.g. ZA)'); const name = code && prompt('Country name'); if (code && name) setC([...c, { code: code.toUpperCase(), name, currency: 'USD', tax_rate: 0, tax_reduced: 0, tax_included: 0, tax_label: 'Tax', shipping_fee: 14.99, free_over: 99, active: 1 }]); }}>+ Add country</button></td></tr></tbody></table></div>
+            <td><input value={x.shipping_fee} onChange={(e) => upC(i, 'shipping_fee', e.target.value)} /></td><td><input value={x.free_over} onChange={(e) => upC(i, 'free_over', e.target.value)} /></td><td><input value={x.delivery_days || ''} onChange={(e) => upC(i, 'delivery_days', e.target.value)} /></td><td><input value={x.price_adjust ?? 0} onChange={(e) => upC(i, 'price_adjust', e.target.value)} /></td><td><input value={x.min_order ?? 0} onChange={(e) => upC(i, 'min_order', e.target.value)} /></td></tr>)}
+            <tr><td colSpan={12}><button className="btn ghost" onClick={() => { const code = prompt('2-letter country code (e.g. ZA)'); const name = code && prompt('Country name'); if (code && name) setC([...c, { code: code.toUpperCase(), name, currency: 'USD', tax_rate: 0, tax_reduced: 0, tax_included: 0, tax_label: 'Tax', shipping_fee: 14.99, free_over: 99, active: 1 }]); }}>+ Add country</button></td></tr></tbody></table></div>
         <p className="muted small pad">Shipping fee and “free from” are in your base currency. Tax rates are pre-filled (2026) but <b>check them with your accountant</b> – e.g. EU IOSS, UK, Australia and Norway rules for imported low-value goods. “Tax in price” on = prices shown with tax (EU/UK/AU style); off = tax added at checkout (US/CA style; set the rate if you collect sales tax).</p>
       </Card>
+      <p className="muted small">“Price +/- %”: 10 = all prices 10% higher in that country, −5 = 5% lower (on top of the exchange rate). “Min. order”: customers cannot check out below this amount (base currency; 0 = no minimum).</p>
+      <Regions countries={c.filter((x) => x.active)} />
+      <PlacesKey />
       <Card title="Currencies" actions={<button className="btn" onClick={async () => { try { const r = await call('/currencies/update-rates', {}); toast(`Updated ${r.updated} rates`); reload(); } catch (e) { toast(e.message, true); } }}>Update exchange rates</button>} pad={false}>
         <table className="tbl"><thead><tr><th>Code</th><th>Symbol</th><th>Rate (per 1 base)</th><th>Decimals</th><th>Rounding</th></tr></thead>
           <tbody>{cur.map((k, i) => <tr key={k.code}><td><b>{k.code}</b></td><td><input value={k.symbol} onChange={(e) => upK(i, 'symbol', e.target.value)} /></td><td><input value={k.rate} onChange={(e) => upK(i, 'rate', e.target.value)} /></td><td><input value={k.decimals} onChange={(e) => upK(i, 'decimals', e.target.value)} /></td><td><select value={k.rounding} onChange={(e) => upK(i, 'rounding', e.target.value)}><option value="none">Exact</option><option value="0.99">Ends in .99</option><option value="whole">Whole number</option></select></td></tr>)}

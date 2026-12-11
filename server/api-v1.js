@@ -9,7 +9,7 @@
 //       Authorization: Bearer <token> and X-Requested-With: admin
 // If APP_API_KEY is set, every /api/v1 call must send  X-App-Key: <key>.
 import { db } from './db.js';
-import { setting, settings, countries, visitorCountry, ctxFor, currencies } from './store.js';
+import { setting, settings, countries, visitorCountry, visitorRegion, ctxFor, currencies } from './store.js';
 import { json, fail, parseJSON } from './util.js';
 import { getCustomer } from './auth.js';
 import * as cat from './catalog.js';
@@ -34,7 +34,8 @@ export async function handleApiV1(req, res, path, query) {
     const key = setting('api_app_key');
     if (key && req.headers['x-app-key'] !== key) return json(res, { error: 'Missing or wrong X-App-Key' }, 401);
     if (req.method !== 'GET') return json(res, { error: 'Use the /api/… endpoints for changes (see GET /api/v1)' }, 405);
-    const ctx = ctxFor(visitorCountry(req));
+    const vc = visitorCountry(req);
+    const ctx = ctxFor(vc, visitorRegion(req, vc));
     let m;
     if (path === '/config') {
       const s = settings();

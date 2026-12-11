@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './seed.js';
 import { applyEnv } from './secrets.js';
 import { previewDrafts } from './preview.js';
 
-let S = null, C = null, CUR = null, MENUS = null, TPL = null;
+let S = null, C = null, CUR = null, MENUS = null, TPL = null, REG = {};
 export const cache = new LRU(5000, 15 * 60 * 1000); // catalog query cache
 export let version = Date.now();
 
@@ -14,6 +14,8 @@ export async function loadStore() {
   for (const r of await db.all('SELECT k, v FROM settings')) S[r.k] = r.v ?? '';
   applyEnv(S);
   C = await db.all('SELECT * FROM countries ORDER BY sort, name');
+  REG = {};
+  for (const r of await db.all('SELECT * FROM regions WHERE active = 1 ORDER BY name').catch(() => [])) (REG[r.country] ||= []).push(r);
   CUR = Object.fromEntries((await db.all('SELECT * FROM currencies')).map((c) => [c.code, c]));
   MENUS = Object.fromEntries((await db.all('SELECT handle, items FROM menus')).map((m) => [m.handle, parseJSON(m.items, [])]));
   TPL = Object.fromEntries((await db.all('SELECT k, data FROM templates')).map((t) => [t.k, parseJSON(t.data, [])]));
@@ -27,6 +29,19 @@ export const settings = () => { const d = draftSettings(); return d ? { ...S, ..
 export const setting = (k, d = '') => { const x = draftSettings(); return (x && x[k] !== undefined ? x[k] : S[k]) ?? d; };
 export const countries = (all = false) => (all ? C : C.filter((c) => c.active));
 export const currencies = () => CUR;
+/** states / provinces of a country (only countries that have them) */
+export const regions = (country) => REG[String(country || '').toUpperCase()] || [];
+/** find a state from what the customer typed or picked: "ON", "Ontario", "ontario " … */
+export function regionFor(country, text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return null;
+  return regions(country).find((r) => r.code.toLowerCase() === t || r.name.toLowerCase() === t) || null;
+}
+/** the visitor's chosen state (cookie "rg" = "CA:ON") – only if it belongs to their country */
+export function visitorRegion(req, country) {
+  const m = /^([A-Z]{2}):([A-Z0-9-]{1,10})$/.exec(String(parseCookies(req).rg || ''));
+  return m && m[1] === country.code ? regionFor(country.code, m[2]) : null;
+}
 export const menu = (h) => { const d = previewDrafts(); return (d && Array.isArray(d[`menu:${h}`]) ? d[`menu:${h}`] : MENUS[h]) || []; };
 export const menus = () => MENUS;
 export const template = (k) => { const d = previewDrafts(); return (d && Array.isArray(d[`tpl:${k}`]) ? d[`tpl:${k}`] : TPL[k]) || []; };
@@ -45,13 +60,18 @@ export function visitorCountry(req) {
   return c || ok(S.default_country) || act[0] || { code: 'US', name: 'United States', currency: 'USD', tax_rate: 0, tax_reduced: 0, tax_included: 0, tax_label: 'Tax', shipping_fee: 0, free_over: 0 };
 }
 
-export function ctxFor(country) {
+export function ctxFor(country, region = null) {
+  // zone price change: country % x state % (e.g. +10% Canada, +3% more in Nunavut)
+  const adj = (1 + Number(country.price_adjust || 0) / 100) * (1 + Number(region?.price_adjust || 0) / 100);
   const cur = CUR[country.currency] || CUR[S.base_currency] || { code: 'USD', symbol: '$', rate: 1, decimals: 2, rounding: 'none' };
   const base = CUR[S.base_currency] || { rate: 1 };
   return {
     country: country.code, countryName: country.name, currency: cur.code, symbol: cur.symbol, decimals: Number(cur.decimals),
     rounding: cur.rounding || 'none', fx: Number(cur.rate) / Number(base.rate || 1), taxIncluded: !!country.tax_included,
-    taxRate: Number(country.tax_rate), taxReduced: Number(country.tax_reduced), taxLabel: country.tax_label,
+    taxRate: region && region.tax_rate != null ? Number(region.tax_rate) : Number(country.tax_rate),
+    taxReduced: region && region.tax_reduced != null ? Number(region.tax_reduced) : region && region.tax_rate != null ? Number(region.tax_rate) : Number(country.tax_reduced),
+    taxLabel: country.tax_label, adj: Math.round(adj * 1e6) / 1e6, region: region?.code || '', regionName: region?.name || '',
+    hasRegions: regions(country.code).length > 0, minOrder: Number(country.min_order || 0),
     shipping: Number(country.shipping_fee), freeOver: Number(country.free_over), deliveryDays: country.delivery_days || '',
   };
 }

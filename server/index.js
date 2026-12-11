@@ -7,7 +7,7 @@ import { config, ROOT } from './config.js';
 import { connect, db } from './db.js';
 import { migrate } from './schema.js';
 import { seed } from './seed.js';
-import { loadStore, visitorCountry, ctxFor, setting, settings, version } from './store.js';
+import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version } from './store.js';
 import { loadPage, layout, setHost } from './loaders.js';
 import { getCustomer, getAdmin, cleanupSessions, startSession } from './auth.js';
 import { getCart, saveCart, totals } from './cart.js';
@@ -248,7 +248,7 @@ async function handleRequest(req, res) {
 
   // storefront page (server-rendered React)
   const country = visitorCountry(req);
-  const ctx = ctxFor(country);
+  const ctx = ctxFor(country, visitorRegion(req, country));
   const [user, admin] = await Promise.all([getCustomer(req), getAdmin(req)]);
   const data = await loadPage(p, query, ctx, admin ? { ...(user || {}), admin: true } : user);
   if (data.status === 404) { const r = await findRedirect(p); if (r) return redirect(res, r.to_path, r.code); }

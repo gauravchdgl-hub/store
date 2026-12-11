@@ -45,13 +45,17 @@ function Header({ s }) {
         </a>
         {s.show_deliver !== false && (
           <div className={`yd-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
-            <button type="button" className="yd-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={layout.countries.length < 2} onClick={() => setDeliver(!deliver)}>
+            <button type="button" className="yd-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={layout.countries.length < 2 && !layout.regions?.length} onClick={() => setDeliver(!deliver)}>
               <span className="yd-deliver-cur"><Flag code={layout.ctx.country} size={26} /></span>
-              <span><small>{s.deliver_label || 'Deliver to'}</small><b>{cn}</b></span>
+              <span><small>{s.deliver_label || 'Deliver to'}</small><b>{cn}{layout.ctx.region ? `, ${layout.ctx.region}` : ''}</b></span>
               {layout.countries.length > 1 && <Icon name="chevron" size={14} />}
             </button>
-            {layout.countries.length > 1 && (
+            {(layout.countries.length > 1 || layout.regions?.length > 0) && (
               <div className="yd-deliver-drop">
+                {layout.regions?.length ? <label className="yd-deliver-state"><span>{layout.ctx.country === 'CA' ? 'Province' : 'State'}</span>
+                  <select value={layout.ctx.region || ''} onChange={async (e) => { await api('/country', { code: layout.ctx.country, region: e.target.value }); location.reload(); }}>
+                    <option value="">Choose…</option>{layout.regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
+                  </select></label> : null}
                 <p>{s.deliver_title || 'Choose your country'}</p>
                 {layout.countries.map((c) => (
                   <button type="button" key={c.code} className={c.code === layout.ctx.country ? 'is-on' : ''} onClick={() => setCountry(c.code)}>

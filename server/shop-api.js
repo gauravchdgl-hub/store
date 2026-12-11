@@ -1,7 +1,7 @@
 // Storefront JSON API (cart, checkout, account, search suggestions, page data for in-app navigation).
 import { db, now } from './db.js';
 import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, setCookie, parseCookies, readBody, randomId } from './util.js';
-import { visitorCountry, ctxFor, countries, setting } from './store.js';
+import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
@@ -34,7 +34,7 @@ const require256 = (e) => sha256(String(e).trim().toLowerCase());
 export async function handleShopApi(req, res, path, query) {
   try {
     const country = visitorCountry(req);
-    const ctx = ctxFor(country);
+    const ctx = ctxFor(country, visitorRegion(req, country));
     const body = req.method === 'POST' && path !== '/stripe' ? await readJSON(req) : {};
     const user = await getCustomer(req);
     const send = (d, s = 200) => json(res, d, s);
@@ -109,7 +109,9 @@ export async function handleShopApi(req, res, path, query) {
       case 'POST /country': {
         const c = countries().find((x) => x.code === String(body.code || '').toUpperCase());
         if (c) setCookie(res, 'cc', c.code, { days: 365, httpOnly: false });
-        return send({ ok: !!c });
+        const r = c ? regionFor(c.code, body.region) : null;
+        setCookie(res, 'rg', r ? `${c.code}:${r.code}` : '', { days: r ? 365 : 0, httpOnly: false });
+        return send({ ok: !!c, region: r ? r.code : '' });
       }
       case 'POST /checkout': {
         limit(`co:${clientIp(req)}`, 20, 10 * 60 * 1000);
@@ -133,7 +135,11 @@ export async function handleShopApi(req, res, path, query) {
         // the country of the address decides currency + tax
         const shipCountry = countries().find((x) => x.code === String(a.country || '').toUpperCase());
         if (!shipCountry) fail(400, 'We do not ship to this country yet.');
-        const sctx = ctxFor(shipCountry);
+        // the state of the delivery address decides state tax + state price change
+        const shipRegion = regionFor(shipCountry.code, a.province);
+        if (regions(shipCountry.code).length && !shipRegion) fail(400, `Please choose your ${shipCountry.code === 'CA' ? 'province' : 'state'}.`);
+        const sctx = ctxFor(shipCountry, shipRegion);
+        if (shipRegion) setCookie(res, 'rg', `${shipCountry.code}:${shipRegion.code}`, { days: 365, httpOnly: false });
         if (shipCountry.code !== country.code) setCookie(res, 'cc', shipCountry.code, { days: 365, httpOnly: false });
         const t = await totals(c, sctx, { email });
         if (!t.lines.length) fail(400, 'Your cart is empty.');

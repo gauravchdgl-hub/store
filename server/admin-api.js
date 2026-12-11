@@ -492,11 +492,28 @@ route('POST', '/menus', async ({ body }) => {
 
 // ---------- countries, currencies, settings, redirects ----------
 route('GET', '/countries', async () => ({ countries: await db.all('SELECT * FROM countries ORDER BY active DESC, sort, name'), currencies: await db.all('SELECT * FROM currencies ORDER BY code') }));
+// states / provinces: tax and price change per state
+route('GET', '/regions', async ({ q }) => ({ regions: await db.all('SELECT * FROM regions WHERE country = ? ORDER BY name', [String(q.country || '').toUpperCase()]) }));
+route('POST', '/regions', async ({ body }) => {
+  const country = String(body.country || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) fail(400, 'Choose a country');
+  const num = (v) => (v === '' || v == null ? null : Number(v));
+  for (const r of body.regions || []) {
+    const code = String(r.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{1,10}$/.test(code) || !String(r.name || '').trim()) continue;
+    if (r.delete) { await db.run('DELETE FROM regions WHERE country = ? AND code = ?', [country, code]); continue; }
+    const tax = num(r.tax_rate), red = num(r.tax_reduced);
+    if ((tax != null && !(tax >= 0 && tax <= 50)) || (red != null && !(red >= 0 && red <= 50))) fail(400, `Tax for ${r.name} must be between 0 and 50 %.`);
+    await db.upsert('regions', { country, code, name: String(r.name).trim().slice(0, 80), tax_rate: tax, tax_reduced: red, price_adjust: Math.max(-90, Math.min(500, Number(r.price_adjust) || 0)), active: r.active === 0 || r.active === false ? 0 : 1 }, ['country', 'code']);
+  }
+  await invalidate();
+  return { ok: true };
+});
 route('POST', '/countries', async ({ body }) => {
   for (const c of body.countries || []) {
     const code = String(c.code || '').toUpperCase();
     if (!/^[A-Z]{2}$/.test(code) || !c.name) continue;
-    await db.upsert('countries', { code, name: c.name, currency: String(c.currency || 'USD').toUpperCase(), tax_rate: Number(c.tax_rate) || 0, tax_reduced: Number(c.tax_reduced) || 0, tax_included: c.tax_included ? 1 : 0, tax_label: c.tax_label || 'Tax', shipping_fee: Number(c.shipping_fee) || 0, free_over: Number(c.free_over) || 0, delivery_days: c.delivery_days || '', active: c.active ? 1 : 0, sort: Number(c.sort) || 100 }, ['code']);
+    await db.upsert('countries', { code, name: c.name, currency: String(c.currency || 'USD').toUpperCase(), tax_rate: Number(c.tax_rate) || 0, tax_reduced: Number(c.tax_reduced) || 0, price_adjust: Math.max(-90, Math.min(500, Number(c.price_adjust) || 0)), min_order: Math.max(0, Number(c.min_order) || 0), tax_included: c.tax_included ? 1 : 0, tax_label: c.tax_label || 'Tax', shipping_fee: Number(c.shipping_fee) || 0, free_over: Number(c.free_over) || 0, delivery_days: c.delivery_days || '', active: c.active ? 1 : 0, sort: Number(c.sort) || 100 }, ['code']);
   }
   for (const c of body.currencies || []) {
     const code = String(c.code || '').toUpperCase();

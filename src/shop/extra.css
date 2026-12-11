@@ -394,3 +394,18 @@ html body form.yd-srch-form .yd-srch-box button{width:58px!important;min-height:
   html body .ypb2-k-policies .ypb2-text{position:static!important;width:auto!important;padding:12px 2px 0}
   html body .ypb2-k-policies .ypb2-h{position:static!important;font-size:24px!important;white-space:normal!important;line-height:1.2!important}
 }
+/* ship-to state picker + checkout address suggestions */
+html body .yd-deliver-state{display:grid;gap:4px;padding:10px 12px;border-bottom:1px solid #F1E4D6;margin-bottom:6px}
+html body .yd-deliver-state span{font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em}
+html body .yd-deliver-state select{height:38px;border:1px solid #E2E8F0;border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:#fff}
+html body .yd-cto{flex-wrap:wrap;gap:8px}
+html body .yd-addr-ac{position:relative;display:block}
+html body .yd-addr-ac>input{width:100%}
+html body .yd-addr-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;list-style:none;margin:0;padding:6px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 14px 34px #071b4126}
+html body .yd-addr-list li{display:grid;gap:2px;padding:9px 10px;border-radius:8px;cursor:pointer}
+html body .yd-addr-list li b{font-size:14px;color:#071D49;font-weight:600}
+html body .yd-addr-list li small{font-size:12.5px;color:#64748B}
+html body .yd-addr-list li.is-on,html body .yd-addr-list li:hover{background:#FFF4EC}
+html body .yd-addr-list .yd-addr-by{cursor:default;font-size:11px;color:#94A3B8;text-align:right;padding:4px 8px}
+html body .yd-addr-list .yd-addr-by:hover{background:none}
+html body .yd-btn.is-disabled{opacity:.5;pointer-events:none}

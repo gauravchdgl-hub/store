@@ -11,7 +11,7 @@ export function roundCur(v, ctx) {
 export function showPrice(base, ctx, taxClass = 'standard') {
   if (base == null || base === '') return null;
   const r = ctx.taxIncluded ? 1 + taxRateOf(ctx, taxClass) / 100 : 1;
-  return roundCur(Number(base) * r * ctx.fx, ctx);
+  return roundCur(Number(base) * (ctx.adj || 1) * r * ctx.fx, ctx);
 }
 /** plain amount in base currency (shipping fee, thresholds) → visitor currency */
 export const convert = (base, ctx) => roundCur(Number(base) * ctx.fx, ctx);

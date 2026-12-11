@@ -56,7 +56,7 @@ export async function totals(cart, ctxIn, opts = {}) {
     const unit = showPrice(v.price, ctx, v.tax_class);
     const rate = taxRateOf(ctx, v.tax_class);
     const total = Math.round(unit * q * 100) / 100;
-    subtotal += total; subtotalBase += Number(v.price) * q;
+    subtotal += total; subtotalBase += Number(v.price) * (ctx.adj || 1) * q;
     lines.push({ variantId: v.id, productId: v.product_id, handle: v.handle, title: v.ptitle, variant: v.variant_count > 1 ? v.title : '', sku: v.sku, image: v.image || v.pimage, qty: q, unit, compare: v.compare_at ? showPrice(v.compare_at, ctx, v.tax_class) : null, total, rate, available: variantAvailable(v), stock: v.track && !v.continue_selling ? v.stock : null });
   }
   // discount
@@ -97,10 +97,14 @@ export async function totals(cart, ctxIn, opts = {}) {
   if (shipping) taxIn += ctx.taxIncluded ? shipping - shipping / (1 + ctx.taxRate / 100) : shipping * (ctx.taxRate / 100);
   const tax = Math.round(taxIn * 100) / 100;
   const total = Math.round((subtotal - discount + shipping + (ctx.taxIncluded ? 0 : tax)) * 100) / 100;
+  // minimum order for this country (in base currency; compared with the products after discount)
+  const minOrder = ctxIn.minOrder > 0 ? convert(ctxIn.minOrder, ctxIn) : 0;
+  const minLeft = minOrder > 0 && lines.length ? Math.max(0, round(minOrder - (subtotal - discount))) : 0;
+  if (minLeft > 0) errors.push(`The minimum order for ${ctxIn.countryName} is ${money(minOrder, ctxIn)} – add ${money(minLeft, ctxIn)} more.`);
   return {
     lines, errors, count: lines.reduce((s, l) => s + l.qty, 0), subtotal: round(subtotal), subtotalBase: round(subtotalBase), discount: round(discount),
     code: d && !codeMsg ? d.code : '', codeInput: cart.code, codeMsg, shipping, freeOver, freeLeft: ctx.freeOver > 0 && !shippingFree ? Math.max(0, round(freeOver - subtotal)) : 0,
-    tax, taxIncluded: ctx.taxIncluded, taxLabel: ctx.taxLabel, total, currency: ctx.currency, methods, method: method ? method.id : null, methodName: method ? method.name : '', weightKg: round(weightKg),
+    tax, taxIncluded: ctx.taxIncluded, taxLabel: ctx.taxLabel, minOrder, minLeft, region: ctxIn.regionName || '', total, currency: ctx.currency, methods, method: method ? method.id : null, methodName: method ? method.name : '', weightKg: round(weightKg),
   };
 }
 const round = (x) => Math.round(x * 100) / 100;

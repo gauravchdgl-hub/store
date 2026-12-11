@@ -1,5 +1,6 @@
 // Page templates: home, collection, product, brands, search, cart, checkout, account, order, content pages.
 import React, { useEffect, useMemo, useState } from 'react';
+import { AddressInput } from './places.jsx';
 import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
 import { Sections, Section } from './sections.jsx';
 import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
@@ -412,14 +413,15 @@ export function Cart() {
               {t.taxIncluded ? <div><dt>Incl. {t.taxLabel}</dt><dd>{money(t.tax)}</dd></div> : t.tax ? <div><dt>{t.taxLabel}</dt><dd>{money(t.tax)}</dd></div> : null}
             </dl>
             {t.freeOver > 0 ? <div className="yd-cship"><p><Icon name="truck" size={28} />{t.freeLeft > 0 ? <span><b>Free Shipping on orders above {money(t.freeOver)}</b> <small>Add {money(t.freeLeft)} more</small></span> : <span><b>🎉 You have unlocked FREE Shipping!</b></span>}</p><div className="yd-cship-bar"><i style={{ width: `${pct}%` }} /></div></div> : null}
-            <div className="yd-cto"><label>Shipping to:</label><span className="yd-cto-sel"><Flag code={layout.ctx.country} size={24} /><select value={layout.ctx.country} onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select><Icon name="chevron" size={16} /></span></div>
+            <div className="yd-cto"><label>Shipping to:</label><span className="yd-cto-sel"><Flag code={layout.ctx.country} size={24} /><select value={layout.ctx.country} onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select><Icon name="chevron" size={16} /></span>
+              {layout.regions?.length ? <span className="yd-cto-sel"><select aria-label="State" value={layout.ctx.region || ''} onChange={async (e) => { await api('/country', { code: layout.ctx.country, region: e.target.value }); location.reload(); }}><option value="">{layout.ctx.country === 'CA' ? 'Province…' : 'State…'}</option>{layout.regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select><Icon name="chevron" size={16} /></span> : null}</div>
             <div className="yd-cdisc"><label htmlFor="yd-cdisc">Have a Coupon Code?</label>
               <div className="yd-cdisc-row"><input id="yd-cdisc" type="text" placeholder="Enter coupon code" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" className="yd-btn yd-btn-orange yd-btn-square" onClick={() => cart.code(code)}>Apply</button></div>
               {t.codeMsg ? <p className="yd-cdisc-msg">{t.codeMsg}</p> : null}
               {t.code ? <div className="yd-cdisc-codes"><span><Icon name="tag" size={14} /> {t.code}<button type="button" aria-label="Remove code" onClick={() => cart.code('')}>×</button></span></div> : null}
             </div>
             <div className="yd-csum-total"><span>Total</span><b>{money(t.total)} {t.currency}</b></div>
-            <a href="/checkout" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square"><Icon name="lock" size={20} /> Proceed to Checkout <Icon name="arrow" size={20} /></a>
+            <a href={t.minLeft > 0 ? undefined : '/checkout'} aria-disabled={t.minLeft > 0} className={`yd-btn yd-btn-orange yd-btn-block yd-btn-square${t.minLeft > 0 ? ' is-disabled' : ''}`}><Icon name="lock" size={20} /> Proceed to Checkout <Icon name="arrow" size={20} /></a>
             <div className="yd-csum-trust"><span><Icon name="shield" size={28} /><b>Secure Checkout</b><small>SSL Encrypted</small></span><span><Icon name="returns" size={28} /><b>Easy Returns</b><small>Hassle-Free</small></span><span><Icon name="support" size={28} /><b>Dedicated Support</b><small>Quick Assistance</small></span></div>
           </aside>
         </div>
@@ -437,7 +439,7 @@ export function Checkout({ page }) {
   const here = saved.filter((a) => a.country === layout.ctx.country);
   const first = here.find((a) => a.default) || here[0] || null;
   const fromAddr = (a) => ({ first_name: a.first_name || '', last_name: a.last_name || '', company: a.company || '', address1: a.address1 || '', address2: a.address2 || '', city: a.city || '', province: a.province || '', zip: a.zip || '', phone: a.phone || layout.customer?.phone || '' });
-  const [f, setF] = useState({ email: layout.customer?.email || '', first_name: layout.customer?.first_name || '', last_name: layout.customer?.last_name || '', company: '', address1: '', address2: '', city: '', province: '', zip: '', phone: layout.customer?.phone || '', ...(first ? fromAddr(first) : {}), country: layout.ctx.country, note: '', marketing: true });
+  const [f, setF] = useState({ email: layout.customer?.email || '', first_name: layout.customer?.first_name || '', last_name: layout.customer?.last_name || '', company: '', address1: '', address2: '', city: '', province: layout.ctx.region || '', zip: '', phone: layout.customer?.phone || '', ...(first ? fromAddr(first) : {}), country: layout.ctx.country, note: '', marketing: true });
   const [addrId, setAddrId] = useState(first ? first.id : '');
   useEffect(() => {
     // an address from another country was picked → the page reloaded in that country; fill it in now
@@ -459,6 +461,19 @@ export function Checkout({ page }) {
   useEffect(() => { if (t?.lines.length) track('InitiateCheckout', { value: t.total, currency: t.currency, num_items: t.count }); }, [!!t]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const changeCountry = async (e) => { const c = e.target.value; setF({ ...f, country: c }); await api('/country', { code: c }); location.reload(); };
+  const regs = layout.regions || [];
+  const regCode = (txt) => { const t = String(txt || '').trim().toLowerCase(); const r = regs.find((x) => x.code.toLowerCase() === t || x.name.toLowerCase() === t); return r ? r.code : ''; };
+  const setRegion = async (code) => { await api('/country', { code: f.country, region: code }); cart.refresh(); };
+  useEffect(() => { if (regs.length) { const c = regCode(f.province); if (c && c !== f.province) setF((v) => ({ ...v, province: c })); if (c && c !== layout.ctx.region) setRegion(c); } }, [f.province]);
+  const onPlace = async (a) => {
+    if (a.country && a.country !== f.country) {
+      if (!layout.countries.some((c) => c.code === a.country)) { setErr('We do not ship to this country yet.'); return; }
+      try { sessionStorage.setItem('yd-co-place', JSON.stringify(a)); } catch {}
+      await api('/country', { code: a.country }); location.reload(); return;
+    }
+    setF((v) => ({ ...v, address1: a.address1 || v.address1, address2: a.address2 || v.address2, city: a.city || v.city, zip: a.zip || v.zip, province: regs.length ? (regCode(a.province) || regCode(a.provinceName) || v.province) : (a.provinceName || a.province || v.province) }));
+  };
+  useEffect(() => { try { const x = sessionStorage.getItem('yd-co-place'); if (x) { sessionStorage.removeItem('yd-co-place'); onPlace(JSON.parse(x)); } } catch {} }, []);
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     const { email, note, marketing, ...address } = f;
@@ -497,9 +512,9 @@ export function Checkout({ page }) {
             {saved.length ? <label className="yd-co-f">Saved addresses<select value={addrId} onChange={pickAddr}>{saved.map((a) => <option key={a.id} value={a.id}>{[`${a.first_name} ${a.last_name}`.trim(), a.address1, a.city, a.zip, a.country].filter(Boolean).join(', ')}{a.default ? ' (default)' : ''}</option>)}<option value="">+ Use a new address</option></select></label> : null}
             <label className="yd-co-f">Country *<select value={f.country} onChange={changeCountry} autoComplete="country">{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
             <div className="yd-co-row"><label className="yd-co-f">First name *<input required autoComplete="given-name" value={f.first_name} onChange={set('first_name')} /></label><label className="yd-co-f">Last name *<input required autoComplete="family-name" value={f.last_name} onChange={set('last_name')} /></label></div>
-            <label className="yd-co-f">Address *<input required autoComplete="address-line1" placeholder="Street and house number" value={f.address1} onChange={set('address1')} /></label>
+            <label className="yd-co-f">Address *<AddressInput apiKey={layout.places?.key} country={f.country} onPick={onPlace} required autoComplete="address-line1" placeholder={layout.places ? 'Start typing your address…' : 'Street and house number'} value={f.address1} onChange={set('address1')} /></label>
             <label className="yd-co-f">Apartment, suite, etc. (optional)<input autoComplete="address-line2" value={f.address2} onChange={set('address2')} /></label>
-            <div className="yd-co-row yd-co-row3"><label className="yd-co-f">Postal / ZIP code *<input required autoComplete="postal-code" value={f.zip} onChange={set('zip')} /></label><label className="yd-co-f">City *<input required autoComplete="address-level2" value={f.city} onChange={set('city')} /></label><label className="yd-co-f">State / Province<input autoComplete="address-level1" value={f.province} onChange={set('province')} /></label></div>
+            <div className="yd-co-row yd-co-row3"><label className="yd-co-f">Postal / ZIP code *<input required autoComplete="postal-code" value={f.zip} onChange={set('zip')} /></label><label className="yd-co-f">City *<input required autoComplete="address-level2" value={f.city} onChange={set('city')} /></label>{regs.length ? <label className="yd-co-f">{f.country === 'CA' ? 'Province' : 'State'} *<select required autoComplete="address-level1" value={regCode(f.province)} onChange={(e) => setF({ ...f, province: e.target.value })}><option value="">Choose…</option>{regs.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></label> : <label className="yd-co-f">State / Province<input autoComplete="address-level1" value={f.province} onChange={set('province')} /></label>}</div>
             <label className="yd-co-f">Phone (for delivery updates)<input type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} /></label>
             <label className="yd-co-f">Order note (optional)<textarea rows="2" value={f.note} onChange={set('note')} /></label>
           </div>
@@ -532,7 +547,7 @@ export function Checkout({ page }) {
           <div className="yd-csum-total"><span>Total</span><b>{money(t.total)} {t.currency}</b></div>
           {t.taxIncluded && t.tax ? <p className="yd-co-tax">Including {money(t.tax)} {t.taxLabel}</p> : null}
           {err ? <p className="yd-minmsg">{err}</p> : null}
-          <button type="submit" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square" disabled={busy}><Icon name="lock" size={20} /> {busy ? 'Please wait…' : page.stripe ? `Pay now ${money(t.total)}` : 'Place order'}</button>
+          <button type="submit" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square" disabled={busy || t.minLeft > 0}><Icon name="lock" size={20} /> {busy ? 'Please wait…' : page.stripe ? `Pay now ${money(t.total)}` : 'Place order'}</button>
           <p className="yd-co-terms">By placing your order you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
         </aside>
       </form>

@@ -30,6 +30,7 @@ Everything runs as one Node process: the store, the admin, the payments, the e-m
 | 13 | [Daily admin guide](docs/13-daily-admin-guide.md) | Step by step: from a new order to delivery |
 | 14 | [Troubleshooting](docs/14-troubleshooting.md) | "Customer got nothing", WhatsApp errors, AI errors, sign-in errors, and more |
 | 15 | [Production audit](docs/15-production-audit.md) | Security / SEO / tracking audit results, what was fixed, launch checklist |
+| 16 | [Zone prices, state tax, minimum order, address suggestions](docs/16-zones-minimum-order-address.md) | Price +/- % per country and state, state tax, minimum order per country, Google address suggestions at checkout |
 
 ---
 

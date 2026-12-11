@@ -3,7 +3,7 @@ import { addressesOf, defaultAddress, customerReturns, returnReasons, returnWind
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
-import { setting, settings, template, menu, countries, showPrice, money } from './store.js';
+import { setting, settings, template, menu, countries, regions, showPrice, money } from './store.js';
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
@@ -112,6 +112,8 @@ export async function layout(ctx, user, cartCount) {
     footer: await sections(template('footer'), ctx),
     menu: menu('main-menu'),
     countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })),
+    regions: regions(ctx.country).map((r) => ({ code: r.code, name: r.name })),
+    places: setting('google_places_key') ? { key: setting('google_places_key') } : null,
     ctx, customer: user && !user.admin ? { name: user.first_name || (user.email.endsWith('@phone.local') ? 'there' : user.email.split('@')[0]), first_name: user.first_name || '', last_name: user.last_name || '', email: user.email.endsWith('@phone.local') ? '' : user.email, phone: user.phone || '' } : null, cartCount,
     auth: { email: s.auth_email_otp === '1', phone: s.auth_phone_otp === '1' && !!s.firebase_api_key, google: s.auth_google === '1' && !!s.firebase_api_key, countries: s.login_countries, firebase: s.firebase_api_key ? { apiKey: s.firebase_api_key, authDomain: s.firebase_auth_domain, projectId: s.firebase_project_id, appId: s.firebase_app_id } : null },
     pixel: s.meta_pixel_id || '', ga4: s.ga4_id || '', gtm: s.gtm_id || '',
@@ -129,7 +131,7 @@ const crumbsLd = (items) => ({ '@context': 'https://schema.org', '@type': 'Bread
 
 function filtersFrom(query, ctx) {
   const n = (v) => (v === undefined || v === '' ? null : Number(v));
-  const toBase = (v) => (v == null ? null : v / ctx.fx / (ctx.taxIncluded ? 1 + ctx.taxRate / 100 : 1));
+  const toBase = (v) => (v == null ? null : v / ctx.fx / (ctx.adj || 1) / (ctx.taxIncluded ? 1 + ctx.taxRate / 100 : 1));
   const min = n(query.min), max = n(query.max);
   return { brands: query.brand ? String(query.brand).split(',').filter(Boolean) : [], min: toBase(min), max: max != null ? toBase(max) + 0.01 : null, inStock: query.stock === '1', tag: query.tag || '', sort: query.sort || '', page: query.page || 1, per: PER_PAGE, show: { min, max } };
 }
