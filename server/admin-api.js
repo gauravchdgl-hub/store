@@ -416,12 +416,35 @@ route('GET', '/subscribers', async () => ({ rows: await db.all('SELECT * FROM su
 route('GET', '/messages', async () => ({ rows: await db.all('SELECT * FROM messages ORDER BY id DESC LIMIT 500') }));
 
 // ---------- discounts ----------
-route('GET', '/discounts', async () => ({ rows: await db.all('SELECT * FROM discounts ORDER BY code') }));
+route('GET', '/discounts', async () => {
+  const rows = await db.all('SELECT * FROM discounts ORDER BY code');
+  const used = Object.fromEntries((await db.all("SELECT discount_code AS c, COUNT(*) AS n FROM orders WHERE discount_code IS NOT NULL AND status NOT IN ('pending','failed','cancelled') GROUP BY discount_code")).map((r) => [r.c, Number(r.n)]));
+  return { rows: rows.map((d) => ({ ...d, used: used[d.code] || 0 })), categories: await db.all('SELECT id, title FROM categories ORDER BY title'), brands: await db.all('SELECT id, name FROM brands ORDER BY name') };
+});
 route('POST', '/discounts', async ({ body }) => {
   const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (!code) fail(400, 'Code is required.');
+  if (body.action !== 'delete') {
+    const v = Number(body.value) || 0;
+    if (body.type === 'percent' && !(v > 0 && v <= 100)) fail(400, 'Percent off must be between 1 and 100.');
+    if (body.type === 'fixed' && !(v > 0)) fail(400, 'Enter the amount off.');
+    if (body.starts_at && body.ends_at && String(body.ends_at) < String(body.starts_at)) fail(400, 'The end date is before the start date.');
+    // products are chosen by their URL handle (…/products/<handle>)
+    if (body.applies_to === 'products' && body.target_handles !== undefined) {
+      const hs = String(body.target_handles || '').split(/[,\s]+/).map((x) => x.trim().replace(/^.*\/products\//, '').replace(/[?#].*$/, '')).filter(Boolean);
+      const found = hs.length ? await db.all(`SELECT id, handle FROM products WHERE handle IN (${hs.map(() => '?').join(',')})`, hs) : [];
+      const missing = hs.filter((h) => !found.some((f) => f.handle === h));
+      if (missing.length) fail(400, `Product not found: ${missing.slice(0, 5).join(', ')}`);
+      body.target_ids = found.map((f) => f.id);
+    }
+    if (body.applies_to && body.applies_to !== 'all' && ![].concat(body.target_ids || []).length) fail(400, 'Choose at least one category, brand or product for this code.');
+  }
   if (body.action === 'delete') await db.run('DELETE FROM discounts WHERE code = ?', [code]);
-  else await db.upsert('discounts', { code, type: ['percent', 'fixed', 'free_shipping'].includes(body.type) ? body.type : 'percent', value: Number(body.value) || 0, min_subtotal: Number(body.min_subtotal) || 0, first_order_only: body.first_order_only ? 1 : 0, usage_limit: Number(body.usage_limit) || 0, starts_at: body.starts_at || null, ends_at: body.ends_at || null, active: body.active ? 1 : 0 }, ['code']);
+  else await db.upsert('discounts', { code, type: ['percent', 'fixed', 'free_shipping'].includes(body.type) ? body.type : 'percent', value: Number(body.value) || 0, min_subtotal: Number(body.min_subtotal) || 0, first_order_only: body.first_order_only ? 1 : 0, usage_limit: Number(body.usage_limit) || 0, starts_at: body.starts_at || null, ends_at: body.ends_at || null, active: body.active ? 1 : 0,
+    once_per_customer: body.once_per_customer ? 1 : 0, max_discount: Math.max(0, Number(body.max_discount) || 0),
+    countries: String(body.countries || '').toUpperCase().split(/[,\s]+/).filter((x) => /^[A-Z]{2}$/.test(x)).join(',') || null,
+    applies_to: ['all', 'categories', 'brands', 'products'].includes(body.applies_to) ? body.applies_to : 'all',
+    target_ids: [].concat(body.target_ids || []).map(Number).filter(Boolean).join(',') || null, note: String(body.note || '').slice(0, 250) || null }, ['code']);
   return { ok: true };
 });
 

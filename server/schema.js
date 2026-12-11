@@ -83,6 +83,13 @@ export async function migrate() {
   await addColumn('shipments', 'tracking_url', 'VARCHAR(600) NULL');
   // zones: price change in % per country and per state/province, state tax, minimum order per country
   await addColumn('countries', 'price_adjust', 'DECIMAL(6,2) NOT NULL DEFAULT 0');
+  // coupons: once per customer, maximum discount, countries, only some categories / brands / products
+  await addColumn('discounts', 'once_per_customer', 'TINYINT NOT NULL DEFAULT 0');
+  await addColumn('discounts', 'max_discount', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
+  await addColumn('discounts', 'countries', 'VARCHAR(255) NULL');
+  await addColumn('discounts', 'applies_to', "VARCHAR(12) NOT NULL DEFAULT 'all'");
+  await addColumn('discounts', 'target_ids', 'TEXT NULL');
+  await addColumn('discounts', 'note', 'VARCHAR(255) NULL');
   await addColumn('countries', 'min_order', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
   await db.run(`CREATE TABLE IF NOT EXISTS regions (country CHAR(2) NOT NULL, code VARCHAR(10) NOT NULL, name VARCHAR(80) NOT NULL, tax_rate DECIMAL(5,2) NULL, tax_reduced DECIMAL(5,2) NULL, price_adjust DECIMAL(6,2) NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1, PRIMARY KEY (country, code))${E}`).catch((e) => console.error('regions', e.message));
   if (!Number(await db.val('SELECT COUNT(*) FROM regions').catch(() => 1))) {

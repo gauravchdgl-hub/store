@@ -25,12 +25,29 @@ export function setLine(cart, variantId, qty, add = false) {
   if (i > -1) { if (q) cart.items[i].q = q; else cart.items.splice(i, 1); } else if (q) cart.items.push({ v: variantId, q });
 }
 
+// orders that count as "used" (everything except unpaid card attempts, failed and cancelled orders)
+const COUNTED = "status NOT IN ('pending','failed','cancelled')";
+/** how often a code was used – counted from the orders themselves (bank-transfer orders too) */
+export const timesUsed = async (code) => Number(await db.val(`SELECT COUNT(*) FROM orders WHERE discount_code = ? AND ${COUNTED}`, [code]));
+/** orders of this person: same customer account, e-mail or phone */
+async function ordersOf({ email, customerId, phone }, code = null) {
+  const who = [], p = [];
+  if (customerId) { who.push('customer_id = ?'); p.push(customerId); }
+  if (email) { who.push('email = ?'); p.push(String(email).toLowerCase()); }
+  const ph = String(phone || '').replace(/[^\d+]/g, '');
+  if (ph.length >= 6) { who.push('phone = ?'); p.push(ph); }
+  if (!who.length) return 0;
+  return Number(await db.val(`SELECT COUNT(*) FROM orders WHERE (${who.join(' OR ')}) AND ${COUNTED}${code ? ' AND discount_code = ?' : ''}`, code ? [...p, code] : p));
+}
 export async function discountFor(code) {
   if (!code) return null;
   const d = await db.get('SELECT * FROM discounts WHERE code = ? AND active = 1', [code.toUpperCase()]);
   if (!d) return null;
   const t = now();
-  if ((d.starts_at && d.starts_at > t) || (d.ends_at && d.ends_at < t) || (d.usage_limit && d.used >= d.usage_limit)) return null;
+  // an end date without a time is valid until the end of that day
+  const end = d.ends_at ? (String(d.ends_at).length <= 10 ? `${String(d.ends_at).slice(0, 10)} 23:59:59` : String(d.ends_at)) : '';
+  if ((d.starts_at && String(d.starts_at) > t) || (end && end < t)) return null;
+  if (d.usage_limit && (await timesUsed(d.code)) >= d.usage_limit) return { ...d, usedUp: true };
   return d;
 }
 
@@ -41,7 +58,7 @@ export async function discountFor(code) {
 export async function totals(cart, ctxIn, opts = {}) {
   let ctx = ctxIn;
   const ids = cart.items.map((x) => x.v);
-  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.variant_count FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
+  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.variant_count, p.brand_id, p.category_id FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
   const by = new Map(rows.map((r) => [r.id, r]));
   const lines = [], errors = [];
   let subtotal = 0, subtotalBase = 0, taxIn = 0;
@@ -62,13 +79,27 @@ export async function totals(cart, ctxIn, opts = {}) {
   // discount
   let discount = 0, freeShip = false, codeMsg = '';
   const d = await discountFor(cart.code);
-  if (cart.code && !d) codeMsg = 'This code is not valid.';
+  if (cart.code && !d) codeMsg = 'This code is not valid or has expired.';
   if (d) {
-    if (d.min_subtotal && subtotalBase < Number(d.min_subtotal)) codeMsg = `Spend ${money(convert(d.min_subtotal, ctx), ctx)} or more to use this code.`;
-    else if (d.first_order_only && opts.email && Number(await db.val("SELECT COUNT(*) FROM orders WHERE email = ? AND payment_status IN ('paid','partially_refunded')", [opts.email.toLowerCase()])) > 0) codeMsg = 'This code is for your first order only.';
-    else if (d.type === 'percent') discount = Math.round(subtotal * Number(d.value)) / 100;
-    else if (d.type === 'fixed') discount = Math.min(subtotal, convert(d.value, ctx));
+    // which lines the code is for (all, or only some categories / brands / products)
+    const ids = new Set(String(d.target_ids || '').split(',').map((x) => Number(x)).filter(Boolean));
+    let inCat = new Set();
+    if (d.applies_to === 'categories' && ids.size && lines.length) inCat = new Set((await db.all(`SELECT product_id FROM product_categories WHERE category_id IN (${[...ids].join(',')}) AND product_id IN (${lines.map((l) => Number(l.productId)).join(',')})`)).map((r) => Number(r.product_id)));
+    const fits = (l) => { const v = by.get(l.variantId); if (d.applies_to === 'categories') return inCat.has(Number(l.productId)) || ids.has(Number(v?.category_id)); if (d.applies_to === 'brands') return ids.has(Number(v?.brand_id)); if (d.applies_to === 'products') return ids.has(Number(l.productId)); return true; };
+    const eligible = lines.filter(fits).reduce((s, l) => s + l.total, 0);
+    const countries = String(d.countries || '').toUpperCase().split(',').map((x) => x.trim()).filter(Boolean);
+    const who = { email: opts.email, customerId: opts.customerId, phone: opts.phone };
+    if (d.usedUp) codeMsg = 'This code has been used up.';
+    else if (countries.length && !countries.includes(ctx.country)) codeMsg = `This code is not valid for delivery to ${ctx.countryName}.`;
+    else if (d.min_subtotal && subtotalBase < Number(d.min_subtotal)) codeMsg = `Spend ${money(convert(d.min_subtotal, ctx), ctx)} or more to use this code.`;
+    else if (d.applies_to && d.applies_to !== 'all' && !eligible) codeMsg = 'This code is not valid for the products in your cart.';
+    else if (d.first_order_only && (await ordersOf(who)) > 0) codeMsg = 'This code is for your first order only.';
+    else if (d.once_per_customer && (await ordersOf(who, d.code)) > 0) codeMsg = 'You have already used this code.';
+    else if (d.type === 'percent') discount = Math.round(eligible * Number(d.value)) / 100;
+    else if (d.type === 'fixed') discount = Math.min(eligible, convert(d.value, ctx));
     else if (d.type === 'free_shipping') freeShip = true;
+    if (discount > 0 && Number(d.max_discount) > 0) discount = Math.min(discount, convert(d.max_discount, ctx));
+    discount = Math.round(discount * 100) / 100;
   }
   let freeOver = ctx.freeOver > 0 ? convert(ctx.freeOver, ctx) : 0;
   let shippingFree = freeShip || (ctx.freeOver > 0 && subtotalBase >= ctx.freeOver);

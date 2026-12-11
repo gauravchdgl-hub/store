@@ -82,7 +82,7 @@ export async function handleShopApi(req, res, path, query) {
         }
         return send({ messages: await messagesOf(c.id, body.after), status: 'open' });
       }
-      case 'GET /cart': { const c = await getCart(req, res); return send({ cart: await totals(c, ctx, { email: user?.email }) }); }
+      case 'GET /cart': { const c = await getCart(req, res); return send({ cart: await totals(c, ctx, { email: user?.email, customerId: user?.id, phone: user?.phone }) }); }
       case 'POST /cart/add': case 'POST /cart/update': {
         const c = await getCart(req, res, true);
         const vid = Number(body.variantId);
@@ -92,19 +92,19 @@ export async function handleShopApi(req, res, path, query) {
         setLine(c, vid, Math.round(Number(body.qty ?? 1)), path === '/cart/add');
         await saveCart(c);
         if (path === '/cart/add' && body.eventId) capi(req, 'AddToCart', body.eventId, { currency: ctx.currency, value: Number(body.value) || 0, content_ids: [String(v.pid)], content_type: 'product' }, user?.email);
-        return send({ cart: await totals(c, ctx, { email: user?.email }) });
+        return send({ cart: await totals(c, ctx, { email: user?.email, customerId: user?.id, phone: user?.phone }) });
       }
       case 'POST /cart/ship': {
         const c = await getCart(req, res, true);
         c.ship = Number(body.id) || null;
         await saveCart(c);
-        return send({ cart: await totals(c, ctx, { email: user?.email }) });
+        return send({ cart: await totals(c, ctx, { email: user?.email, customerId: user?.id, phone: user?.phone }) });
       }
       case 'POST /cart/code': {
         const c = await getCart(req, res, true);
         c.code = String(body.code || '').trim().toUpperCase().slice(0, 60);
         await saveCart(c);
-        return send({ cart: await totals(c, ctx, { email: body.email || user?.email }) });
+        return send({ cart: await totals(c, ctx, { email: body.email || user?.email, customerId: user?.id, phone: user?.phone }) });
       }
       case 'POST /country': {
         const c = countries().find((x) => x.code === String(body.code || '').toUpperCase());
@@ -141,7 +141,8 @@ export async function handleShopApi(req, res, path, query) {
         const sctx = ctxFor(shipCountry, shipRegion);
         if (shipRegion) setCookie(res, 'rg', `${shipCountry.code}:${shipRegion.code}`, { days: 365, httpOnly: false });
         if (shipCountry.code !== country.code) setCookie(res, 'cc', shipCountry.code, { days: 365, httpOnly: false });
-        const t = await totals(c, sctx, { email });
+        const t = await totals(c, sctx, { email, customerId: user && !user.admin ? user.id : null, phone: String(a.phone || '').replace(/[^\d+]/g, '') });
+        if (c.code && t.codeMsg) return send({ error: `${t.codeMsg} Remove the code to continue.`, cart: t }, 409);
         if (!t.lines.length) fail(400, 'Your cart is empty.');
         if (t.errors.length) return send({ error: t.errors.join(' '), cart: t }, 409);
         const addr = Object.fromEntries(['first_name', 'last_name', 'company', 'address1', 'address2', 'city', 'province', 'zip', 'phone'].map((k) => [k, String(a[k] || '').trim().slice(0, 200)]));

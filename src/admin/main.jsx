@@ -486,24 +486,36 @@ function Customers() {
 function Discounts() {
   const { data, reload } = useLoad(() => call('/discounts'), []);
   const toast = useToast();
-  const blank = { code: '', type: 'percent', value: 10, min_subtotal: 0, first_order_only: 0, usage_limit: 0, starts_at: '', ends_at: '', active: 1 };
+  const blank = { code: '', type: 'percent', value: 10, min_subtotal: 0, max_discount: 0, first_order_only: 0, once_per_customer: 0, usage_limit: 0, starts_at: '', ends_at: '', countries: '', applies_to: 'all', target_ids: [], target_handles: '', note: '', active: 1 };
   const [e, setE] = useState(blank);
   const save = async (body) => { try { await call('/discounts', body); toast('Saved'); setE(blank); reload(); } catch (x) { toast(x.message, true); } };
+  const edit = (d) => setE({ ...blank, ...d, starts_at: d.starts_at ? String(d.starts_at).slice(0, 10) : '', ends_at: d.ends_at ? String(d.ends_at).slice(0, 10) : '', countries: d.countries || '', note: d.note || '', target_ids: String(d.target_ids || '').split(',').map(Number).filter(Boolean), target_handles: '' });
+  const pickList = e.applies_to === 'categories' ? (data?.categories || []).map((c) => [c.id, c.title]) : e.applies_to === 'brands' ? (data?.brands || []).map((b) => [b.id, b.name]) : [];
+  const toggle = (id) => setE({ ...e, target_ids: e.target_ids.includes(id) ? e.target_ids.filter((x) => x !== id) : [...e.target_ids, id] });
+  const rules = (d) => [Number(d.min_subtotal) ? `Min ${fmt(d.min_subtotal)}` : '', Number(d.max_discount) ? `Max ${fmt(d.max_discount)} off` : '', d.first_order_only ? 'First order' : '', d.once_per_customer ? 'Once per customer' : '', d.countries ? d.countries.replace(/,/g, ', ') : '', d.applies_to && d.applies_to !== 'all' ? `Only some ${d.applies_to}` : '', d.ends_at ? `until ${String(d.ends_at).slice(0, 10)}` : ''].filter(Boolean).join(' · ');
   return (
     <>
       <div className="pagehead"><h1>Discounts</h1></div>
       <div className="cols wide">
         <Card pad={false}><table className="tbl"><thead><tr><th>Code</th><th>Discount</th><th>Rules</th><th>Used</th><th>Status</th><th /></tr></thead>
-          <tbody>{data?.rows.map((d) => <tr key={d.code}><td><b>{d.code}</b></td><td>{d.type === 'percent' ? `${Number(d.value)}%` : d.type === 'fixed' ? fmt(d.value) : 'Free shipping'}</td><td className="small">{Number(d.min_subtotal) ? `Min ${fmt(d.min_subtotal)} · ` : ''}{d.first_order_only ? 'First order · ' : ''}{d.ends_at ? `until ${String(d.ends_at).slice(0, 10)}` : ''}</td><td>{d.used}{d.usage_limit ? ` / ${d.usage_limit}` : ''}</td><td><Badge s={d.active ? 'active' : 'draft'} /></td><td><button className="btn ghost" onClick={() => setE({ ...d, starts_at: d.starts_at ? String(d.starts_at).slice(0, 10) : '', ends_at: d.ends_at ? String(d.ends_at).slice(0, 10) : '' })}>Edit</button></td></tr>)}</tbody></table></Card>
+          <tbody>{data?.rows.map((d) => <tr key={d.code} className="click" onClick={() => edit(d)}><td><b>{d.code}</b>{d.note ? <><br /><small className="muted">{d.note}</small></> : null}</td><td>{d.type === 'percent' ? `${Number(d.value)}%` : d.type === 'fixed' ? fmt(d.value) : 'Free shipping'}</td><td className="small">{rules(d) || '—'}</td><td>{d.used}{d.usage_limit ? ` / ${d.usage_limit}` : ''}</td><td><Badge s={d.active ? 'active' : 'draft'} label={d.active ? 'Active' : 'Off'} /></td><td><button className="btn ghost">Edit</button></td></tr>)}</tbody></table></Card>
         <Card title={e.code && data?.rows.find((d) => d.code === e.code) ? `Edit ${e.code}` : 'Create code'}>
           <Input label="Code" value={e.code} onChange={(v) => setE({ ...e, code: v.toUpperCase() })} placeholder="DIWALI15" />
+          <Input label="Internal note (optional)" value={e.note} onChange={(v) => setE({ ...e, note: v })} placeholder="Instagram campaign Diwali" />
           <Select label="Type" value={e.type} onChange={(v) => setE({ ...e, type: v })} options={[['percent', 'Percentage'], ['fixed', 'Fixed amount (base currency)'], ['free_shipping', 'Free shipping']]} />
-          {e.type !== 'free_shipping' ? <Input label={e.type === 'percent' ? 'Percent off' : 'Amount off'} type="number" value={e.value} onChange={(v) => setE({ ...e, value: v })} /> : null}
+          {e.type !== 'free_shipping' ? <Input label={e.type === 'percent' ? 'Percent off' : 'Amount off (base currency)'} type="number" value={e.value} onChange={(v) => setE({ ...e, value: v })} /> : null}
+          {e.type === 'percent' ? <Input label="Maximum discount (base currency, 0 = no cap)" type="number" value={e.max_discount} onChange={(v) => setE({ ...e, max_discount: v })} help="e.g. 20% off, but at most $15" /> : null}
           <Input label="Minimum order (base currency)" type="number" value={e.min_subtotal} onChange={(v) => setE({ ...e, min_subtotal: v })} />
-          <Input label="Usage limit (0 = no limit)" type="number" value={e.usage_limit} onChange={(v) => setE({ ...e, usage_limit: v })} />
-          <div className="row"><Input label="Starts" type="date" value={e.starts_at} onChange={(v) => setE({ ...e, starts_at: v })} /><Input label="Ends" type="date" value={e.ends_at} onChange={(v) => setE({ ...e, ends_at: v })} /></div>
-          <Check label="First order only" value={e.first_order_only} onChange={(v) => setE({ ...e, first_order_only: v })} /><Check label="Active" value={e.active} onChange={(v) => setE({ ...e, active: v })} />
-          <div className="row"><button className="btn primary" onClick={() => save(e)}>Save</button>{data?.rows.find((d) => d.code === e.code) ? <button className="btn danger" onClick={() => confirm('Delete code?') && save({ code: e.code, action: 'delete' })}>Delete</button> : null}</div>
+          <Select label="Applies to" value={e.applies_to} onChange={(v) => setE({ ...e, applies_to: v, target_ids: [] })} options={[['all', 'All products'], ['categories', 'Only some categories'], ['brands', 'Only some brands'], ['products', 'Only some products']]} />
+          {pickList.length ? <div className="pickbox">{pickList.map(([id, name]) => <label key={id}><input type="checkbox" checked={e.target_ids.includes(id)} onChange={() => toggle(id)} /> {name}</label>)}</div> : null}
+          {e.applies_to === 'products' ? <Area label="Products (URL handles or links, comma or one per line)" rows={3} value={e.target_handles} onChange={(v) => setE({ ...e, target_handles: v })} help={e.target_ids.length && !e.target_handles ? `${e.target_ids.length} product(s) chosen – type handles to replace them` : 'e.g. tata-salt, https://desistoreeurope.store/products/india-gate-basmati-rice'} /> : null}
+          <Input label="Only for delivery to (country codes, empty = all)" value={e.countries} onChange={(v) => setE({ ...e, countries: v.toUpperCase() })} placeholder="US, CA" />
+          <Input label="Total usage limit (0 = no limit)" type="number" value={e.usage_limit} onChange={(v) => setE({ ...e, usage_limit: v })} />
+          <div className="row"><Input label="Starts" type="date" value={e.starts_at} onChange={(v) => setE({ ...e, starts_at: v })} /><Input label="Ends (inclusive)" type="date" value={e.ends_at} onChange={(v) => setE({ ...e, ends_at: v })} /></div>
+          <Check label="First order only (customer, e-mail or phone has no earlier order)" value={e.first_order_only} onChange={(v) => setE({ ...e, first_order_only: v })} />
+          <Check label="Once per customer" value={e.once_per_customer} onChange={(v) => setE({ ...e, once_per_customer: v })} />
+          <Check label="Active" value={e.active} onChange={(v) => setE({ ...e, active: v })} />
+          <div className="row"><button className="btn primary" onClick={() => save(e.applies_to === 'products' && !e.target_handles ? { ...e, target_handles: undefined } : e)}>Save</button>{e.code ? <button className="btn ghost" onClick={() => setE(blank)}>New code</button> : null}{data?.rows.find((d) => d.code === e.code) ? <button className="btn danger" onClick={() => confirm('Delete code?') && save({ code: e.code, action: 'delete' })}>Delete</button> : null}</div>
         </Card>
       </div>
     </>
