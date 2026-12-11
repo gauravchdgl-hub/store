@@ -15,6 +15,7 @@ import { MediaPage, MediaPicker } from './media.jsx';
 import { OptionsBuilder } from './options.jsx';
 import { useDraftEditor, PublishBar, PreviewFrame, WithPreview, PreviewToggle, usePreviewToggle } from './preview.jsx';
 import { StatusCard, PaymentCard, InvoiceCard, MessagesCard, ShipGlobalCard } from './orders.jsx';
+import Markets from './markets.jsx';
 import { call, Ctx, useAdmin, fmt, date, useLoad, go, A, Card, Field, Input, Area, Select, Check, Badge, Empty, Pager, useToast, SaveBar, ImageField, RichText } from './kit.jsx';
 
 function Dashboard() {
@@ -1039,7 +1040,7 @@ function MediaTools() {
 // ================= shell =================
 const NAV = [
   ['Overview', [['/', 'home', 'Dashboard'], ['/performance', 'pulse', 'Performance'], ['/analytics', 'chart', 'Analytics']]],
-  ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts'], ['/inbox', 'chat', 'Inbox'], ['/emails', 'mail', 'E-mail templates'], ['/notifications', 'bell', 'Notifications']]],
+  ['Sales', [['/orders', 'orders', 'Orders'], ['/tracking', 'truck', 'Tracking'], ['/customers', 'users', 'Customers'], ['/discounts', 'percent', 'Discounts'], ['/markets', 'globe', 'Markets & Pricing'], ['/inbox', 'chat', 'Inbox'], ['/emails', 'mail', 'E-mail templates'], ['/notifications', 'bell', 'Notifications']]],
   ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands'], ['/reviews', 'star', 'Reviews'], ['/media', 'image', 'Files']]],
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
 ];
@@ -1090,6 +1091,7 @@ function route(path) {
   if ((m = path.match(/^\/brands\/(\w+)$/))) return <BrandEdit id={m[1]} key={m[1]} />;
   if (path === '/customers') return <Customers />;
   if ((m = path.match(/^\/customers\/(\d+)$/))) return <CustomerView id={m[1]} />;
+  if (path === '/markets') return <Markets />;
   if (path === '/discounts') return <Discounts />;
   if (path === '/theme') return <Theme />;
   if (path === '/pages') return <Pages />;

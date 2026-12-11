@@ -3,7 +3,7 @@ import { addressesOf, defaultAddress, customerReturns, returnReasons, returnWind
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
-import { setting, settings, template, menu, countries, regions, showPrice, money } from './store.js';
+import { setting, settings, template, menu, countries, regions, showPrice, money, ruleMult } from './store.js';
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
@@ -18,8 +18,8 @@ export const setHost = (h) => { hostFallback = h; globalThis.__ydHost = h; };
 export const siteUrl = () => (setting('public_url') || config.publicUrl || hostFallback).replace(/\/$/, '');
 
 /** card with prices already in the visitor's currency */
-export const out = (c, ctx) => ({ ...c, price: showPrice(c.price, ctx, c.tax), compare: c.compare && c.compare > c.price ? showPrice(c.compare, ctx, c.tax) : null,
-  ...(c.opts ? { opts: c.opts.map((o) => ({ ...o, price: showPrice(o.price, ctx, c.tax), compare: o.compare && o.compare > o.price ? showPrice(o.compare, ctx, c.tax) : null })) } : {}) });
+export const out = (c, ctx) => { const m = ruleMult(ctx, c.bid, c.cid); return { ...c, price: showPrice(c.price, ctx, c.tax, m), compare: c.compare && c.compare > c.price ? showPrice(c.compare, ctx, c.tax, m) : null,
+  ...(c.opts ? { opts: c.opts.map((o) => ({ ...o, price: showPrice(o.price, ctx, c.tax, m), compare: o.compare && o.compare > o.price ? showPrice(o.compare, ctx, c.tax, m) : null })) } : {}) }; };
 const cards = (list, ctx) => list.map((c) => out(c, ctx));
 
 export function withDefaults(sec) {
@@ -112,7 +112,7 @@ export async function layout(ctx, user, cartCount) {
     header: await sections(template('header'), ctx),
     footer: await sections(template('footer'), ctx),
     menu: menu('main-menu'),
-    countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })),
+    countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency, ...(c.redirect === 0 ? { noAuto: 1 } : {}), ...(c.label ? { label: c.label } : {}) })),
     regions: regions(ctx.country).map((r) => ({ code: r.code, name: r.name })),
     places: setting('google_places_key') ? { key: setting('google_places_key') } : null,
     geo: { detect: setting('geo_detect', 'auto'), locate: setting('geo_locate_button', '1') === '1' && !!setting('google_places_key') },
@@ -185,7 +185,8 @@ export async function loadPage(path, query, ctx, user) {
     const p = overlay('product', await cat.productByHandle(decodeURIComponent(m[1]), !!user?.admin));
     if (!p) return notFound();
     const vsel = query.variant ? p.variants.find((v) => String(v.id) === String(query.variant)) : null;
-    const variants = p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter((x) => x != null && x !== ''), sku: v.sku, available: v.available, stock: v.track && !v.continue_selling ? v.stock : null, image: v.image, price: showPrice(v.price, ctx, p.tax_class), compare: v.compare_at && v.compare_at > v.price ? showPrice(v.compare_at, ctx, p.tax_class) : null }));
+    const pm = ruleMult(ctx, p.brand_id || p.brand?.id, p.category_id);
+    const variants = p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter((x) => x != null && x !== ''), sku: v.sku, available: v.available, stock: v.track && !v.continue_selling ? v.stock : null, image: v.image, price: showPrice(v.price, ctx, p.tax_class, pm), compare: v.compare_at && v.compare_at > v.price ? showPrice(v.compare_at, ctx, p.tax_class, pm) : null }));
     const related = p.category_id ? await cat.productCards('p.category_id = ? AND p.id <> ?', [p.category_id, p.id], 'p.sold DESC, p.id DESC', 8) : [];
     const main = template('product').map(withDefaults);
     const url = `/products/${p.handle}`;

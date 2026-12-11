@@ -2,7 +2,7 @@
 // when no AI key is set) and handed over to a person on request. Staff reply from Admin → Inbox.
 import crypto from 'node:crypto';
 import { db, now } from './db.js';
-import { setting, settings, countries, ctxFor, currencies } from './store.js';
+import { setting, settings, countries, ctxFor, currencies, ruleMult } from './store.js';
 import { parseJSON, readBody, json, fail, parseCookies, setCookie, randomId, esc } from './util.js';
 import { listProducts } from './catalog.js';
 import { showPrice, money } from '../src/shared/price.js';
@@ -53,7 +53,7 @@ async function productHits(text, ctx, n = 5) {
   const q = String(text || '').replace(/[^\p{L}\p{N}\s&'-]/gu, ' ').replace(/\b(do you have|have you got|price of|price|cost|how much|is|are|the|a|an|available|in stock|stock|show me|i want|need|buy|kya|hai|milega|ka|ki|ke)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (q.length < 2) return [];
   const r = await listProducts({ q }, { per: n, page: 1 }).catch(() => null);
-  return (r?.items || []).slice(0, n).map((p) => ({ title: p.title, url: `/products/${p.handle}`, image: p.image, price: money(showPrice(p.price, ctx, p.tax), ctx), available: !!p.available, brand: p.brand || '' }));
+  return (r?.items || []).slice(0, n).map((p) => ({ title: p.title, url: `/products/${p.handle}`, image: p.image, price: money(showPrice(p.price, ctx, p.tax, ruleMult(ctx, p.bid, p.cid)), ctx), available: !!p.available, brand: p.brand || '' }));
 }
 async function ordersFor(conv, text) {
   const out = [];

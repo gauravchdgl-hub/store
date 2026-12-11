@@ -1,7 +1,7 @@
 // Cart kept in the database (works across devices for signed-in customers) + totals in the visitor's currency.
 import { db, now } from './db.js';
 import { parseCookies, setCookie, randomId, parseJSON, sign, unsign } from './util.js';
-import { showPrice, convert, taxRateOf, money } from './store.js';
+import { showPrice, convert, taxRateOf, money, ruleMult } from './store.js';
 import { variantAvailable } from './catalog.js';
 
 export async function getCart(req, res, create = false) {
@@ -70,11 +70,12 @@ export async function totals(cart, ctxIn, opts = {}) {
       if (v.stock <= 0) { errors.push(`${v.ptitle} is sold out.`); continue; }
       q = v.stock; errors.push(`Only ${v.stock} × ${v.ptitle} left – quantity changed.`);
     }
-    const unit = showPrice(v.price, ctx, v.tax_class);
+    const pm = ruleMult(ctx, v.brand_id, v.category_id);
+    const unit = showPrice(v.price, ctx, v.tax_class, pm);
     const rate = taxRateOf(ctx, v.tax_class);
     const total = Math.round(unit * q * 100) / 100;
-    subtotal += total; subtotalBase += Number(v.price) * (ctx.adj || 1) * q;
-    lines.push({ variantId: v.id, productId: v.product_id, handle: v.handle, title: v.ptitle, variant: v.variant_count > 1 ? v.title : '', sku: v.sku, image: v.image || v.pimage, qty: q, unit, compare: v.compare_at ? showPrice(v.compare_at, ctx, v.tax_class) : null, total, rate, available: variantAvailable(v), stock: v.track && !v.continue_selling ? v.stock : null });
+    subtotal += total; subtotalBase += Number(v.price) * (ctx.adj || 1) * pm * q;
+    lines.push({ variantId: v.id, productId: v.product_id, handle: v.handle, title: v.ptitle, variant: v.variant_count > 1 ? v.title : '', sku: v.sku, image: v.image || v.pimage, qty: q, unit, compare: v.compare_at ? showPrice(v.compare_at, ctx, v.tax_class, pm) : null, total, rate, available: variantAvailable(v), stock: v.track && !v.continue_selling ? v.stock : null });
   }
   // discount
   let discount = 0, freeShip = false, codeMsg = '';

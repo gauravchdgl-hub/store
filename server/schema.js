@@ -107,6 +107,11 @@ export async function migrate() {
     await db.insert('counters', { k: 'clear_customer_passwords', n: 1 });
   }
   await addColumn('carts', 'ship_method', 'BIGINT NULL');
+  // market pricing rules: extra % for a category or a brand in one country (on top of country + state %)
+  await db.run(`CREATE TABLE IF NOT EXISTS market_rules (id ${ID}, country CHAR(2) NOT NULL, kind VARCHAR(12) NOT NULL, target_id BIGINT NOT NULL, pct DECIMAL(6,2) NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1, created_at DATETIME)${E}`).catch((e) => console.error('market_rules', e.message));
+  await db.run('CREATE INDEX idx_market_rules_country ON market_rules (country)').catch(() => {});
+  await addColumn('countries', 'redirect', 'TINYINT NOT NULL DEFAULT 1');
+  await addColumn('countries', 'label', 'VARCHAR(80) NULL');
   // export data for shipping partners (ShipGlobal needs an HSN code + GST rate per item)
   await addColumn('products', 'hsn', 'VARCHAR(20) NULL');
   await addColumn('products', 'gst_rate', 'DECIMAL(5,2) NULL');

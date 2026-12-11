@@ -1,6 +1,6 @@
 // robots.txt, XML sitemaps (split for 100k+ products), product feeds for Meta (Facebook/Instagram) and Google Merchant.
 import { db } from './db.js';
-import { setting, ctxFor, countries, showPrice } from './store.js';
+import { setting, ctxFor, countries, showPrice, ruleMult } from './store.js';
 import { esc, stripHtml, truncate } from './util.js';
 import { siteUrl } from './loaders.js';
 
@@ -42,7 +42,7 @@ export async function* feedRows(countryCode) {
   const base = siteUrl();
   let last = 0;
   for (;;) {
-    const ps = await db.all(`SELECT p.id, p.handle, p.title, p.body_html, p.image, p.tax_class, p.product_type, p.variant_count, b.name AS brand, c.title AS cat FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE p.status = 'active' AND p.id > ? ORDER BY p.id LIMIT 500`, [last]);
+    const ps = await db.all(`SELECT p.id, p.handle, p.title, p.body_html, p.image, p.tax_class, p.brand_id, p.category_id, p.product_type, p.variant_count, b.name AS brand, c.title AS cat FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE p.status = 'active' AND p.id > ? ORDER BY p.id LIMIT 500`, [last]);
     if (!ps.length) return;
     last = ps[ps.length - 1].id;
     const vs = await db.all(`SELECT * FROM variants WHERE product_id IN (${ps.map(() => '?').join(',')}) ORDER BY product_id, sort`, ps.map((p) => p.id));
@@ -51,8 +51,9 @@ export async function* feedRows(countryCode) {
       const more = imgs.filter((i) => i.product_id === p.id).slice(1, 10).map((i) => i.url);
       for (const v of vs.filter((x) => x.product_id === p.id)) {
         const avail = !v.track || v.continue_selling || v.stock > 0;
-        const price = showPrice(v.compare_at && v.compare_at > v.price ? v.compare_at : v.price, ctx, p.tax_class);
-        const sale = v.compare_at && v.compare_at > v.price ? showPrice(v.price, ctx, p.tax_class) : null;
+        const pm = ruleMult(ctx, p.brand_id, p.category_id);
+        const price = showPrice(v.compare_at && v.compare_at > v.price ? v.compare_at : v.price, ctx, p.tax_class, pm);
+        const sale = v.compare_at && v.compare_at > v.price ? showPrice(v.price, ctx, p.tax_class, pm) : null;
         yield {
           id: String(v.id), item_group_id: String(p.id), title: p.variant_count > 1 ? `${p.title} – ${v.title}`.slice(0, 150) : p.title.slice(0, 150),
           description: truncate(stripHtml(p.body_html) || p.title, 4900), availability: avail ? 'in stock' : 'out of stock', condition: 'new',

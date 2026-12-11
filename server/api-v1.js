@@ -9,7 +9,7 @@
 //       Authorization: Bearer <token> and X-Requested-With: admin
 // If APP_API_KEY is set, every /api/v1 call must send  X-App-Key: <key>.
 import { db } from './db.js';
-import { setting, settings, countries, visitorCountry, visitorRegion, ctxFor, currencies } from './store.js';
+import { setting, settings, countries, visitorCountry, visitorRegion, ctxFor, currencies, ruleMult } from './store.js';
 import { json, fail, parseJSON } from './util.js';
 import { getCustomer } from './auth.js';
 import * as cat from './catalog.js';
@@ -19,7 +19,7 @@ import { publicShipments } from './tracking.js';
 import { payMethods } from './payments.js';
 
 const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${(setting('public_url') || '').replace(/\/$/, '')}${u}`);
-const card = (p, ctx) => ({ id: p.id, handle: p.handle, title: p.title, image: abs(p.image), brand: p.brand || null, price: showPrice(p.price, ctx, p.tax), compare_at: p.compare ? showPrice(p.compare, ctx, p.tax) : null, price_text: money(showPrice(p.price, ctx, p.tax), ctx), available: p.available, rating: p.rating, rating_count: p.ratingCount, variant_id: p.variantId });
+const card = (p, ctx, m = ruleMult(ctx, p.bid, p.cid)) => ({ id: p.id, handle: p.handle, title: p.title, image: abs(p.image), brand: p.brand || null, price: showPrice(p.price, ctx, p.tax, m), compare_at: p.compare ? showPrice(p.compare, ctx, p.tax, m) : null, price_text: money(showPrice(p.price, ctx, p.tax, m), ctx), available: p.available, rating: p.rating, rating_count: p.ratingCount, variant_id: p.variantId });
 const DOCS = {
   name: 'Desi Store API', version: 1,
   headers: { 'X-Client': 'app (sign-in answers include a token)', Authorization: 'Bearer <token> for signed-in calls', 'X-Cart-Token': 'cart id from the X-Cart-Token response header', 'X-Country-Code': 'two-letter country for currency + tax', 'X-App-Key': 'only if APP_API_KEY is set on the server' },
@@ -63,7 +63,7 @@ export async function handleApiV1(req, res, path, query) {
       if (!p) fail(404, 'Product not found');
       return json(res, { id: p.id, handle: p.handle, title: p.title, description_html: p.body_html, brand: p.brand ? { name: p.brand.name, handle: p.brand.handle, logo: abs(p.brand.logo) } : null,
         category: p.trail.map((t) => ({ title: t.title, handle: t.handle })), images: p.images.map((i) => ({ url: abs(i.url), alt: i.alt })), options: p.optionNames, info: p.info, rating: p.rating ? Number(p.rating) : null, rating_count: p.rating_count,
-        variants: p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter(Boolean), sku: v.sku, price: showPrice(v.price, ctx, p.tax_class), compare_at: v.compare_at ? showPrice(v.compare_at, ctx, p.tax_class) : null, available: v.available, image: abs(v.image) })),
+        variants: p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter(Boolean), sku: v.sku, price: showPrice(v.price, ctx, p.tax_class, ruleMult(ctx, p.brand_id || p.brand?.id, p.category_id)), compare_at: v.compare_at ? showPrice(v.compare_at, ctx, p.tax_class, ruleMult(ctx, p.brand_id || p.brand?.id, p.category_id)) : null, available: v.available, image: abs(v.image) })),
         currency: ctx.currency, url: abs(`/products/${p.handle}`), seo: { title: p.seo_title || p.title, description: p.seo_description || '' } });
     }
     if (path === '/categories') return json(res, { items: (await db.all('SELECT id, parent_id, title, handle, image, level, product_count FROM categories ORDER BY level, sort, title')).map((c) => ({ ...c, image: abs(c.image) })) });

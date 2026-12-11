@@ -3,7 +3,7 @@ import { db, driver } from './db.js';
 import { cache, version } from './store.js';
 import { parseJSON } from './util.js';
 
-const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id, p.option_names';
+const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id, p.category_id, p.option_names';
 
 async function cached(key, fn) {
   const k = `${version}:${key}`;
@@ -29,7 +29,7 @@ export async function decorateCards(rows) {
     const v = list.find(variantAvailable) || list[0] || {};
     const b = bm.get(r.brand_id);
     return {
-      id: r.id, handle: r.handle, title: r.title, image: r.image, alt: r.image_alt || r.title, tax: r.tax_class,
+      id: r.id, handle: r.handle, title: r.title, image: r.image, alt: r.image_alt || r.title, tax: r.tax_class, bid: r.brand_id || null, cid: r.category_id || null,
       variantId: v.id || null, variantTitle: r.variant_count > 1 ? v.title : '', price: Number(v.price ?? r.price_min),
       compare: v.compare_at != null ? Number(v.compare_at) : null, available: !!(v.id && variantAvailable(v)),
       rating: r.rating != null ? Number(r.rating) : null, ratingCount: r.rating_count || 0,

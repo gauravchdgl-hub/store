@@ -59,15 +59,19 @@ const cookie = (k) => (typeof document === 'undefined' ? '' : (document.cookie.m
  * Returns true when the page should reload to show that country's prices.
  */
 export async function autoCountry(layout, api) {
-  if (layout.geo?.detect === 'default' || cookie('cc')) return false;
+  // a country the customer picked is never changed; one we detected earlier is checked again
+  // (e.g. India was switched on after the first visit)
+  if (layout.geo?.detect === 'default' || (cookie('cc') && cookie('cca') !== '1')) return false;
   try { if (sessionStorage.getItem('yd_geo_done')) return false; sessionStorage.setItem('yd_geo_done', '1'); } catch { /* storage off */ }
   const { country, region } = countryFromTimeZone();
-  const active = (layout.countries || []).map((c) => c.code);
+  // countries with "Customer redirection" off in Markets are never chosen automatically
+  const active = (layout.countries || []).filter((c) => !c.noAuto).map((c) => c.code);
   if (!country || !active.includes(country)) {
-    // unknown or not delivered to: keep the store's default, but stop asking on every page
-    await api('/country', { code: layout.ctx.country, auto: true }).catch(() => {});
+    // unknown or not delivered to: keep the store's default
+    if (!cookie('cc')) await api('/country', { code: layout.ctx.country, auto: true }).catch(() => {});
     return false;
   }
+  if (country === layout.ctx.country && (!region || region === layout.ctx.region) && cookie('cc')) return false;
   const r = await api('/country', { code: country, region, auto: true }).catch(() => null);
   return !!r?.ok && (country !== layout.ctx.country || (!!r.region && r.region !== layout.ctx.region));
 }
@@ -86,6 +90,6 @@ export function locate(key) {
         const region = parts.find((c) => c.types.includes('administrative_area_level_1'))?.short_name || '';
         resolve({ country, region });
       } catch (e) { reject(e); }
-    }, () => reject(new Error('Location permission was not given.')), { timeout: 10000, maximumAge: 3600000 });
+    }, (e) => reject(new Error(e && e.code === 1 ? 'Location is blocked for this site. Allow it with the lock icon in the address bar, or choose your country below.' : 'Your location could not be found. Please choose your country below.')), { timeout: 10000, maximumAge: 3600000 });
   });
 }

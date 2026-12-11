@@ -19,6 +19,7 @@ import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment
 
 import { SECRET_KEYS, fromEnv } from './secrets.js';
 import { capturePaypal, paypalReady, testPaypal } from './payments.js';
+import { marketsData, saveCountry, saveRules, savePayment, saveMethod, preview as marketPreview, productSearch, exportMarkets, importMarkets } from './markets.js';
 import { sgReady, sendToShipGlobal, cancelAtShipGlobal, shipGlobalInfo, syncShipGlobal, syncShipGlobalDue, testLogin as sgTestLogin } from './shipglobal.js';
 import { dashboard as dashboardData } from './dashboard.js';
 import { addressesOf } from './customer-account.js';
@@ -534,6 +535,17 @@ route('POST', '/menus', async ({ body }) => {
   await invalidate();
   return { ok: true };
 });
+
+// ---------- Markets & Pricing ----------
+route('GET', '/markets', async () => marketsData());
+route('POST', '/markets/country', async ({ body }) => saveCountry(body.country || {}));
+route('POST', '/markets/rules', async ({ body }) => saveRules(body.country, body.rules));
+route('POST', '/markets/payment', async ({ body }) => savePayment(body.country, body.method, !!body.on));
+route('POST', '/markets/method', async ({ body }) => saveMethod(body));
+route('POST', '/markets/preview', async ({ body }) => marketPreview(body));
+route('GET', '/markets/products', async ({ q }) => ({ rows: await productSearch(q.q) }));
+route('GET', '/markets/export', async () => exportMarkets());
+route('POST', '/markets/import', async ({ body }) => importMarkets(body.data));
 
 // ---------- countries, currencies, settings, redirects ----------
 route('GET', '/countries', async () => ({ countries: await db.all('SELECT * FROM countries ORDER BY active DESC, sort, name'), currencies: await db.all('SELECT * FROM currencies ORDER BY code') }));

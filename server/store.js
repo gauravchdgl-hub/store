@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './seed.js';
 import { applyEnv } from './secrets.js';
 import { previewDrafts } from './preview.js';
 
-let S = null, C = null, CUR = null, MENUS = null, TPL = null, REG = {};
+let S = null, C = null, CUR = null, MENUS = null, TPL = null, REG = {}, RULES = {}, CAT_PARENT = new Map();
 export const cache = new LRU(5000, 15 * 60 * 1000); // catalog query cache
 export let version = Date.now();
 
@@ -17,6 +17,12 @@ export async function loadStore() {
   REG = {};
   for (const r of await db.all('SELECT * FROM regions WHERE active = 1 ORDER BY name').catch(() => [])) (REG[r.country] ||= []).push(r);
   CUR = Object.fromEntries((await db.all('SELECT * FROM currencies')).map((c) => [c.code, c]));
+  RULES = {};
+  for (const r of await db.all('SELECT country, kind, target_id, pct FROM market_rules WHERE active = 1').catch(() => [])) {
+    const x = (RULES[r.country] ||= { category: new Map(), brand: new Map() });
+    if (x[r.kind]) x[r.kind].set(Number(r.target_id), Number(r.pct));
+  }
+  CAT_PARENT = new Map((await db.all('SELECT id, parent_id FROM categories').catch(() => [])).map((c) => [Number(c.id), Number(c.parent_id) || 0]));
   MENUS = Object.fromEntries((await db.all('SELECT handle, items FROM menus')).map((m) => [m.handle, parseJSON(m.items, [])]));
   TPL = Object.fromEntries((await db.all('SELECT k, data FROM templates')).map((t) => [t.k, parseJSON(t.data, [])]));
 }
@@ -29,6 +35,30 @@ export const settings = () => { const d = draftSettings(); return d ? { ...S, ..
 export const setting = (k, d = '') => { const x = draftSettings(); return (x && x[k] !== undefined ? x[k] : S[k]) ?? d; };
 export const countries = (all = false) => (all ? C : C.filter((c) => c.active));
 export const currencies = () => CUR;
+export const marketRules = (country) => RULES[String(country || '').toUpperCase()] || null;
+/**
+ * extra multiplier from the market rules of the visitor's country:
+ * a brand rule wins; otherwise the closest category (the product's own, then its parents) that has a rule.
+ */
+export function ruleMult(ctx, brandId, categoryId) {
+  const r = RULES[ctx?.country];
+  if (!r) return 1;
+  if (brandId && r.brand.has(Number(brandId))) return 1 + r.brand.get(Number(brandId)) / 100;
+  let c = Number(categoryId) || 0;
+  for (let i = 0; c && i < 12; i++) {
+    if (r.category.has(c)) return 1 + r.category.get(c) / 100;
+    c = CAT_PARENT.get(c) || 0;
+  }
+  return 1;
+}
+export const ruleInfo = (ctx, brandId, categoryId) => {
+  const r = RULES[ctx?.country];
+  if (!r) return null;
+  if (brandId && r.brand.has(Number(brandId))) return { kind: 'brand', id: Number(brandId), pct: r.brand.get(Number(brandId)) };
+  let c = Number(categoryId) || 0;
+  for (let i = 0; c && i < 12; i++) { if (r.category.has(c)) return { kind: 'category', id: c, pct: r.category.get(c) }; c = CAT_PARENT.get(c) || 0; }
+  return null;
+};
 /** states / provinces of a country (only countries that have them) */
 export const regions = (country) => REG[String(country || '').toUpperCase()] || [];
 /** find a state from what the customer typed or picked: "ON", "Ontario", "ontario " … */
