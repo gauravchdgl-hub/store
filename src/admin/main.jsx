@@ -98,7 +98,8 @@ function ReturnsCard({ list, statuses, reload }) {
 function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
   const toast = useToast();
   const parts = meta?.partners || [];
-  const [f, setF] = useState({ carrier: parts[0]?.key || 'other', number: '', source: meta?.auto ? '17track' : 'manual', notify: true });
+  const pickSrc = (carrier) => (carrier === 'shipglobal' && meta?.shipglobal ? 'shipglobal' : meta?.auto ? '17track' : 'manual');
+  const [f, setF] = useState(() => { const c = parts.find((p) => p.key === 'shipglobal' && meta?.shipglobal)?.key || parts[0]?.key || 'other'; return { carrier: c, number: '', source: pickSrc(c), notify: true }; });
   const [open, setOpen] = useState(null);
   const [ev, setEv] = useState({ status: 'in_transit', description: '', location: '', time: '' });
   const [busy, setBusy] = useState('');
@@ -138,7 +139,7 @@ function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
       ))}
       <form onSubmit={add} className="ship-add">
         <h4>{list.length ? 'Add another shipment' : 'Add shipment'}</h4>
-        <Select label="Logistics partner" value={f.carrier} onChange={(v) => setF({ ...f, carrier: v })} options={parts.map((p) => [p.key, p.name])} />
+        <Select label="Logistics partner" value={f.carrier} onChange={(v) => setF({ ...f, carrier: v, source: pickSrc(v) })} options={parts.map((p) => [p.key, p.name])} />
         <Input label="Tracking / AWB number" value={f.number} onChange={(v) => setF({ ...f, number: v })} />
         <Select label="Updates come from" value={f.source} onChange={(v) => setF({ ...f, source: v })} options={SHIP_SRC} help={f.source === '17track' && !meta?.auto ? 'Add your 17TRACK key in Settings → Tracking first.' : ''} />
         <Check label="E-mail the customer" value={f.notify} onChange={(v) => setF({ ...f, notify: v })} />

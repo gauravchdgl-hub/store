@@ -114,7 +114,11 @@ export async function addShipment(orderId, { carrier = 'other', number = '', sou
   number = String(number || '').trim().replace(/\s+/g, '');
   if (!number && source !== 'manual') throw Object.assign(new Error('Enter the tracking number.'), { status: 400 });
   if (number && await db.get('SELECT id FROM shipments WHERE order_id = ? AND number = ?', [orderId, number])) throw Object.assign(new Error('This tracking number is already on the order.'), { status: 400 });
-  let src = ['17track', 'push', 'manual', 'shipglobal'].includes(source) ? source : (setting('track17_key') ? '17track' : 'manual');
+  // default: ShipGlobal parcels → ShipGlobal API (when its login is set), others → 17TRACK (when its key is set), else by hand
+  const sgOn = !!(setting('shipglobal_user') && setting('shipglobal_pass'));
+  let src = ['17track', 'push', 'manual', 'shipglobal'].includes(source) ? source
+    : (carrier === 'shipglobal' || /^SG\d{9,}$/i.test(String(number).trim())) && sgOn ? 'shipglobal'
+      : (setting('track17_key') ? '17track' : 'manual');
   // without a 17TRACK key an "automatic" shipment would never change – keep it manual until the key is added
   const noKey = src === '17track' && !setting('track17_key');
   if (noKey) src = 'manual';
@@ -309,7 +313,7 @@ function from17(ti) {
 /** fetch fresh data for these shipments (any number; sent in groups of 40) */
 export async function sync17(list) {
   list = list.filter((sh) => sh && sh.number && sh.source === '17track');
-  if (!list.length) return 0;
+  if (!list.length || !setting('track17_key')) return 0; // no 17TRACK account: nothing to ask
   const todo = list.filter((sh) => !sh.registered);
   if (todo.length) await register17(todo).catch((e) => console.error('17TRACK register', e.message));
   let n = 0;
