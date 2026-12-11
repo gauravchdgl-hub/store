@@ -38,6 +38,8 @@ const P = {
   shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
   upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  download: 'M12 3v12m0 0 5-5m-5 5-5-5M5 21h14',
+  eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zm10 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 export const Ico = ({ n, s = 18 }) => <svg className="ico" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] || P.page} /></svg>;
 
@@ -224,57 +226,154 @@ export function Home({ call, useLoad, me, go, A, Badge, date, fmt, ops }) {
   );
 }
 
-// ---------- ANALYTICS (full reports) ----------
-const TABS = [['sources', 'Traffic sources', 'shuffle'], ['products', 'Products', 'tag'], ['pages', 'Pages', 'page'], ['audience', 'Countries & devices', 'globe'], ['campaigns', 'Campaigns', 'percent'], ['live', 'Live', 'pulse']];
-export function Analytics({ call, useLoad, go, A, me }) {
-  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'sources');
-  const [range, setRange] = useState({ days: 30 });
-  const qs = rangeQS(range);
-  const deps = [tab, range.days, range.from, range.to];
-  const kinds = { sources: ['channels', 'sources', 'referrers'], products: ['products'], pages: ['landing', 'pages'], audience: ['countries', 'devices'], campaigns: ['campaigns'], live: ['live'] }[tab];
-  const { data, reload } = useLoad(async () => Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await call(`/analytics/${k}?${qs}`)]))), deps);
-  const base = me?.base || 'USD';
-  const pick = (t) => { setTab(t); history.replaceState({}, '', `/admin/analytics?tab=${t}`); };
-  const RowTable = ({ rows, kLabel, money: showMoney = true }) => (
-    <table className="tbl"><thead><tr><th>{kLabel}</th><th className="r">Visits</th><th className="r">Visitors</th><th className="r">Bounce</th><th className="r">Orders</th><th className="r">Conv.</th>{showMoney ? <th className="r">Sales</th> : null}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}><td className="trunc">{r.k}</td><td className="r">{nf(r.sessions)}</td><td className="r">{nf(r.visitors)}</td><td className="r">{pct(r.bounce, 0)}</td><td className="r">{nf(r.orders)}</td><td className="r">{pct(r.conv, 2)}</td>{showMoney ? <td className="r">{money(r.revenue, base)}</td> : null}</tr>)}
-        {!rows.length ? <tr><td colSpan="7" className="muted">No data for this period yet.</td></tr> : null}</tbody></table>
-  );
-  return (
-    <>
-      <div className="pagehead hero-h"><div><h1>Analytics</h1><p className="muted">Our own visitor tracking – no cookies, nothing shared with others.</p></div>{tab !== 'live' ? <RangePicker value={range} onChange={setRange} /> : <button className="btn" onClick={reload}>Refresh</button>}</div>
-      <div className="tabs pill">{TABS.map(([k, l, ic]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><Ico n={ic} s={16} /> {l}</button>)}</div>
-      {!(data && kinds.every((k) => data[k])) ? <div className="card skeleton" style={{ height: 320 }} /> : (
-        <>
-          {tab === 'sources' ? <>
-            <div className="cols"><div className="card"><div className="card-h"><h3>Channels</h3></div><BarList rows={data.channels.rows} label={(r) => <><Ico n={CH_ICON[r.k] || 'link'} s={15} /> {r.k}</>} extra={(r) => (r.orders ? `${r.orders} orders` : '')} /></div>
-              <div className="card"><div className="card-h"><h3>Sales by channel</h3></div><BarList rows={[...data.channels.rows].sort((a, b) => b.revenue - a.revenue).filter((r) => r.revenue)} value={(r) => r.revenue} fmtV={(v) => money(v, base)} empty="No attributed sales yet." /></div></div>
-            <div className="card flush"><div className="card-h"><h3>Source / medium</h3></div><RowTable rows={data.sources.rows} kLabel="Source / medium" /></div>
-            <div className="card flush"><div className="card-h"><h3>Referring websites</h3></div><RowTable rows={data.referrers.rows} kLabel="Website" /></div>
-          </> : null}
-          {tab === 'products' ? <div className="card flush"><div className="card-h"><h3>Products – views, add to cart, sales</h3></div>
-            <table className="tbl"><thead><tr><th>Product</th><th className="r">Views</th><th className="r">Viewers</th><th className="r">Add to cart</th><th className="r">Cart rate</th><th className="r">Sold</th><th className="r">Sales</th></tr></thead>
-              <tbody>{data.products.rows.map((p) => <tr key={p.id} className="click" onClick={() => go(`/products/${p.id}`)}><td><div className="prodcell">{p.image ? <img className="thumb" src={/cdn\.shopify/.test(p.image) ? `${p.image}${p.image.includes('?') ? '&' : '?'}width=80` : p.image} alt="" /> : <span className="thumb" />}<span>{p.title}</span></div></td><td className="r">{nf(p.views)}</td><td className="r">{nf(p.viewers)}</td><td className="r">{nf(p.carts)}</td><td className="r">{pct(p.cartRate, 0)}</td><td className="r">{nf(p.qty)}</td><td className="r">{money(p.revenue, base)}</td></tr>)}
-                {!data.products.rows.length ? <tr><td colSpan="7" className="muted">No product data for this period yet.</td></tr> : null}</tbody></table></div> : null}
-          {tab === 'pages' ? <div className="cols">
-            <div className="card flush"><div className="card-h"><h3>Landing pages (first page of a visit)</h3></div><RowTable rows={data.landing.rows} kLabel="Page" money={false} /></div>
-            <div className="card"><div className="card-h"><h3>Most viewed pages</h3></div><BarList rows={data.pages.rows} value={(r) => r.views} label={(r) => <code>{r.k}</code>} limit={15} /></div></div> : null}
-          {tab === 'audience' ? <>
-            <div className="cols"><div className="card"><div className="card-h"><h3>Visits by country</h3><span className="muted small">from the visitor's browser region</span></div><BarList rows={data.countries.rows.filter((r) => r.sessions)} label={(r) => `${flag(r.k)} ${r.k}`} extra={(r) => (r.orders ? `${r.orders} orders` : '')} limit={12} /></div>
-              <div className="card"><div className="card-h"><h3>Orders by shipping country</h3></div><BarList rows={[...data.countries.rows].filter((r) => r.shipOrders).sort((a, b) => b.shipRevenue - a.shipRevenue)} value={(r) => r.shipRevenue} fmtV={(v) => money(v, base)} label={(r) => `${flag(r.k)} ${r.k}`} extra={(r) => `${r.shipOrders} orders`} empty="No paid orders in this period." limit={12} /></div></div>
-            <div className="cols three"><div className="card"><div className="card-h"><h3>Device</h3></div><BarList rows={data.devices.rows} /></div><div className="card"><div className="card-h"><h3>Browser</h3></div><BarList rows={data.devices.browsers} /></div><div className="card"><div className="card-h"><h3>Operating system</h3></div><BarList rows={data.devices.os} /></div></div>
-          </> : null}
-          {tab === 'campaigns' ? <div className="card flush"><div className="card-h"><h3>Campaigns (utm_campaign)</h3><span className="muted small">Add ?utm_source=…&amp;utm_medium=…&amp;utm_campaign=… to your ad and WhatsApp links</span></div><RowTable rows={data.campaigns.rows} kLabel="Campaign" /></div> : null}
-          {tab === 'live' ? <div className="card flush"><div className="card-h"><h3><span className="livedot" /> {data.live.rows.filter((r) => r.active).length} active now · {data.live.rows.length} in the last 30 minutes</h3></div>
-            <table className="tbl"><thead><tr><th /><th>Where from</th><th>Now on</th><th>Device</th><th className="r">Pages</th><th>Journey</th><th className="r">Last seen</th></tr></thead>
-              <tbody>{data.live.rows.map((v, i) => <tr key={i} className={v.active ? '' : 'dim'}><td>{v.active ? <span className="livedot" /> : null}</td><td>{flag(v.country)} {v.source} <small className="muted">{v.medium}</small></td><td className="trunc"><code>{v.page}</code></td><td>{v.device} <small className="muted">{v.browser}</small></td><td className="r">{v.pages}</td><td>{v.order_id ? <span className="badge b-paid">ordered</span> : v.checkout ? <span className="badge b-pending">checkout</span> : v.carts ? <span className="badge b-processing">cart</span> : v.product_views ? <span className="badge">browsing products</span> : <span className="badge">browsing</span>}</td><td className="r">{String(v.last_seen).slice(11, 16)} UTC</td></tr>)}
-                {!data.live.rows.length ? <tr><td colSpan="7" className="muted">Nobody in the last 30 minutes.</td></tr> : null}</tbody></table></div> : null}
-        </>
-      )}
-    </>
-  );
+// ---------- ANALYTICS (premium reports) ----------
+const TABS = [
+  ['overview', 'Overview', 'chart'],
+  ['sources', 'Traffic Sources', 'shuffle'],
+  ['products', 'Products', 'tag'],
+  ['pages', 'Pages', 'page'],
+  ['audience', 'Countries & Devices', 'globe'],
+  ['campaigns', 'Campaigns', 'percent'],
+  ['live', 'Live', 'pulse']
+];
+
+function Donut({ rows = [], value = (r) => r.sessions, colors = DONUT, center = '', sub = '' }) {
+  const vals = rows.map(value).map((v) => Number(v) || 0), total = vals.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  const stops = total ? vals.map((v, i) => { const a = acc; acc += (v / total) * 100; return `${colors[i % colors.length]} ${a}% ${acc}%`; }).join(', ') : '#eef1f6 0% 100%';
+  return <div className="donut-wrap"><div className="donut" style={{ background: `conic-gradient(${stops})` }}><div className="donut-hole"><b>{center}</b><small>{sub}</small></div></div></div>;
+}
+const DONUT = ['#5b2bd8', '#ff7a00', '#9b7bea', '#16a05a', '#2176e8', '#d9d0f8'];
+const Legend = ({ rows, value, fmt }) => <div className="legend-list">{rows.slice(0, 5).map((r, i) => <div key={r.k}><i style={{ background: DONUT[i % DONUT.length] }} /><span>{r.k}</span><b>{fmt(value(r))}</b></div>)}{!rows.length ? <div><i /><span className="muted">No data yet</span><b /></div> : null}</div>;
+
+/** download the rows of the open report as CSV (opens in Excel / Google Sheets) */
+function exportCSV(tab, data, range) {
+  const pick = { overview: data.sources?.rows, sources: data.sources?.rows, products: data.products?.rows, pages: data.landing?.rows, audience: data.countries?.rows, campaigns: data.campaigns?.rows, live: data.live?.rows }[tab] || [];
+  if (!pick.length) return alert('No data to export for this period.');
+  const cols = Object.keys(pick[0]).filter((k) => typeof pick[0][k] !== 'object');
+  const esc = (v) => { const t = v == null ? '' : String(typeof v === 'number' ? Math.round(v * 100) / 100 : v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const csv = [cols.join(','), ...pick.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+  a.download = `analytics-${tab}-${range?.from || ''}-${range?.to || ''}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
+const KPI_DEF = [
+  ['revenue', 'Sales', 'card', 'green'], ['orders', 'Orders', 'orders', 'purple'], ['sessions', 'Visits', 'pulse', 'blue'],
+  ['visitors', 'Visitors', 'users', 'orange'], ['bounce', 'Bounce rate', 'pulse', 'pink'], ['conversion', 'Conversion rate', 'percent', 'violet'],
+];
+function AnalyticsOverview({ data, base, A, range, setRange, onExport }) {
+  const o = data.overview;
+  const [metric, setMetric] = useState('sessions');
+  const fmt = { revenue: (v) => money(v, base), orders: nf, sessions: nf, visitors: nf, bounce: (v) => pct(v, 1), conversion: (v) => pct(v, 2) };
+  const series = o.series || [];
+  const cur = (x) => Number(x[metric]) || 0, prv = (x) => Number(x.prev?.[metric]) || 0;
+  const max = Math.max(1, ...series.map(cur), ...series.map(prv));
+  const line = (f) => series.map((x, i) => `${(i / Math.max(1, series.length - 1)) * 100},${96 - (f(x) / max) * 86}`).join(' ');
+  const channels = [...(o.channels || [])].sort((a, b) => b.sessions - a.sessions);
+  const salesCh = [...channels].filter((r) => r.revenue).sort((a, b) => b.revenue - a.revenue);
+  const countries = (data.countries?.rows || []).filter((r) => r.sessions);
+  const devices = data.devices?.rows || [];
+  const sources = data.sources?.rows || [];
+  const change = (k) => {
+    const c = Number(o.cur[k]) || 0, p = Number(o.prev[k]) || 0;
+    if (!p) return <em className="flat">— no data before</em>;
+    const d = ((c - p) / Math.abs(p)) * 100, better = k === 'bounce' ? d <= 0 : d >= 0;
+    return <em className={better ? 'up' : 'down'}>{d >= 0 ? '↑' : '↓'} {Math.abs(d).toFixed(1)}% vs previous</em>;
+  };
+  return <div className="analytics-premium">
+    <div className="analytics-hero">
+      <div><div className="analytics-title"><span className="analytics-title-icon"><Ico n="chart" s={22} /></span><h1>Analytics <em>Overview</em></h1></div><p>Our own visitor tracking – no cookies, nothing shared with others.</p></div>
+      <div className="analytics-actions"><span className="analytics-range">Compared to the previous {o.range.days} days</span><button className="btn primary" onClick={onExport}><Ico n="download" s={15} /> Export CSV</button></div>
+    </div>
+    <div className="range-row"><RangePicker value={range} onChange={setRange} /><span className="analytics-range">{o.range.from} – {o.range.to}</span></div>
+    <div className="analytics-kpis">
+      {KPI_DEF.map(([k, l, ic, col]) => {
+        const chartable = ['revenue', 'orders', 'sessions', 'visitors', 'conversion'].includes(k);
+        return <button key={k} type="button" className={`analytics-kpi ${metric === k ? 'selected' : ''}`} onClick={() => chartable && setMetric(k)} disabled={!chartable} title={chartable ? 'Show in the chart' : ''}>
+          <span className={`ak-icon ${col}`}><Ico n={ic} s={18} /></span>
+          <span><small>{l}</small><b>{fmt[k](o.cur[k])}</b>{change(k)}</span>
+          {chartable ? <Spark vals={series.map((x) => Number(x[k]) || 0)} w={70} h={26} color={col === 'orange' ? '#ff7a00' : '#5b2bd8'} /> : null}
+        </button>;
+      })}
+    </div>
+    <div className="analytics-grid-main">
+      <div className="card analytics-chart-card">
+        <div className="card-h"><div><h3>{KPI_DEF.find((x) => x[0] === metric)?.[1]} trend</h3><small className="muted">Selected period vs the period before</small></div><div className="chart-legend"><span><i className="lg purple" />This period</span><span><i className="lg orange" />Previous period</span></div></div>
+        <div className="big-chart"><div className="grid-lines">{[0, 1, 2, 3, 4].map((i) => <span key={i} />)}</div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline points={line(prv)} fill="none" stroke="#ff7a00" strokeWidth="1.4" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+            <polygon points={`0,100 ${line(cur)} 100,100`} fill="rgba(91,43,216,.08)" />
+            <polyline points={line(cur)} fill="none" stroke="#5b2bd8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="chart-x"><span>{series[0]?.d || ''}</span><span>{series[Math.floor(series.length / 2)]?.d || ''}</span><span>{series[series.length - 1]?.d || ''}</span></div></div>
+        <div className="metric-switch">{['sessions', 'visitors', 'orders', 'revenue', 'conversion'].map((k) => <button key={k} type="button" className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>{KPI_DEF.find((x) => x[0] === k)[1]}</button>)}</div>
+      </div>
+      <div className="card"><div className="card-h"><h3>Sales by channel</h3><A to="/analytics?tab=sources" className="lnk">View all →</A></div><div className="donut-panel"><Donut rows={salesCh} value={(r) => r.revenue} center={money(o.cur.revenue, base)} sub="Total sales" /><Legend rows={salesCh} value={(r) => r.revenue} fmt={(v) => money(v, base)} /></div></div>
+      <div className="card live-card"><div className="card-h"><h3><span className="livedot" /> Live activity</h3><A to="/analytics?tab=live" className="lnk">Details →</A></div><b className="live-big">{o.live.count}</b><small className="muted">people on the site in the last 5 minutes</small>
+        {(o.live.rows || []).slice(0, 4).map((v, i) => <div className="live-item" key={i}><span className="live-avatar"><Ico n="eye" s={15} /></span><div><b>{flag(v.country)} {v.source || 'Direct'} · {v.device || '—'}</b><small>{v.landing || '/'} · {String(v.last_seen || '').slice(11, 16)} UTC</small></div></div>)}
+        {!o.live.count ? <p className="muted small">Nobody right now.</p> : null}
+        <A to="/analytics?tab=live" className="btn wide">View live visitors →</A></div>
+    </div>
+    <div className="analytics-grid-second">
+      <div className="card"><div className="card-h"><h3>Traffic sources</h3><A to="/analytics?tab=sources" className="lnk">View all →</A></div><div className="donut-panel compact"><Donut rows={channels} center={nf(o.cur.sessions)} sub="Visits" /><Legend rows={channels} value={(r) => r.sessions} fmt={nf} /></div></div>
+      <div className="card"><div className="card-h"><h3>Top countries</h3><A to="/analytics?tab=audience" className="lnk">View all →</A></div><BarList rows={countries} label={(r) => `${flag(r.k)} ${r.k}`} value={(r) => r.sessions} limit={6} /></div>
+      <div className="card"><div className="card-h"><h3>Devices</h3><A to="/analytics?tab=audience" className="lnk">View all →</A></div><div className="donut-panel compact"><Donut rows={devices} center={nf(o.cur.sessions)} sub="Visits" /><Legend rows={devices} value={(r) => r.sessions} fmt={nf} /></div></div>
+    </div>
+    <div className="analytics-tables">
+      <div className="card flush"><div className="card-h"><h3>Source / medium</h3><A to="/analytics?tab=sources" className="lnk">View all →</A></div><RowTable rows={sources.slice(0, 8)} kLabel="Source / medium" base={base} /></div>
+      <div className="card flush"><div className="card-h"><h3>Top products</h3><A to="/analytics?tab=products" className="lnk">View all →</A></div><table className="tbl"><thead><tr><th>Product</th><th className="r">Views</th><th className="r">Sold</th><th className="r">Sales</th></tr></thead><tbody>{(o.topProducts || []).map((p) => <tr key={p.id}><td className="trunc">{p.title}</td><td className="r">{nf(p.views)}</td><td className="r">{nf(p.qty)}</td><td className="r">{money(p.revenue, base)}</td></tr>)}{!(o.topProducts || []).length ? <tr><td colSpan="4" className="muted">No product data for this period yet.</td></tr> : null}</tbody></table></div>
+    </div>
+  </div>;
+}
+
+function RowTable({ rows, kLabel, base, money: showMoney = true }) {
+  return <table className="tbl"><thead><tr><th>{kLabel}</th><th className="r">Visits</th><th className="r">Visitors</th><th className="r">Bounce</th><th className="r">Orders</th><th className="r">Conv.</th>{showMoney ? <th className="r">Sales</th> : null}</tr></thead>
+    <tbody>{rows.map((r, i) => <tr key={i}><td className="trunc">{r.k}</td><td className="r">{nf(r.sessions)}</td><td className="r">{nf(r.visitors)}</td><td className="r">{pct(r.bounce, 0)}</td><td className="r">{nf(r.orders)}</td><td className="r">{pct(r.conv, 2)}</td>{showMoney ? <td className="r">{money(r.revenue, base)}</td> : null}</tr>)}
+      {!rows.length ? <tr><td colSpan="7" className="muted">No data for this period yet.</td></tr> : null}</tbody></table>;
+}
+
+export function Analytics({ call, useLoad, go, A, me }) {
+  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'overview');
+  const [range, setRange] = useState({ days: 30 });
+  const qs = rangeQS(range);
+  const kinds = { overview: ['overview', 'countries', 'devices', 'sources'], sources: ['channels', 'sources', 'referrers'], products: ['products'], pages: ['landing', 'pages'], audience: ['countries', 'devices'], campaigns: ['campaigns'], live: ['live'] }[tab] || ['overview'];
+  const { data, reload } = useLoad(async () => Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await call(`/analytics/${k}?${qs}`)]))), [tab, range.days, range.from, range.to]);
+  const base = me?.base || 'USD';
+  const pick = (t) => { setTab(t); history.replaceState({}, '', `/admin/analytics?tab=${t}`); };
+  const ready = data && kinds.every((k) => data[k]);
+  const rng = ready ? (data[kinds[0]].range || {}) : {};
+  const onExport = () => ready && exportCSV(tab, data, rng);
+  return <div className="analytics-page">
+    <div className="tabs pill analytics-tabs">{TABS.map(([k, l, ic]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => pick(k)}><Ico n={ic} s={16} />{l}{k === 'live' ? <span className="live-tab-dot" /> : null}</button>)}</div>
+    {!ready ? <div className="card skeleton" style={{ height: 320 }} /> : tab === 'overview' ? <AnalyticsOverview data={data} base={base} A={A} range={range} setRange={setRange} onExport={onExport} /> : <>
+      <div className="pagehead analytics-subhead"><div><h2>{TABS.find((x) => x[0] === tab)?.[1]}</h2><p className="muted">{tab === 'live' ? 'Visitors in the last 30 minutes.' : `${rng.from || ''} – ${rng.to || ''}`}</p></div>
+        <div className="analytics-actions">{tab !== 'live' ? <RangePicker value={range} onChange={setRange} /> : <button type="button" className="btn" onClick={reload}>Refresh</button>}<button type="button" className="btn" onClick={onExport}><Ico n="download" s={15} /> Export CSV</button></div></div>
+      {tab === 'sources' ? <><div className="cols analytics-report-grid"><div className="card"><div className="card-h"><h3>Channels</h3></div><BarList rows={data.channels.rows} label={(r) => <><Ico n={CH_ICON[r.k] || 'link'} s={15} /> {r.k}</>} extra={(r) => (r.orders ? `${r.orders} orders` : '')} /></div>
+        <div className="card"><div className="card-h"><h3>Sales by channel</h3></div><BarList rows={[...data.channels.rows].sort((a, b) => b.revenue - a.revenue).filter((r) => r.revenue)} value={(r) => r.revenue} fmtV={(v) => money(v, base)} empty="No attributed sales yet." /></div></div>
+        <div className="card flush"><div className="card-h"><h3>Source / medium</h3></div><RowTable rows={data.sources.rows} kLabel="Source / medium" base={base} /></div>
+        <div className="card flush"><div className="card-h"><h3>Referring websites</h3></div><RowTable rows={data.referrers.rows} kLabel="Website" base={base} /></div></> : null}
+      {tab === 'products' ? <div className="card flush"><div className="card-h"><h3>Product performance</h3><span className="muted small">Views, visitors, add to cart, orders and sales</span></div>
+        <table className="tbl"><thead><tr><th>Product</th><th className="r">Views</th><th className="r">Viewers</th><th className="r">Add to cart</th><th className="r">Cart rate</th><th className="r">Sold</th><th className="r">Sales</th></tr></thead>
+          <tbody>{data.products.rows.map((p) => <tr key={p.id} className="click" onClick={() => go(`/products/${p.id}`)}><td><div className="prodcell">{p.image ? <img className="thumb" src={/cdn\.shopify/.test(p.image) ? `${p.image}${p.image.includes('?') ? '&' : '?'}width=80` : p.image} alt="" /> : <span className="thumb" />}<span>{p.title}</span></div></td><td className="r">{nf(p.views)}</td><td className="r">{nf(p.viewers)}</td><td className="r">{nf(p.carts)}</td><td className="r">{pct(p.cartRate, 0)}</td><td className="r">{nf(p.qty)}</td><td className="r">{money(p.revenue, base)}</td></tr>)}
+            {!data.products.rows.length ? <tr><td colSpan="7" className="muted">No product data for this period yet.</td></tr> : null}</tbody></table></div> : null}
+      {tab === 'pages' ? <div className="cols analytics-report-grid">
+        <div className="card flush"><div className="card-h"><h3>Landing pages (first page of a visit)</h3></div><RowTable rows={data.landing.rows} kLabel="Page" base={base} money={false} /></div>
+        <div className="card"><div className="card-h"><h3>Most viewed pages</h3></div><BarList rows={data.pages.rows} value={(r) => r.views} label={(r) => <code>{r.k}</code>} limit={15} /></div></div> : null}
+      {tab === 'audience' ? <>
+        <div className="cols"><div className="card"><div className="card-h"><h3>Visits by country</h3><span className="muted small">from the visitor's browser region</span></div><BarList rows={data.countries.rows.filter((r) => r.sessions)} label={(r) => `${flag(r.k)} ${r.k}`} extra={(r) => (r.orders ? `${r.orders} orders` : '')} limit={12} /></div>
+          <div className="card"><div className="card-h"><h3>Orders by shipping country</h3></div><BarList rows={[...data.countries.rows].filter((r) => r.shipOrders).sort((a, b) => b.shipRevenue - a.shipRevenue)} value={(r) => r.shipRevenue} fmtV={(v) => money(v, base)} label={(r) => `${flag(r.k)} ${r.k}`} extra={(r) => `${r.shipOrders} orders`} empty="No paid orders in this period." limit={12} /></div></div>
+        <div className="cols three"><div className="card"><div className="card-h"><h3>Device</h3></div><BarList rows={data.devices.rows} /></div><div className="card"><div className="card-h"><h3>Browser</h3></div><BarList rows={data.devices.browsers} /></div><div className="card"><div className="card-h"><h3>Operating system</h3></div><BarList rows={data.devices.os} /></div></div>
+      </> : null}
+      {tab === 'campaigns' ? <div className="card flush"><div className="card-h"><h3>Campaigns (utm_campaign)</h3><span className="muted small">Add ?utm_source=…&amp;utm_medium=…&amp;utm_campaign=… to your ad and WhatsApp links</span></div><RowTable rows={data.campaigns.rows} kLabel="Campaign" base={base} /></div> : null}
+      {tab === 'live' ? <div className="card flush"><div className="card-h"><h3><span className="livedot" /> {data.live.rows.filter((r) => r.active).length} active now · {data.live.rows.length} in the last 30 minutes</h3></div>
+        <table className="tbl"><thead><tr><th /><th>Where from</th><th>Now on</th><th>Device</th><th className="r">Pages</th><th>Journey</th><th className="r">Last seen</th></tr></thead>
+          <tbody>{data.live.rows.map((v, i) => <tr key={i} className={v.active ? '' : 'dim'}><td>{v.active ? <span className="livedot" /> : null}</td><td>{flag(v.country)} {v.source} <small className="muted">{v.medium}</small></td><td className="trunc"><code>{v.page}</code></td><td>{v.device} <small className="muted">{v.browser}</small></td><td className="r">{v.pages}</td><td>{v.order_id ? <span className="badge b-paid">ordered</span> : v.checkout ? <span className="badge b-pending">checkout</span> : v.carts ? <span className="badge b-processing">cart</span> : v.product_views ? <span className="badge">browsing products</span> : <span className="badge">browsing</span>}</td><td className="r">{String(v.last_seen).slice(11, 16)} UTC</td></tr>)}
+            {!data.live.rows.length ? <tr><td colSpan="7" className="muted">Nobody in the last 30 minutes.</td></tr> : null}</tbody></table></div> : null}
+    </>}
+  </div>;
+}
 
 // ---------- Ctrl/⌘ + K: jump anywhere ----------
 export function CommandPalette({ open, onClose, go, commands }) {
