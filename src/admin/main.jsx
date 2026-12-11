@@ -124,10 +124,12 @@ function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
           {open === sh.id ? (
             <div className="ship-more">
               <ul className="timeline">{sh.events.map((e, i) => <li key={i}><b>{e.d}</b> <small className="muted">{date(String(e.t || '').replace('T', ' '))}{e.l ? ` · ${e.l}` : ''}</small></li>)}</ul>
+              <ShipDetails sh={sh} run={run} busy={busy} />
               <h4>Add an update by hand</h4>
               <Select label="Status" value={ev.status} onChange={(v) => setEv({ ...ev, status: v })} options={Object.entries(meta?.statuses || {})} />
               <Input label="What happened" value={ev.description} onChange={(v) => setEv({ ...ev, description: v })} placeholder="Arrived at the destination country" />
               <div className="row"><Input label="Place" value={ev.location} onChange={(v) => setEv({ ...ev, location: v })} placeholder="New York, US" /><Input label="Time" type="datetime-local" value={ev.time} onChange={(v) => setEv({ ...ev, time: v })} /></div>
+              <Input label="Expected delivery (optional)" type="date" value={ev.eta || ''} onChange={(v) => setEv({ ...ev, eta: v })} />
               <button className="btn primary" onClick={() => run('e', () => call(`/shipments/${sh.id}`, { action: 'event', ...ev, time: ev.time ? new Date(ev.time).toISOString() : '' }), 'Update added').then(() => setEv({ ...ev, description: '', location: '' }))}>Add update</button>
               <p className="muted small">Customers see this text on their tracking page (courier names are removed automatically).</p>
             </div>
@@ -146,6 +148,23 @@ function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
   );
 }
 
+const toLocal = (v) => (v ? String(v).replace(' ', 'T').slice(0, 16) : '');
+function ShipDetails({ sh, run, busy }) {
+  const [d, setD] = useState({ tracking_url: sh.tracking_url || '', shipped_at: toLocal(sh.shipped_at), eta: sh.eta ? String(sh.eta).slice(0, 10) : '', delivered_at: toLocal(sh.delivered_at) });
+  const save = () => run(`det${sh.id}`, () => call(`/shipments/${sh.id}`, { tracking_url: d.tracking_url, shipped_at: d.shipped_at ? new Date(d.shipped_at).toISOString() : '', eta: d.eta, delivered_at: d.delivered_at ? new Date(d.delivered_at).toISOString() : '' }), 'Shipment details saved');
+  return (
+    <div className="shipdet">
+      <h4>Shipment details</h4>
+      <Input label="Tracking link (optional, https://…)" value={d.tracking_url} onChange={(v) => setD({ ...d, tracking_url: v })} placeholder="https://courier.com/track?awb=…" help="Only staff see the courier link; customers use your own tracking page." />
+      <div className="row">
+        <Input label="Shipped on" type="datetime-local" value={d.shipped_at} onChange={(v) => setD({ ...d, shipped_at: v })} />
+        <Input label="Expected delivery" type="date" value={d.eta} onChange={(v) => setD({ ...d, eta: v })} />
+        <Input label="Delivered on" type="datetime-local" value={d.delivered_at} onChange={(v) => setD({ ...d, delivered_at: v })} />
+      </div>
+      <button className="btn" disabled={busy === `det${sh.id}`} onClick={save}>Save details</button>
+    </div>
+  );
+}
 function Tracking() {
   const toast = useToast();
   const [f, setF] = useState({ status: 'active', q: '', carrier: '', page: 1 });
@@ -221,7 +240,7 @@ function OrderView({ id }) {
             <div className="sums"><p>Subtotal <b>{fmt(o.subtotal, o.currency)}</b></p>{Number(o.discount) ? <p>Discount {o.discount_code} <b>−{fmt(o.discount, o.currency)}</b></p> : null}<p>Shipping <b>{fmt(o.shipping, o.currency)}</b></p><p>Tax {o.tax_included ? '(included)' : ''} <b>{fmt(o.tax, o.currency)}</b></p><p className="big">Total <b>{fmt(o.total, o.currency)}</b></p><p className="muted">≈ {fmt(o.total_base)} in base currency · {o.payment_method} {o.payment_ref ? `· ${o.payment_ref}` : ''}</p></div>
           </Card>
           <MessagesCard id={id} messages={data.messages || []} events={data.notifyEvents || {}} reload={reload} />
-          <Card title="Timeline"><ul className="timeline">{data.events.map((e) => <li key={e.id}><b>{e.kind}</b> <small className="muted">{date(e.created_at)}</small><br />{e.message}</li>)}</ul></Card>
+          <Card title="Timeline"><ul className="timeline">{data.events.map((e) => <li key={e.id}><b>{e.kind.replace(/_/g, ' ')}</b> <small className="muted">{date(e.created_at)}{e.source ? ` · ${({ admin: 'staff', customer: 'customer', payment: 'payment', tracking: 'tracking' })[e.source] || e.source}` : ''}</small><br />{e.message}</li>)}</ul></Card>
         </div>
         <div>
           <StatusCard key={o.status} id={id} o={o} reload={reload} hasShipments={(data.shipments || []).length > 0} />
@@ -454,9 +473,9 @@ function Customers() {
     <>
       <div className="pagehead"><h1>Customers</h1>{subs.data ? <a className="btn ghost" download="subscribers.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent('email,source,date\n' + subs.data.rows.map((s) => `${s.email},${s.source},${s.created_at}`).join('\n'))}`}>Export {subs.data.rows.length} subscribers</a> : null}</div>
       <Card pad={false}>
-        <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}><input placeholder="Search name, email, phone" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /><button className="btn">Search</button></form>
+        <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}><input placeholder="Search name, email, phone" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /><select value={f.status || ''} onChange={(e) => setF({ ...f, status: e.target.value, page: 1, _t: Date.now() })}><option value="">All accounts</option><option value="active">Active</option><option value="blocked">Blocked</option><option value="disabled">Disabled</option></select><button className="btn">Search</button></form>
         <table className="tbl"><thead><tr><th>Name</th><th>E-mail / phone</th><th>Signs in with</th><th>Country</th><th>Orders</th><th className="r">Spent</th><th>Last sign-in</th><th>Since</th></tr></thead>
-          <tbody>{data?.rows.map((c) => <tr key={c.id} className="click" onClick={() => go(`/customers/${c.id}`)}><td><b>{[c.first_name, c.last_name].filter(Boolean).join(' ') || '—'}</b></td><td>{c.email}{c.email && c.email_verified ? ' ✔' : ''}{c.phone ? <><br /><small className="muted">{c.phone}{c.phone_verified ? ' ✔' : ''}</small></> : null}</td><td><small>{(c.login_methods || '').replace(/,/g, ', ')}</small></td><td>{c.country}</td><td>{c.orders_count}</td><td className="r">{fmt(c.total_spent)}</td><td><small>{date(c.last_login_at).slice(0, 10)}</small></td><td>{date(c.created_at).slice(0, 10)}</td></tr>)}</tbody></table>
+          <tbody>{data?.rows.map((c) => <tr key={c.id} className="click" onClick={() => go(`/customers/${c.id}`)}><td><b>{[c.first_name, c.last_name].filter(Boolean).join(' ') || '—'}</b>{c.status && c.status !== 'active' ? <> <Badge s="failed" label={c.status === 'blocked' ? 'Blocked' : 'Disabled'} /></> : null}</td><td>{c.email}{c.email && c.email_verified ? ' ✔' : ''}{c.phone ? <><br /><small className="muted">{c.phone}{c.phone_verified ? ' ✔' : ''}</small></> : null}</td><td><small>{(c.login_methods || '').replace(/,/g, ', ')}</small></td><td>{c.country}</td><td>{c.orders_count}</td><td className="r">{fmt(c.total_spent)}</td><td><small>{date(c.last_login_at).slice(0, 10)}</small></td><td>{date(c.created_at).slice(0, 10)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No customers yet.</Empty> : null}
         {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
       </Card>

@@ -4,12 +4,16 @@ import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, set
 import { visitorCountry, ctxFor, countries, setting } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest } from './catalog.js';
-import { getCustomer, startSession, endSession, isApp } from './auth.js';
+import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
 import { createOrder, stripeCheckout, verifyStripe, markPaid, markFailed, refundOrder, metaEvent, sendMail } from './orders.js';
 import { notifyLater } from './notify.js';
 import { conversationFor, messagesOf, onCustomerMessage, addMessage } from './chat.js';
 import { addReview, savePrefs, signOutEverywhere } from './account-extra.js';
 import { aiReady } from './ai.js';
+// checkout guards: carts being turned into an order right now, and the last order of each cart (2 minutes)
+const BUSY = new Set();
+const PLACED = new Map();
+setInterval(() => { const old = Date.now() - 300000; for (const [k, v] of PLACED) if (v.at < old) PLACED.delete(k); }, 60000).unref();
 const ZERO_DEC = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 import { loadPage } from './loaders.js';
 import { config } from './config.js';
@@ -113,6 +117,17 @@ export async function handleShopApi(req, res, path, query) {
         const c = await getCart(req, res);
         const email = String(body.email || user?.email || '').trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Please enter a valid email.');
+        // a double click / network retry must not create a second order
+        if (!c.id) fail(400, 'Your cart is empty.');
+        const recent = PLACED.get(c.id);
+        if (recent && Date.now() - recent.at < 120000 && !c.items.length) return send({ redirect: recent.redirect, duplicate: true });
+        if (BUSY.has(c.id)) fail(409, 'Your order is being placed – please wait a moment.');
+        // blocked / disabled customers cannot order (also as a guest with the same e-mail or phone)
+        const bphone = String(body.address?.phone || '').replace(/[^\d+]/g, '');
+        const blocked = await db.get("SELECT id FROM customers WHERE status IN ('blocked','disabled') AND (email = ? OR (? <> '' AND phone = ?))", [email, bphone, bphone]);
+        if (blocked) fail(403, BLOCKED_MSG);
+        BUSY.add(c.id);
+        try {
         const a = body.address || {};
         for (const k of ['first_name', 'last_name', 'address1', 'city', 'zip']) if (!String(a[k] || '').trim()) fail(400, 'Please fill in your full delivery address.');
         // the country of the address decides currency + tax
@@ -133,13 +148,16 @@ export async function handleShopApi(req, res, path, query) {
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);
         c.items = []; c.code = ''; await saveCart(c);
         if (setting('stripe_secret')) {
-          try { return send({ redirect: await stripeCheckout(order, t, sctx, siteBase(req)) }); } catch (e) { console.error('Stripe', e.message); fail(502, `Payment could not start: ${e.message}`); }
+          try { const redirect = await stripeCheckout(order, t, sctx, siteBase(req)); PLACED.set(c.id, { redirect, at: Date.now() }); return send({ redirect }); } catch (e) { console.error('Stripe', e.message); fail(502, `Payment could not start: ${e.message}`); }
         }
         notifyLater('order_placed', { order: await db.get('SELECT * FROM orders WHERE id = ?', [order.id]) });
+        PLACED.set(c.id, { redirect: `/orders/${order.token}`, at: Date.now() });
         return send({ redirect: `/orders/${order.token}` });
+        } finally { BUSY.delete(c.id); }
       }
       case 'POST /account/login': {
         limit(`login:${clientIp(req)}`, 10);
+        fail(410, 'Please sign in with a one-time code sent to your e-mail or mobile.');
         const cu = await db.get('SELECT * FROM customers WHERE email = ?', [String(body.email || '').trim().toLowerCase()]);
         if (!cu || !checkPassword(body.password, cu.password_hash)) fail(401, 'Email or password is wrong.');
         const token = await startSession(res, 'customer', cu.id, 60);
@@ -147,6 +165,8 @@ export async function handleShopApi(req, res, path, query) {
       }
       case 'POST /account/register': {
         limit(`reg:${clientIp(req)}`, 6);
+        // accounts are created by verifying a one-time code – never by typing someone's e-mail address
+        fail(410, 'Please sign in with a one-time code sent to your e-mail or mobile – your account is created automatically.');
         const email = String(body.email || '').trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email) || String(body.password || '').length < 8) fail(400, 'Please use a valid email and a password of at least 8 characters.');
         const ex = await db.get('SELECT id, password_hash FROM customers WHERE email = ?', [email]);

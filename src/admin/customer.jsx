@@ -44,6 +44,7 @@ export function CustomerView({ id }) {
           </Card>
         </div>
         <div>
+          <AccountStatus c={c} reload={reload} toast={toast} />
           <Card title="Contact & sign-in">
             <dl className="kv">
               <div><dt>First name</dt><dd>{c.first_name || '—'}</dd></div>
@@ -73,5 +74,29 @@ export function CustomerView({ id }) {
         </div>
       </div>
     </>
+  );
+}
+
+const ST = { active: ['active', 'Active'], blocked: ['failed', 'Blocked'], disabled: ['draft', 'Disabled'] };
+function AccountStatus({ c, reload, toast }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const cur = c.status || 'active';
+  const set = async (status) => {
+    const msg = status === 'active' ? 'Unblock this customer? They can sign in and order again.' : status === 'blocked' ? 'Block this customer? They are signed out everywhere, cannot sign in and cannot place orders (also not as a guest with this e-mail or phone). Their orders stay.' : 'Disable (close) this account? Same as blocked; use it when the customer asked to close the account.';
+    if (!window.confirm(msg)) return;
+    setBusy(true);
+    try { await call(`/customers/${c.id}/status`, { status, note }); toast(status === 'active' ? 'Customer unblocked' : `Customer ${status}`); setNote(''); reload(); } catch (e) { toast(e.message, true); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="Account status" actions={<Badge s={ST[cur][0]} label={ST[cur][1]} />}>
+      {cur !== 'active' ? <p className="small">{ST[cur][1]}{c.status_at ? ` since ${date(c.status_at)}` : ''}{c.status_note ? ` – ${c.status_note}` : ''}</p> : <p className="muted small">The customer can sign in and place orders.</p>}
+      <Input label="Reason (only staff see it)" value={note} onChange={setNote} placeholder="e.g. fake orders, chargeback, asked to close account" />
+      <div className="row">
+        {cur !== 'active' ? <button className="btn primary" disabled={busy} onClick={() => set('active')}>Unblock</button> : null}
+        {cur !== 'blocked' ? <button className="btn danger" disabled={busy} onClick={() => set('blocked')}>Block</button> : null}
+        {cur !== 'disabled' ? <button className="btn" disabled={busy} onClick={() => set('disabled')}>Disable account</button> : null}
+      </div>
+    </Card>
   );
 }

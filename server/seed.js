@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS = {
   meta_pixel_id: '', meta_capi_token: '', meta_test_code: '', ga4_id: '', gtm_id: '', google_ads_id: '',
   // login (OTP). Firebase web keys are public by design – they only work on the domains you allow in Firebase.
   auth_email_otp: '1', auth_phone_otp: '1', auth_google: '1', login_countries: 'US:+1,CA:+1,GB:+44,IN:+91,AU:+61,NZ:+64,AE:+971,SG:+65,DE:+49,FR:+33,IT:+39,ES:+34,NL:+31,IE:+353,BE:+32,CH:+41,AT:+43,SE:+46,NO:+47,DK:+45,PT:+351,PL:+48',
-  firebase_api_key: 'AIzaSyAvBxRRuiKaf6Au2ASzuZK2hOXVnnlySkc', firebase_auth_domain: 'yamuna-desi-store.firebaseapp.com', firebase_project_id: 'yamuna-desi-store', firebase_app_id: '1:572443596736:web:36aeb4cbc20cb64c281a25',
+  firebase_api_key: '', firebase_auth_domain: '', firebase_project_id: '', firebase_app_id: '',
   shopify_url: 'https://yamunadesistore.myshopify.com',
   // email (SMTP)
   smtp_host: '', smtp_port: '465', smtp_user: '', smtp_pass: '', smtp_from: '', notify_email: '',

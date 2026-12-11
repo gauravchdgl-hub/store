@@ -103,7 +103,7 @@ function headTags(seo, s, lay) {
   t.push(`<meta property="og:site_name" content="${esc(s.store_name)}"><meta property="og:type" content="${seo.type || 'website'}"><meta property="og:title" content="${esc(seo.title)}">`);
   if (seo.description) t.push(`<meta property="og:description" content="${esc(seo.description)}">`);
   if (seo.canonical) t.push(`<meta property="og:url" content="${esc(seo.canonical)}">`);
-  if (seo.image) t.push(`<meta property="og:image" content="${esc(seo.image.startsWith('/') ? (s.public_url || '') + seo.image : seo.image)}"><meta name="twitter:card" content="summary_large_image">`);
+  if (seo.image) t.push(`<meta property="og:image" content="${esc(seo.image)}"><meta name="twitter:card" content="summary_large_image">`);
   if (s.google_verification) t.push(`<meta name="google-site-verification" content="${esc(s.google_verification)}">`);
   if (s.bing_verification) t.push(`<meta name="msvalidate.01" content="${esc(s.bing_verification)}">`);
   for (const j of seo.jsonld || []) t.push(`<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`);
@@ -173,6 +173,20 @@ async function handleRequest(req, res) {
   let p = u.pathname;
   const query = Object.fromEntries(u.searchParams);
   if (req.headers.host) setHost(`${String(req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http')).split(',')[0]}://${req.headers.host}`);
+  // security headers on every answer; HTTPS + one host (www / non-www) in production
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com")');
+  if (config.isProd) {
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const want = (() => { try { return new URL(setting('public_url') || config.publicUrl || '').host; } catch { return ''; } })();
+    const host = String(req.headers.host || '');
+    const otherWww = want && (host === `www.${want}` || want === `www.${host}`);
+    const isHook = p.startsWith('/hooks/') || p.startsWith('/stripe/');
+    // http → https here only with FORCE_HTTPS=1 (normally Hostinger's own "Force HTTPS" does it – two redirects could loop)
+    if (!isHook && ((proto === 'http' && process.env.FORCE_HTTPS === '1') || otherWww) && ['GET', 'HEAD'].includes(req.method)) return redirect(res, `https://${otherWww ? want : host}${req.url}`, 301);
+    if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   if (p.length > 1 && p.endsWith('/')) return redirect(res, p.replace(/\/+$/, '') + u.search, 301);
   if (p.startsWith('/t/') || p.startsWith('/build/')) { if (serveStatic(req, res, p)) return; res.writeHead(404); return res.end(); }
   if (p.startsWith('/files/')) return serveFile(res, p.slice(7), query.w);

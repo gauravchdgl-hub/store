@@ -151,7 +151,9 @@ export async function whatsappWebhook(req, res, query) {
   }
   const raw = await readBody(req, 2 * 1024 * 1024);
   const secret = setting('wa_app_secret');
-  if (secret) {
+  // without the app secret we cannot tell Meta's messages from fakes – they are ignored
+  if (!secret) { console.error('WhatsApp webhook: set WHATSAPP_APP_SECRET – incoming message ignored'); res.writeHead(401); return res.end('app secret not set'); }
+  {
     const sig = String(req.headers['x-hub-signature-256'] || '');
     const want = 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');
     if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) { res.writeHead(401); return res.end('bad signature'); }
@@ -160,6 +162,12 @@ export async function whatsappWebhook(req, res, query) {
   const body = parseJSON(raw.toString('utf8'), {});
   for (const e of body.entry || []) for (const ch of e.changes || []) {
     const v = ch.value || {};
+    // delivery reports for messages we sent (order updates): sent → delivered → read, or failed with a reason
+    for (const st of v.statuses || []) {
+      if (!st.id || !['delivered', 'read', 'failed'].includes(st.status)) continue;
+      const err = st.status === 'failed' ? String(st.errors?.[0]?.title || st.errors?.[0]?.message || 'failed').slice(0, 500) : '';
+      await db.run(`UPDATE notify_log SET status = ?${err ? ', error = ?' : ''} WHERE channel = 'whatsapp' AND provider_id = ?`, err ? [st.status, err, st.id] : [st.status, st.id]).catch(() => {});
+    }
     for (const m of v.messages || []) {
       try {
         const phone = `+${String(m.from || '').replace(/\D/g, '')}`;

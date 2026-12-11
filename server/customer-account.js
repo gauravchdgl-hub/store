@@ -82,7 +82,7 @@ export async function requestReturn(customer, body) {
   if (!pick.length) fail(400, 'Choose at least one item to return.');
   const reason = REASONS.includes(body.reason) ? body.reason : 'Other';
   const id = await db.insert('returns', { order_id: o.id, customer_id: customer.id, items: JSON.stringify(pick), reason, note: String(body.note || '').slice(0, 1000), status: 'requested', created_at: now(), updated_at: now() });
-  await db.insert('order_events', { order_id: o.id, kind: 'return', message: `Return requested: ${pick.map((p) => `${p.qty}× ${p.title}`).join(', ')} – ${reason}`, created_at: now() });
+  await db.insert('order_events', { source: 'customer', order_id: o.id, kind: 'return', message: `Return requested: ${pick.map((p) => `${p.qty}× ${p.title}`).join(', ')} – ${reason}`, created_at: now() });
   const s = settings();
   notifyLater('return_requested', { order: o, vars: { reply: `${pick.map((p) => `${p.qty}× ${p.title}`).join(', ')} – ${reason}${body.note ? ` – ${String(body.note).slice(0, 300)}` : ''}` } });
   return id;
@@ -99,7 +99,7 @@ export async function updateReturn(id, { status, reply }, by = '') {
   if (!r) fail(404, 'Return not found');
   if (!RETURN_STATUSES[status]) fail(400, 'Unknown status');
   await db.update('returns', { status, reply: String(reply || r.reply || '').slice(0, 1000), updated_at: now() }, 'id = ?', [id]);
-  await db.insert('order_events', { order_id: r.order_id, kind: 'return', message: `Return ${RETURN_STATUSES[status]}${reply ? ` – ${reply}` : ''}${by ? ` (${by})` : ''}`, created_at: now() });
+  await db.insert('order_events', { source: 'admin', order_id: r.order_id, kind: 'return', message: `Return ${RETURN_STATUSES[status]}${reply ? ` – ${reply}` : ''}${by ? ` (${by})` : ''}`, created_at: now() });
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [r.order_id]);
   notifyLater('return_update', { order: o, vars: { status: RETURN_STATUSES[status], reply: String(reply || '') } });
 }

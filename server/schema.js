@@ -73,6 +73,24 @@ export async function migrate() {
   await db.run("UPDATE customers SET email_verified = 1 WHERE email_verified = 0 AND login_methods IN ('email','google') AND email NOT LIKE '%@phone.local'");
   await db.run("UPDATE customers SET phone_verified = 1 WHERE phone_verified = 0 AND phone IS NOT NULL AND phone <> '' AND login_methods LIKE '%phone%'");
   await addColumn('customers', 'notify_sms', 'TINYINT NOT NULL DEFAULT 1');
+  // account status: active · blocked · disabled (enforced on the server for every sign-in and order)
+  await addColumn('customers', 'status', "VARCHAR(12) NOT NULL DEFAULT 'active'");
+  await addColumn('customers', 'status_note', 'VARCHAR(255) NULL');
+  await addColumn('customers', 'status_at', 'DATETIME NULL');
+  // order status history: who/what made each change
+  await addColumn('order_events', 'source', 'VARCHAR(20) NULL');
+  // shipments: manual tracking fields
+  await addColumn('shipments', 'tracking_url', 'VARCHAR(600) NULL');
+  await addColumn('shipments', 'shipped_at', 'DATETIME NULL');
+  // every tracking event once (audit trail; the shipment keeps a merged copy for fast display)
+  await db.run(`CREATE TABLE IF NOT EXISTS shipment_events (id ${ID}, shipment_id BIGINT NOT NULL, order_id BIGINT NOT NULL, status VARCHAR(30), description VARCHAR(500), location VARCHAR(160), event_time VARCHAR(40), provider VARCHAR(20), ref CHAR(40) NOT NULL, created_at DATETIME)${E}`).catch((e) => console.error('shipment_events', e.message));
+  await db.run('CREATE UNIQUE INDEX idx_shipev_ref ON shipment_events (shipment_id, ref)').catch(() => {});
+  // password sign-in was replaced by one-time codes; old self-registered passwords could be set without
+  // proving the e-mail address, so they are cleared once (customers sign in with a code instead)
+  if (!(await db.get("SELECT k FROM counters WHERE k = 'clear_customer_passwords'"))) {
+    await db.run('UPDATE customers SET password_hash = NULL WHERE password_hash IS NOT NULL').catch(() => {});
+    await db.insert('counters', { k: 'clear_customer_passwords', n: 1 });
+  }
   await addColumn('carts', 'ship_method', 'BIGINT NULL');
   // older orders: "paid" was both a payment and an order status – split it once
   await db.run("UPDATE orders SET payment_status = 'paid' WHERE paid_at IS NOT NULL AND payment_status = 'pending'");

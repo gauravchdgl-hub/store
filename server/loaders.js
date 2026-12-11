@@ -120,9 +120,10 @@ export async function layout(ctx, user, cartCount) {
 }
 
 // ---------- SEO helpers ----------
+export const absUrl = (u) => (!u ? '' : /^https?:\/\//.test(u) ? u : u.startsWith('//') ? `https:${u}` : siteUrl() + (u.startsWith('/') ? u : `/${u}`));
 function seo({ title, description, path, image, type = 'website', jsonld = [], noindex = false }) {
   const base = siteUrl();
-  return { title, description: truncate(stripHtml(description || ''), 158), canonical: base + path, image: image || setting('og_image') || '', type, jsonld, noindex };
+  return { title, description: truncate(stripHtml(description || ''), 158), canonical: base + path, image: absUrl(image || setting('og_image') || ''), type, jsonld, noindex };
 }
 const crumbsLd = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: siteUrl() + x.url })) });
 
@@ -185,13 +186,15 @@ export async function loadPage(path, query, ctx, user) {
     const main = template('product').map(withDefaults);
     const url = `/products/${p.handle}`;
     const first = variants.find((v) => v.available) || variants[0];
-    const desc = p.seo_description || p.info.subtitle || stripHtml(p.body_html);
+    const desc = p.seo_description || p.info.subtitle || stripHtml(p.body_html)
+      || `Buy ${p.title}${p.brand ? ` by ${p.brand.name}` : ''} online at ${s.store_name}. Authentic Indian products, shipped worldwide.`;
     const ld = {
-      '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: truncate(stripHtml(p.body_html || desc), 4900), sku: first?.sku || undefined, image: p.images.slice(0, 6).map((i) => i.url),
+      '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: truncate(stripHtml(p.body_html || desc), 4900), sku: first?.sku || undefined, image: p.images.slice(0, 6).map((i) => absUrl(i.url)),
       brand: p.brand ? { '@type': 'Brand', name: p.brand.name } : undefined, url: siteUrl() + url,
       offers: variants.map((v) => ({ '@type': 'Offer', url: `${siteUrl()}${url}?variant=${v.id}`, sku: v.sku || undefined, price: v.price.toFixed(2), priceCurrency: ctx.currency, availability: v.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: s.store_name } })),
     };
-    if (p.rating && p.rating_count) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Number(p.rating), reviewCount: p.rating_count };
+    const vr = await db.get("SELECT COUNT(*) AS n, AVG(rating) AS avg FROM reviews WHERE product_id = ? AND status = 'approved'", [p.id]).catch(() => null);
+    if (vr && Number(vr.n) > 0) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Math.round(Number(vr.avg) * 10) / 10, reviewCount: Number(vr.n), bestRating: 5, worstRating: 1 };
     return {
       type: 'product', product: { id: p.id, handle: p.handle, title: p.title, body: p.body_html, info: p.info, tax: p.tax_class, optionNames: p.optionNames, images: p.images, rating: p.rating ? Number(p.rating) : null, ratingCount: p.rating_count, tags: p.tags,
         brand: p.brand ? { name: p.brand.name, handle: p.brand.handle, logo: p.brand.logo, banner: p.brand.banner, description: p.brand.description, about: p.brand.data?.about_image || '' } : null },

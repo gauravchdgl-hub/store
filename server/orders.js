@@ -27,7 +27,7 @@ export async function createOrder({ cart, t, ctx, addr, email, phone, note, cust
       fbp: cookies._fbp || null, fbc: cookies._fbc || null, visit_sid: /^[A-Za-z0-9_-]{12,40}$/.test(String(visitSid || '')) ? visitSid : null, created_at: now(),
     }, tx);
     for (const l of t.lines) await db.insert('order_items', { order_id: id, product_id: l.productId, variant_id: l.variantId, title: l.title, variant_title: l.variant, sku: l.sku, image: l.image, qty: l.qty, price: l.unit, tax_rate: l.rate, total: l.total }, tx);
-    await db.insert('order_events', { order_id: id, kind: 'created', message: 'Order placed', created_at: now() }, tx);
+    await db.insert('order_events', { source: 'customer', order_id: id, kind: 'created', message: 'Order placed', created_at: now() }, tx);
     return id;
   });
   return { id: orderId, number, token };
@@ -105,8 +105,8 @@ export async function markPaid(number, ref, note, { provider, amount, currency, 
       if (o.customer_id) await tx.run('UPDATE customers SET orders_count = orders_count + 1, total_spent = total_spent + ? WHERE id = ?', [o.total_base, o.customer_id]);
     }
     await db.insert('payments', { order_id: o.id, provider: provider || o.payment_method || 'stripe', kind: 'charge', status: 'success', amount: amount ?? o.total, currency: currency || o.currency, txn_id: ref || o.payment_ref || null, note: note || null, raw: raw ? JSON.stringify(raw).slice(0, 8000) : null, by_admin: by || null, created_at: now() }, tx);
-    await db.insert('order_events', { order_id: o.id, kind: 'paid', message: note || 'Payment received', created_at: now() }, tx);
-    if (next !== o.status) await db.insert('order_events', { order_id: o.id, kind: next, message: 'Order confirmed', created_at: now() }, tx);
+    await db.insert('order_events', { source: 'payment', order_id: o.id, kind: 'paid', message: note || 'Payment received', created_at: now() }, tx);
+    if (next !== o.status) await db.insert('order_events', { source: 'payment', order_id: o.id, kind: next, message: 'Order confirmed', created_at: now() }, tx);
   });
   await assignInvoice(o.id);
   const paid = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
@@ -127,7 +127,7 @@ export async function markFailed(number, ref, reason) {
   if (!o || o.payment_status !== 'pending') return o;
   await db.update('orders', { payment_status: 'failed', status: o.status === 'pending' ? 'failed' : o.status }, 'id = ?', [o.id]);
   await db.insert('payments', { order_id: o.id, provider: o.payment_method || 'stripe', kind: 'charge', status: 'failed', amount: o.total, currency: o.currency, txn_id: ref || o.payment_ref || null, note: String(reason || '').slice(0, 500), created_at: now() });
-  await db.insert('order_events', { order_id: o.id, kind: 'failed', message: reason || 'Payment failed', created_at: now() });
+  await db.insert('order_events', { source: 'payment', order_id: o.id, kind: 'failed', message: reason || 'Payment failed', created_at: now() });
   const f = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
   notifyLater('payment_failed', { order: f });
   return f;
@@ -160,7 +160,7 @@ export async function refundOrder(o, { amount, reason, by, restock = true, provi
   const full = amt >= left;
   await db.insert('payments', { order_id: o.id, provider: o.payment_method || 'manual', kind: 'refund', status: 'success', amount: amt, currency: o.currency, txn_id: txn, note: String(reason || '').slice(0, 500) || null, by_admin: by || null, created_at: now() });
   await db.update('orders', { payment_status: full ? 'refunded' : 'partially_refunded', ...(full ? { status: 'refunded' } : {}) }, 'id = ?', [o.id]);
-  await db.insert('order_events', { order_id: o.id, kind: full ? 'refunded' : 'note', message: `Refunded ${o.currency} ${amt.toFixed(2)}${txn ? ` (${txn})` : ''}${by ? ` – ${by}` : ''}`, created_at: now() });
+  await db.insert('order_events', { source: 'payment', order_id: o.id, kind: full ? 'refunded' : 'note', message: `Refunded ${o.currency} ${amt.toFixed(2)}${txn ? ` (${txn})` : ''}${by ? ` – ${by}` : ''}`, created_at: now() });
   if (full && restock && o.paid_at) await restockOrder(o.id);
   const r = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
   const cur = await db.get('SELECT symbol FROM currencies WHERE code = ?', [o.currency]);

@@ -119,7 +119,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
     // stock goes back when a paid order that has not left is cancelled
     if (st === 'cancelled' && o.paid_at && TO_SHIP.includes(o.status)) await restockOrder(o.id);
     await db.update('orders', { status: st }, 'id = ?', [o.id]);
-    await db.insert('order_events', { order_id: o.id, kind: st, message: `${ORDER_STATUSES[st]} (${admin.email})`, created_at: now() });
+    await db.insert('order_events', { source: 'admin', order_id: o.id, kind: st, message: `${ORDER_STATUSES[st]} (${admin.email})`, created_at: now() });
     if (body.notify !== false && STATUS_EVENT[st]) {
       const ships = await db.all('SELECT id, notified FROM shipments WHERE order_id = ?', [o.id]);
       // shipments send their own "on its way" message – only send here when there is no shipment yet
@@ -133,7 +133,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (body.tracking !== undefined && body.tracking !== o.tracking) upd.tracking = body.tracking;
   if (body.carrier !== undefined && body.carrier !== o.carrier) upd.carrier = body.carrier;
   if (Object.keys(upd).length) await db.update('orders', upd, 'id = ?', [o.id]);
-  if (body.note) await db.insert('order_events', { order_id: o.id, kind: 'note', message: `${body.note} (${admin.email})`, created_at: now() });
+  if (body.note) await db.insert('order_events', { source: 'admin', order_id: o.id, kind: 'note', message: `${body.note} (${admin.email})`, created_at: now() });
   return { ok: true };
 });
 
@@ -339,9 +339,11 @@ route('POST', '/brands', async ({ body }) => {
 route('GET', '/returns', async ({ q }) => ({ returns: (await db.all(`SELECT r.id, r.order_id, r.reason, r.status, r.items, r.created_at, o.number, o.email FROM returns r JOIN orders o ON o.id = r.order_id ${q.status ? 'WHERE r.status = ?' : ''} ORDER BY r.id DESC LIMIT 200`, q.status ? [q.status] : [])).map((r) => ({ ...r, items: parseJSON(r.items, []) })), statuses: RETURN_STATUSES }));
 route('POST', '/returns/:id', async ({ params, body, admin }) => { await updateReturn(Number(params.id), body, admin.email); return { ok: true }; });
 route('GET', '/customers', async ({ q }) => {
-  const w = q.q ? 'WHERE email LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?' : '';
-  const p = q.q ? Array(4).fill(`%${q.q}%`) : [];
-  const rows = await db.all(`SELECT id, email, first_name, last_name, phone, country, orders_count, total_spent, accepts_marketing, login_methods, email_verified, phone_verified, last_login_at, last_seen_at, created_at FROM customers ${w} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
+  const cond = [], p = [];
+  if (q.q) { cond.push('(email LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?)'); p.push(...Array(4).fill(`%${q.q}%`)); }
+  if (['active', 'blocked', 'disabled'].includes(q.status)) { cond.push('status = ?'); p.push(q.status); }
+  const w = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
+  const rows = await db.all(`SELECT id, email, first_name, last_name, phone, country, status, orders_count, total_spent, accepts_marketing, login_methods, email_verified, phone_verified, last_login_at, last_seen_at, created_at FROM customers ${w} ORDER BY id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
   return { total: Number(await db.val(`SELECT COUNT(*) FROM customers ${w}`, p)), rows: rows.map((c) => ({ ...c, email: /@phone\.local$/.test(c.email) ? '' : c.email })) };
 });
 route('GET', '/customers/:id', async ({ params }) => {
@@ -371,6 +373,17 @@ route('GET', '/customers/:id', async ({ params }) => {
     subscribed: realEmail ? !!(await db.get('SELECT email FROM subscribers WHERE email = ?', [realEmail])) : false,
   };
 });
+// account status: active · blocked (cannot sign in or order) · disabled (closed account). Orders are never deleted.
+route('POST', '/customers/:id/status', async ({ params, body, admin }) => {
+  const c = await db.get('SELECT id, status FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
+  const st = String(body.status || '');
+  if (!['active', 'blocked', 'disabled'].includes(st)) fail(400, 'Unknown status');
+  const note = String(body.note || '').trim().slice(0, 250);
+  await db.update('customers', { status: st, status_note: note || null, status_at: now() }, 'id = ?', [c.id]);
+  if (st !== 'active') await db.run("DELETE FROM sessions WHERE kind = 'customer' AND user_id = ?", [c.id]);
+  await db.insert('admin_notices', { event: 'customer_status', title: `Customer #${c.id} ${st}`.slice(0, 255), body: `${admin.email}${note ? ` – ${note}` : ''}`.slice(0, 2000), link: `/admin/customers/${c.id}`, created_at: now() }).catch(() => {});
+  return { ok: true };
+});
 route('POST', '/customers/:id/email', async ({ params, body }) => {
   const c = await db.get('SELECT * FROM customers WHERE id = ?', [params.id]) || fail(404, 'Not found');
   if (/@phone\.local$/.test(c.email)) fail(400, 'This customer has no e-mail address yet.');
@@ -386,7 +399,7 @@ route('POST', '/orders/:id/email', async ({ params, body }) => {
   if (!message) fail(400, 'Write a message.');
   const r = await notify('support_reply', { order: o, only: ['email'], force: true, vars: { message: message.slice(0, 5000) } });
   if (!r[0]?.ok) fail(400, r[0]?.error || 'Not sent');
-  await db.insert('order_events', { order_id: o.id, kind: 'note', message: `E-mail sent to customer: ${message.slice(0, 300)}`, created_at: now() });
+  await db.insert('order_events', { source: 'admin', order_id: o.id, kind: 'note', message: `E-mail sent to customer: ${message.slice(0, 300)}`, created_at: now() });
   return { ok: true };
 });
 route('POST', '/customers/:id', async ({ params, body }) => {
@@ -681,7 +694,7 @@ export async function handleAdminApi(req, res, path, query) {
     if (req.method === 'POST' && !r.open) {
       // only our own admin page may send changes (CSRF guard)
       const origin = req.headers.origin || '';
-      if (origin && !origin.endsWith(req.headers.host)) return json(res, { error: 'Bad origin' }, 403);
+      if (origin && origin.replace(/^https?:\/\//, '') !== req.headers.host) return json(res, { error: 'Bad origin' }, 403);
       if (req.headers['x-requested-with'] !== 'admin') return json(res, { error: 'Bad request' }, 403);
     }
     const isUpload = /multipart\/form-data/.test(req.headers['content-type'] || '');

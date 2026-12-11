@@ -29,6 +29,7 @@ Everything runs as one Node process: the store, the admin, the payments, the e-m
 | 12 | [Mobile app, PWA and API](docs/12-mobile-app-api.md) | Installable app, Play Store, `/api/v1`, Flutter app |
 | 13 | [Daily admin guide](docs/13-daily-admin-guide.md) | Step by step: from a new order to delivery |
 | 14 | [Troubleshooting](docs/14-troubleshooting.md) | "Customer got nothing", WhatsApp errors, AI errors, sign-in errors, and more |
+| 15 | [Production audit](docs/15-production-audit.md) | Security / SEO / tracking audit results, what was fixed, launch checklist |
 
 ---
 
