@@ -410,3 +410,4 @@ html body .yd-addr-list .yd-addr-by{cursor:default;font-size:11px;color:#94A3B8;
 html body .yd-addr-list .yd-addr-by:hover{background:none}
 html body .yd-btn.is-disabled{opacity:.5;pointer-events:none}
 .yd-pay-opts{margin-bottom:10px}
+.yd-deliver-locate{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--yd-line,#d8deea);background:#fff;border-radius:10px;padding:9px 12px;font:600 14px/1.2 inherit;color:var(--yd-accent,#ff7900);cursor:pointer;margin:0 0 8px}.yd-deliver-locate:hover{background:#fff7ef}.yd-deliver-msg{display:block;color:#6b7790;font-size:12px;margin:-2px 0 8px}

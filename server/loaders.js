@@ -115,6 +115,7 @@ export async function layout(ctx, user, cartCount) {
     countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })),
     regions: regions(ctx.country).map((r) => ({ code: r.code, name: r.name })),
     places: setting('google_places_key') ? { key: setting('google_places_key') } : null,
+    geo: { detect: setting('geo_detect', 'auto'), locate: setting('geo_locate_button', '1') === '1' && !!setting('google_places_key') },
     ctx, customer: user && !user.admin ? { name: user.first_name || (user.email.endsWith('@phone.local') ? 'there' : user.email.split('@')[0]), first_name: user.first_name || '', last_name: user.last_name || '', email: user.email.endsWith('@phone.local') ? '' : user.email, phone: user.phone || '' } : null, cartCount,
     auth: { email: s.auth_email_otp === '1', phone: s.auth_phone_otp === '1' && !!s.firebase_api_key, google: s.auth_google === '1' && !!s.firebase_api_key, countries: s.login_countries, firebase: s.firebase_api_key ? { apiKey: s.firebase_api_key, authDomain: s.firebase_auth_domain, projectId: s.firebase_project_id, appId: s.firebase_app_id } : null },
     pixel: s.meta_pixel_id || '', ga4: s.ga4_id || '', gtm: s.gtm_id || '',

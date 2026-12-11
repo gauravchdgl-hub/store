@@ -6,6 +6,7 @@ import { App as Ctx, api, track, eid, beacon } from './ui.jsx';
 import { Sections, MobileMenu, CartDrawer } from './sections.jsx';
 import * as P from './pages.jsx';
 import Account from './account.jsx';
+import { autoCountry } from './geo.js';
 
 const PAGES = { home: P.Home, collection: P.Collection, collections: P.CollectionsList, product: P.Product, brands: P.Brands, brand: P.Brand, search: P.Search, cart: P.Cart, checkout: P.Checkout, account: Account, order: P.Order, page: P.Page, wishlist: P.Wishlist, 404: P.NotFound };
 
@@ -41,6 +42,9 @@ export default function App({ initial }) {
       setTimeout(() => window.addEventListener('mousemove', off), 300);
     } catch { location.href = url; } finally { if (id === req.current) setLoading(false); }
   }, []);
+
+  // first visit: delivery country (and prices) from the browser's time zone, not from its language
+  useEffect(() => { autoCountry(initial.layout, api).then((reload) => { if (reload) location.reload(); }); }, []);
 
   useEffect(() => {
     const onClick = (e) => {

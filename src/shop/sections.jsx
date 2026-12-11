@@ -36,6 +36,17 @@ function Header({ s }) {
     return () => document.removeEventListener('click', close);
   }, []);
   const setCountry = async (code) => { await api('/country', { code }); location.reload(); };
+  const [locating, setLocating] = useState('');
+  const useLocation = async () => {
+    setLocating('Finding you…');
+    try {
+      const { locate } = await import('./geo.js');
+      const g = await locate(layout.places.key);
+      if (!layout.countries.some((c) => c.code === g.country)) { setLocating(`We do not deliver to your location (${g.country}) yet.`); return; }
+      await api('/country', { code: g.country, region: g.region });
+      location.reload();
+    } catch (e) { setLocating(e.message); }
+  };
   return (
     <header className="yd yd-header">
       <div className="yd-wrap yd-header-main">
@@ -56,6 +67,8 @@ function Header({ s }) {
                   <select value={layout.ctx.region || ''} onChange={async (e) => { await api('/country', { code: layout.ctx.country, region: e.target.value }); location.reload(); }}>
                     <option value="">Choose…</option>{layout.regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
                   </select></label> : null}
+                {layout.geo?.locate && layout.places?.key ? <button type="button" className="yd-deliver-locate" onClick={useLocation}><Icon name="pin" size={16} /> Use my location</button> : null}
+                {locating ? <small className="yd-deliver-msg">{locating}</small> : null}
                 <p>{s.deliver_title || 'Choose your country'}</p>
                 {layout.countries.map((c) => (
                   <button type="button" key={c.code} className={c.code === layout.ctx.country ? 'is-on' : ''} onClick={() => setCountry(c.code)}>

@@ -51,9 +51,11 @@ export function visitorCountry(req) {
   const ck = parseCookies(req).cc;
   const act = countries();
   const ok = (code) => code && act.find((c) => c.code === code.toUpperCase());
+  // 1. the customer's choice / the browser's detection (cookie)  2. the host's IP country header (Cloudflare etc.)
+  // 3. browser language only when switched on (an "en-GB" browser in India is not a UK visitor)  4. default country
   let c = ok(ck);
-  if (!c) c = ok(req.headers['cf-ipcountry'] || req.headers['x-country-code'] || req.headers['x-vercel-ip-country']);
-  if (!c) {
+  if (!c) c = ok(req.headers['cf-ipcountry'] || req.headers['x-country-code'] || req.headers['x-vercel-ip-country'] || req.headers['cloudfront-viewer-country']);
+  if (!c && S.geo_language === '1') {
     const m = /[a-z]{2}-([A-Z]{2})/.exec(req.headers['accept-language'] || '');
     c = ok(m && m[1]);
   }

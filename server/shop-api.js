@@ -110,6 +110,8 @@ export async function handleShopApi(req, res, path, query) {
       case 'POST /country': {
         const c = countries().find((x) => x.code === String(body.code || '').toUpperCase());
         if (c) setCookie(res, 'cc', c.code, { days: 365, httpOnly: false });
+        // detected by the browser (time zone / location) – the customer can still change it in "Deliver to"
+        setCookie(res, 'cca', body.auto && c ? '1' : '', { days: body.auto && c ? 365 : 0, httpOnly: false });
         const r = c ? regionFor(c.code, body.region) : null;
         setCookie(res, 'rg', r ? `${c.code}:${r.code}` : '', { days: r ? 365 : 0, httpOnly: false });
         return send({ ok: !!c, region: r ? r.code : '' });

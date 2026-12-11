@@ -7,6 +7,7 @@ import { db, now, driver } from './db.js';
 import { config } from './config.js';
 import { SALE, sqlList } from '../src/shared/order-status.js';
 import { readBody, json, clientIp } from './util.js';
+import { setting } from './store.js';
 
 const BOT = /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|facebot|embedly|preview|headless|lighthouse|pagespeed|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch|go-http|java\/|scrapy|ahrefs|semrush|bingpreview|petalbot|yandex|baidu/i;
 const clip = (v, n) => (v == null ? null : String(v).slice(0, n));
@@ -64,8 +65,11 @@ function agent(ua = '') {
   return { device, browser, os };
 }
 function geo(req) {
+  const ck = /(?:^|;\s*)cc=([A-Za-z]{2})(?:;|$)/.exec(req.headers.cookie || '');
+  if (ck) return ck[1].toUpperCase();
   const h = req.headers['cf-ipcountry'] || req.headers['x-country-code'] || req.headers['x-vercel-ip-country'] || req.headers['cloudfront-viewer-country'];
   if (h && /^[A-Z]{2}$/i.test(h) && h !== 'XX') return String(h).toUpperCase();
+  if (setting('geo_language') !== '1') return null;
   const m = /[a-z]{2}-([A-Z]{2})/.exec(req.headers['accept-language'] || '');
   return m ? m[1] : null;
 }
