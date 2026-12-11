@@ -1182,22 +1182,24 @@ function Admin() {
     <Ctx.Provider value={{ me, toast }}>
       <div className={`shell${menu ? ' menu-open' : ''}`}>
         <aside className="side">
-          <div className="store"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" className="store-icon" /><div><b>{me.store}</b><small>Admin</small></div></div>
-          <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} />{l}</A>)}</div>)}</nav>
+          <div className="store side-brand"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" className="store-icon" /><div><b>{/^desi\s?store/i.test(me.store || '') ? <>Desi<em>Store</em></> : me.store}</b><small>Store Admin</small></div></div>
+          <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => { const n = to === '/orders' ? me.badges?.orders : to === '/inbox' ? me.badges?.inbox : 0; return <A key={to} to={to} className={base === to || (to === '/' && path === '/') ? 'on' : ''}><Ico n={ic} />{l}{n ? <span className="nav-badge">{n > 99 ? '99+' : n}</span> : null}</A>; })}</div>)}</nav>
           <div className="side-foot">
             <A to="/settings" className={base === '/settings' || base === '/import' ? 'on' : ''}><Ico n="gear" />Settings</A>
-            <a href="/" target="_blank" rel="noreferrer"><Ico n="external" />View store</a>
+            <a href="/" target="_blank" rel="noreferrer" className="view-store"><Ico n="globe" />View Store<span className="sp" /><Ico n="external" s={15} /></a>
+            <a href="/" target="_blank" rel="noreferrer" className="side-store-card"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" /><div><b>{me.store}</b><small><span className="livedot" /> Live</small></div><Ico n="external" s={15} /></a>
           </div>
         </aside>
         <div className="side-veil" onClick={() => setMenu(false)} />
         <div className="main">
           <header className="top">
             <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" s={22} /></button>
-            <button type="button" className="gsearch" onClick={() => setCmd(true)}><Ico n="search" s={16} /><span>Search or jump to…</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
+            <button type="button" className="gsearch" onClick={() => setCmd(true)}><Ico n="search" s={16} /><span>Search orders, products, customers, pages…</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
             <span className="sp" />
             <InstallBtn />
             <Bell />
-            <div className="me"><span className="avatar">{(me.admin.name || me.admin.email)[0].toUpperCase()}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.email}</small></div></div>
+            <button type="button" className="btn ghost icon top-help" title="Help – search anything (Ctrl K)" onClick={() => setCmd(true)}><Ico n="help" s={21} /></button>
+            <div className="me" title={me.admin.email}><span className="avatar">{(me.admin.name || me.admin.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')}</span><div className="me-t"><b>{me.admin.name || me.admin.email.split('@')[0]}</b><small>{me.admin.role === 'staff' ? 'Staff' : 'Store Owner'}</small></div></div>
             <button className="btn ghost icon" title="Log out" onClick={async () => { await call('/logout', {}); setMe(null); }}><Ico n="logout" /></button>
           </header>
           <div className={`content${path === '/theme' ? ' full' : ''}`}>{route(path, search)}</div>

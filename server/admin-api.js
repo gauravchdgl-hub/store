@@ -50,7 +50,14 @@ route('POST', '/login', async ({ body, req, res }) => {
   return { ok: true, ...(isApp(req) ? { token } : {}) };
 }, true);
 route('POST', '/logout', async ({ req, res }) => { await endSession(req, res, 'admin'); return { ok: true }; }, true);
-route('GET', '/me', async ({ admin }) => ({ admin, store: settings().store_name, logo: settings().logo || '', base: settings().base_currency || 'USD', statuses: ORDER_STATUSES }));
+route('GET', '/me', async ({ admin }) => {
+  // sidebar badges: orders waiting to be shipped, chats with unread messages
+  const badges = {
+    orders: Number(await db.val("SELECT COUNT(*) FROM orders WHERE status IN ('confirmed','processing','packed')").catch(() => 0)) || 0,
+    inbox: Number(await db.val('SELECT COUNT(*) FROM conversations WHERE unread > 0').catch(() => 0)) || 0,
+  };
+  return { admin, store: settings().store_name, logo: settings().logo || '', base: settings().base_currency || 'USD', statuses: ORDER_STATUSES, badges, domain: String(settings().public_url || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '') };
+});
 
 // ---------- dashboard ----------
 route('GET', '/home', async ({ q }) => dashboardData(q));

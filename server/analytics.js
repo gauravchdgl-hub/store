@@ -157,10 +157,10 @@ async function totals(a, b) {
 export async function overview(q) {
   const r = rangeOf(q);
   const [cur, prev] = await Promise.all([totals(r.a, r.b), totals(r.pa, r.pb)]);
-  const vs = await db.all('SELECT substr(started,1,10) AS d, COUNT(*) AS sessions, COUNT(DISTINCT vid) AS visitors FROM visits WHERE started BETWEEN ? AND ? GROUP BY substr(started,1,10)', [r.a, r.b]);
+  const vs = await db.all('SELECT substr(started,1,10) AS d, COUNT(*) AS sessions, COUNT(DISTINCT vid) AS visitors, SUM(CASE WHEN pages <= 1 THEN 1 ELSE 0 END) AS bounces FROM visits WHERE started BETWEEN ? AND ? GROUP BY substr(started,1,10)', [r.a, r.b]);
   const os = await db.all(`SELECT substr(created_at,1,10) AS d, COUNT(*) AS orders, SUM(total_base) AS revenue FROM orders WHERE status IN ${PAID} AND created_at BETWEEN ? AND ? GROUP BY substr(created_at,1,10)`, [r.a, r.b]);
   const byD = {};
-  for (const x of vs) byD[x.d] = { ...byD[x.d], sessions: num(x.sessions), visitors: num(x.visitors) };
+  for (const x of vs) byD[x.d] = { ...byD[x.d], sessions: num(x.sessions), visitors: num(x.visitors), bounce: num(x.sessions) ? (num(x.bounces) / num(x.sessions)) * 100 : 0 };
   for (const x of os) byD[x.d] = { ...byD[x.d], orders: num(x.orders), revenue: num(x.revenue) };
   const series = [];
   for (let i = 0; i < r.days; i++) {
