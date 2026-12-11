@@ -16,6 +16,7 @@ import * as cat from './catalog.js';
 import { showPrice, money } from '../src/shared/price.js';
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '../src/shared/order-status.js';
 import { publicShipments } from './tracking.js';
+import { payMethods } from './payments.js';
 
 const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${(setting('public_url') || '').replace(/\/$/, '')}${u}`);
 const card = (p, ctx) => ({ id: p.id, handle: p.handle, title: p.title, image: abs(p.image), brand: p.brand || null, price: showPrice(p.price, ctx, p.tax), compare_at: p.compare ? showPrice(p.compare, ctx, p.tax) : null, price_text: money(showPrice(p.price, ctx, p.tax), ctx), available: p.available, rating: p.rating, rating_count: p.ratingCount, variant_id: p.variantId });
@@ -41,7 +42,7 @@ export async function handleApiV1(req, res, path, query) {
       const s = settings();
       return json(res, { store: { name: s.store_name, tagline: s.store_tagline, logo: abs(s.logo), colors: { primary: s.color_navy, accent: s.color_orange }, email: s.store_email, whatsapp: s.whatsapp }, currency: { code: ctx.currency, symbol: ctx.symbol, tax_included: ctx.taxIncluded }, country: ctx.country,
         countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })), auth: { email: s.auth_email_otp === '1', phone: s.auth_phone_otp === '1' && !!s.firebase_api_key, google: s.auth_google === '1', firebase: s.firebase_api_key ? { apiKey: s.firebase_api_key, authDomain: s.firebase_auth_domain, projectId: s.firebase_project_id, appId: s.firebase_app_id } : null },
-        payments: { stripe: !!s.stripe_secret, manual: s.manual_payment === '1' }, chat: s.chat_enabled === '1' });
+        payments: { stripe: !!s.stripe_secret, manual: s.manual_payment === '1', methods: payMethods(ctx).map(({ id, label, note }) => ({ id, label, note })) }, chat: s.chat_enabled === '1' });
     }
     if (path === '/home') {
       const best = await cat.productCards("p.status = 'active'", [], 'p.sold DESC, p.id DESC', 12);

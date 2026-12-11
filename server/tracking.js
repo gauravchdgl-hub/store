@@ -7,6 +7,7 @@
 //                background check as a back-up.
 //   • push     – your own app sends updates to /hooks/tracking (e.g. the ShipGlobal tracking app).
 //   • manual   – you type the updates in the admin.
+//   • shipglobal – straight from the ShipGlobal API (server/shipglobal.js), no 17TRACK needed.
 //
 // Customers only ever see our own tracking page. Courier names are never shown to them:
 // every update text is cleaned before it reaches the storefront.
@@ -107,26 +108,29 @@ const isoOrNow = (t) => { const d = t ? new Date(t) : new Date(); return Number.
 export const getShipment = (id) => db.get('SELECT * FROM shipments WHERE id = ?', [id]);
 export const orderShipments = (orderId) => db.all('SELECT * FROM shipments WHERE order_id = ? ORDER BY id', [orderId]);
 
-export async function addShipment(orderId, { carrier = 'other', number = '', source, notify = true, by = '' } = {}) {
+export async function addShipment(orderId, { carrier = 'other', number = '', source, notify = true, by = '', label = false } = {}) {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
   if (!o) throw Object.assign(new Error('Order not found'), { status: 404 });
   number = String(number || '').trim().replace(/\s+/g, '');
   if (!number && source !== 'manual') throw Object.assign(new Error('Enter the tracking number.'), { status: 400 });
   if (number && await db.get('SELECT id FROM shipments WHERE order_id = ? AND number = ?', [orderId, number])) throw Object.assign(new Error('This tracking number is already on the order.'), { status: 400 });
-  let src = ['17track', 'push', 'manual'].includes(source) ? source : (setting('track17_key') ? '17track' : 'manual');
+  let src = ['17track', 'push', 'manual', 'shipglobal'].includes(source) ? source : (setting('track17_key') ? '17track' : 'manual');
   // without a 17TRACK key an "automatic" shipment would never change – keep it manual until the key is added
   const noKey = src === '17track' && !setting('track17_key');
   if (noKey) src = 'manual';
   const p = partner(carrier);
   const id = await db.insert('shipments', {
-    order_id: orderId, carrier: p.key, carrier_code: Number(p.code17) || null, number: number || null, source: src, status: 'info_received',
-    events: JSON.stringify([{ t: new Date().toISOString(), d: 'Shipment created – your parcel is being handed over for delivery.', l: setting('ship_from', ''), s: 'info_received' }]),
-    notified: '', shipped_at: now(), created_at: now(), updated_at: now(),
+    order_id: orderId, carrier: p.key, carrier_code: Number(p.code17) || null, number: number || null, source: src, status: label ? 'pending' : 'info_received',
+    events: JSON.stringify([label
+      ? { t: new Date().toISOString(), d: 'Shipping label created – your parcel is being prepared.', l: setting('ship_from', ''), s: 'pending' }
+      : { t: new Date().toISOString(), d: 'Shipment created – your parcel is being handed over for delivery.', l: setting('ship_from', ''), s: 'info_received' }]),
+    notified: '', shipped_at: label ? null : now(), created_at: now(), updated_at: now(),
   });
   if (noKey) await db.insert('order_events', { source: 'admin', order_id: orderId, kind: 'note', message: 'Automatic tracking needs a 17TRACK key (Settings → Tracking) – this shipment was set to manual updates.', created_at: now() });
   await db.insert('order_events', { source: 'admin', order_id: orderId, kind: 'shipment', message: `Shipment added: ${p.name} ${number}${by ? ` (${by})` : ''}`, created_at: now() });
   if (src === '17track') await register17([await getShipment(id)]).catch((e) => console.error('17TRACK register', e.message));
-  await afterChange(id, null, { notify, firstShip: true });
+  // a label only (e.g. ShipGlobal order created): the order is not "shipped" yet – that happens at the first pick-up scan
+  if (!label) await afterChange(id, null, { notify, firstShip: true });
   return id;
 }
 
@@ -170,7 +174,7 @@ export async function addEvent(id, { status, description, location, time, eta } 
 }
 
 /** store new tracking data, then do status side-effects */
-async function saveTracking(sh, { status, sub, eta, events = [], providers = [] }) {
+export async function saveTracking(sh, { status, sub, eta, events = [], providers = [] }) {
   const merged = mergeEvents(parseJSON(sh.events, []), events);
   // audit trail: each event once (same shipment + time + text = duplicate, e.g. a webhook sent twice)
   for (const e of events) {
@@ -185,6 +189,7 @@ async function saveTracking(sh, { status, sub, eta, events = [], providers = [] 
   if (merged[0]) upd.last_event = String(merged[0].d || '').slice(0, 500);
   if (providers.length) upd.providers = [...new Set([...(sh.providers || '').split(',').filter(Boolean), ...providers])].join(',').slice(0, 500);
   if (status === 'delivered' && !sh.delivered_at) upd.delivered_at = now();
+  if (status && status !== 'pending' && sh.status === 'pending' && !sh.shipped_at) upd.shipped_at = now();
   await db.update('shipments', upd, 'id = ?', [sh.id]);
   if (status && status !== sh.status) await afterChange(sh.id, sh.status, { notify: true });
 }
@@ -201,14 +206,15 @@ async function afterChange(shipId, oldStatus, { notify: sendMsg = true, firstShi
   let next = null;
   if (all.length && all.every((x) => x.status === 'delivered')) { if ([...TO_SHIP, ...IN_TRANSIT].includes(o.status)) next = 'delivered'; }
   else if (all.some((x) => ['out_for_delivery', 'available_for_pickup'].includes(x.status)) && [...TO_SHIP, 'shipped'].includes(o.status)) next = 'out_for_delivery';
-  else if (TO_SHIP.includes(o.status)) next = 'shipped';
+  else if (TO_SHIP.includes(o.status) && all.some((x) => x.status !== 'pending')) next = 'shipped'; // a label alone is not "shipped"
   if (next) {
     await db.update('orders', { status: next }, 'id = ?', [o.id]);
     await db.insert('order_events', { source: 'tracking', order_id: o.id, kind: next, message: next === 'delivered' ? 'Delivered (all parcels)' : next === 'out_for_delivery' ? 'Out for delivery' : 'Shipped', created_at: now() });
   }
   if (!sendMsg) return;
-  const event = firstShip ? 'shipped' : sh.status;
   const done = (sh.notified || '').split(',').filter(Boolean);
+  // a parcel that only had a label gets its "on its way" message at the first real movement
+  const event = firstShip || (oldStatus === 'pending' && sh.status !== 'pending' && !done.includes('shipped') && !['delivered', 'out_for_delivery'].includes(sh.status)) ? 'shipped' : sh.status;
   if (done.includes(event)) return;
   const want = setting('tracking_notify', 'shipped,out_for_delivery,delivered,delivery_failed,exception').split(',');
   await db.update('shipments', { notified: [...done, event].join(',') }, 'id = ?', [sh.id]);
@@ -403,6 +409,9 @@ export function startTrackingJobs() {
 
 /** customer pressed "Refresh" – only refresh if the data is older than 20 minutes */
 export async function refreshForOrder(orderId) {
+  const sg = await db.all("SELECT * FROM shipments WHERE order_id = ? AND source = 'shipglobal' AND status NOT IN ('delivered','expired')", [orderId]);
+  const sgOld = sg.filter((sh) => !sh.last_sync || Date.now() - new Date(sh.last_sync.replace(' ', 'T') + 'Z').getTime() > 20 * 60e3);
+  if (sgOld.length) await import('./shipglobal.js').then((m) => m.syncShipGlobal(sgOld)).catch((e) => console.error('ShipGlobal refresh', e.message));
   const list = await db.all("SELECT * FROM shipments WHERE order_id = ? AND source = '17track' AND status NOT IN ('delivered','expired')", [orderId]);
   const old = list.filter((sh) => !sh.last_sync || Date.now() - new Date(sh.last_sync.replace(' ', 'T') + 'Z').getTime() > 20 * 60e3);
   if (old.length && setting('track17_key')) await sync17(old).catch((e) => console.error('tracking refresh', e.message));

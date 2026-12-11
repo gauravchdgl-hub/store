@@ -14,7 +14,7 @@ import { ShippingMethods } from './shipping.jsx';
 import { MediaPage, MediaPicker } from './media.jsx';
 import { OptionsBuilder } from './options.jsx';
 import { useDraftEditor, PublishBar, PreviewFrame, WithPreview, PreviewToggle, usePreviewToggle } from './preview.jsx';
-import { StatusCard, PaymentCard, InvoiceCard, MessagesCard } from './orders.jsx';
+import { StatusCard, PaymentCard, InvoiceCard, MessagesCard, ShipGlobalCard } from './orders.jsx';
 import { call, Ctx, useAdmin, fmt, date, useLoad, go, A, Card, Field, Input, Area, Select, Check, Badge, Empty, Pager, useToast, SaveBar, ImageField, RichText } from './kit.jsx';
 
 function Dashboard() {
@@ -74,7 +74,7 @@ function Orders() {
 }
 
 // ---------- shipments (many logistics partners per order) ----------
-const SHIP_SRC = [['17track', 'Automatic (17TRACK)'], ['push', 'From my own app (webhook)'], ['manual', 'I update it by hand']];
+const SHIP_SRC = [['17track', 'Automatic (17TRACK)'], ['shipglobal', 'Automatic (ShipGlobal API)'], ['push', 'From my own app (webhook)'], ['manual', 'I update it by hand']];
 const ShipBadge = ({ s, label }) => <span className={`badge sb-${s}`}>{label || s}</span>;
 function ReturnsCard({ list, statuses, reload }) {
   const [reply, setReply] = useState({});
@@ -117,7 +117,7 @@ function ShipmentsCard({ orderId, list, meta, legacy, reload }) {
           </div>
           {sh.events[0] ? <p className="small ship-last">{sh.events[0].d} <span className="muted">{sh.events[0].l} · {date(sh.events[0].t?.replace('T', ' '))}</span></p> : null}
           <div className="row">
-            {sh.source === '17track' ? <button className="btn" disabled={busy === `s${sh.id}`} onClick={() => run(`s${sh.id}`, () => call(`/shipments/${sh.id}`, { action: 'sync' }), 'Updated')}>{busy === `s${sh.id}` ? 'Checking…' : 'Refresh now'}</button> : null}
+            {['17track', 'shipglobal'].includes(sh.source) ? <button className="btn" disabled={busy === `s${sh.id}`} onClick={() => run(`s${sh.id}`, () => call(`/shipments/${sh.id}`, { action: 'sync' }), 'Updated')}>{busy === `s${sh.id}` ? 'Checking…' : 'Refresh now'}</button> : null}
             <button className="btn" onClick={() => setOpen(open === sh.id ? null : sh.id)}>{open === sh.id ? 'Close' : `Updates (${sh.events.length})`}</button>
             <button className="btn danger" onClick={() => { if (confirm('Remove this shipment?')) run('d', () => call(`/shipments/${sh.id}`, { action: 'delete' }), 'Removed'); }}>Remove</button>
           </div>
@@ -244,10 +244,11 @@ function OrderView({ id }) {
         </div>
         <div>
           <StatusCard key={o.status} id={id} o={o} reload={reload} hasShipments={(data.shipments || []).length > 0} />
-          <PaymentCard id={id} o={o} payments={data.payments || []} statuses={data.paymentStatuses} stripe={data.stripe} reload={reload} />
+          <PaymentCard id={id} o={o} payments={data.payments || []} statuses={data.paymentStatuses} stripe={data.stripe} paypal={data.paypal} reload={reload} />
           <InvoiceCard id={id} o={o} channels={data.channels || {}} reload={reload} />
           {data.source ? <Card title="Where this order came from"><p><span className="src">{data.source.channel}</span> {data.source.source} / {data.source.medium}{data.source.campaign ? <><br /><small className="muted">Campaign: {data.source.campaign}</small></> : null}</p><p className="muted small">First page: <code>{data.source.landing}</code> · {data.source.device}{data.source.country ? ` · ${data.source.country}` : ''}</p></Card> : null}
           {data.returns?.length ? <ReturnsCard list={data.returns} statuses={data.returnStatuses} reload={reload} /> : null}
+          <ShipGlobalCard id={id} o={o} reload={reload} />
           <ShipmentsCard orderId={id} list={data.shipments || []} meta={data.tracking} legacy={o.tracking ? `${o.tracking} ${o.carrier || ''}` : ''} reload={reload} />
           <Card title="Customer"><p><b>{a.first_name} {a.last_name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</p>
             <h4>Shipping address</h4><p>{a.company ? <>{a.company}<br /></> : null}{a.address1}<br />{a.address2 ? <>{a.address2}<br /></> : null}{[a.city, a.province && a.province !== a.city ? a.province : '', a.zip].filter(Boolean).join(', ')}<br />{a.country_name || o.country}</p>
@@ -369,6 +370,10 @@ function ProductEdit({ id }) {
             <Input label="Product type" value={p.product_type} onChange={(v) => up('product_type', v)} />
             <Input label="Tags" value={p.tags} onChange={(v) => up('tags', v)} help="Comma separated. 'Bestseller' shows a badge; tags with '% off' become a Discount filter." />
             <Select label="Tax class" value={p.tax_class} onChange={(v) => up('tax_class', v)} options={[['standard', 'Standard rate'], ['reduced', 'Reduced rate (most food)'], ['zero', 'Zero rate']]} />
+          </Card>
+          <Card title="Export / shipping">
+            <div className="row"><Input label="HSN code" value={p.hsn || ''} onChange={(v) => up('hsn', v.replace(/[^\d]/g, '').slice(0, 12))} placeholder="e.g. 21069099" help="Sent to ShipGlobal with every order." /><Input label="GST rate %" type="number" value={p.gst_rate ?? ''} onChange={(v) => up('gst_rate', v)} placeholder="default" help="Empty = default from Settings → ShipGlobal." /></div>
+            <p className="muted small">Weight per variant is in the variants table (Weight g) – ShipGlobal gets the total parcel weight from it.</p>
           </Card>
         </div>
       </div>
@@ -716,12 +721,15 @@ function SettingsPage({ tab = 'general' }) {
   const toast = useToast();
   const { data, reload } = useLoad(() => call('/settings'), []);
   const [s, setS] = useState(null);
+  const [sgTest, setSgTest] = useState(null);
   useEffect(() => { if (data) setS(data.settings); }, [data]);
   if (!s) return <Empty>Loading…</Empty>;
   const up = (k) => (v) => setS({ ...s, [k]: typeof v === 'boolean' ? (v ? '1' : '0') : v });
   const save = async () => { try { await call('/settings', { settings: s }); toast('Settings saved'); reload(); } catch (e) { toast(e.message, true); } };
   const base = location.origin;
-  const TABS = [['general', 'General'], ['login', 'Login (OTP)'], ['payments', 'Payments'], ['tracking', 'Tracking'], ['seo', 'SEO'], ['marketing', 'Marketing & Ads'], ['email', 'E-mail'], ['advanced', 'Advanced']];
+  const TABS = [['general', 'General'], ['login', 'Login (OTP)'], ['payments', 'Payments'], ['tracking', 'Tracking'], ['shipglobal', 'ShipGlobal'], ['seo', 'SEO'], ['marketing', 'Marketing & Ads'], ['email', 'E-mail'], ['advanced', 'Advanced']];
+  const env = (k) => (data.env || []).includes(k);
+  const testSg = async () => { setSgTest({ busy: true }); try { await call('/settings', { settings: s }); setSgTest(await call('/shipglobal/test', {})); } catch (e) { setSgTest({ ok: false, message: e.message }); } };
   return (
     <>
       <div className="pagehead"><h1>{(SETTINGS_NAV.find((x) => x[0] === tab) || [0, 'Settings'])[1]}</h1><button className="btn primary" onClick={save}>Save settings</button></div>
@@ -791,13 +799,56 @@ Authorization: Bearer <secret>
         </Card>
         <Card title="Logistics partners"><PartnersEditor value={s.logistics} onChange={up('logistics')} /></Card>
       </div> : null}
+      {tab === 'shipglobal' ? <div className="cols">
+        <Card title="ShipGlobal login">
+          <p className="muted small">Your app.shipglobal.in login. Safest: set <code>SHIPGLOBAL_EMAIL</code> and <code>SHIPGLOBAL_PASSWORD</code> in Hostinger → Environment variables – they then win over this form and are never shown here.</p>
+          {env('shipglobal_user') ? <p className="ok small">E-mail set in environment</p> : <Input label="ShipGlobal e-mail" value={s.shipglobal_user} onChange={up('shipglobal_user')} autoComplete="off" />}
+          {env('shipglobal_pass') ? <p className="ok small">Password set in environment</p> : <Input label="ShipGlobal password" type="password" value={s.shipglobal_pass} onChange={up('shipglobal_pass')} autoComplete="new-password" />}
+          <button className="btn" disabled={sgTest?.busy} onClick={testSg}>{sgTest?.busy ? 'Checking…' : 'Save & test login'}</button>
+          {sgTest && !sgTest.busy ? <p className={`small ${sgTest.ok ? 'ok' : 'err'}`}>{sgTest.message}</p> : null}
+        </Card>
+        <Card title="Sending orders">
+          <Select label="Send orders to ShipGlobal" value={s.shipglobal_auto || ''} onChange={up('shipglobal_auto')} options={[['', 'Only when I press “Send to ShipGlobal” on the order'], ['paid', 'Automatically when the payment is confirmed']]} help="Orders with a missing HSN code, weight or phone are not sent – the order timeline says what is missing." />
+          <Input label="Service" value={s.shipglobal_service} onChange={up('shipglobal_service')} placeholder="Shipglobal Direct" help="Exactly as in your ShipGlobal account (e.g. Shipglobal Direct)." />
+          <Input label="Pickup address nickname (optional)" value={s.shipglobal_pickup} onChange={up('shipglobal_pickup')} help="Empty = your default pickup address in ShipGlobal." />
+          <Input label="Customer nickname (franchise accounts only)" value={s.shipglobal_customer_nickname} onChange={up('shipglobal_customer_nickname')} />
+          <Check label="CSB-5 export (csb5_status = 1)" value={s.shipglobal_csb5 === '1'} onChange={up('shipglobal_csb5')} />
+          <Check label="Confirm high invoice value shipments (csb5-limit-confirmation = 1)" value={s.shipglobal_high_value === '1'} onChange={up('shipglobal_high_value')} />
+          <Input label="IOSS number (EU orders, optional)" value={s.shipglobal_ioss} onChange={up('shipglobal_ioss')} placeholder="IM…" />
+        </Card>
+        <Card title="Defaults (when a product has none)">
+          <div className="row"><Input label="Default HSN code" value={s.shipglobal_hsn} onChange={up('shipglobal_hsn')} placeholder="e.g. 21069099" /><Input label="Default GST rate %" type="number" value={s.shipglobal_tax_rate} onChange={up('shipglobal_tax_rate')} placeholder="0" /></div>
+          <p className="field-label">Default box (cm)</p>
+          <div className="row"><Input label="Length" type="number" value={s.shipglobal_box_l} onChange={up('shipglobal_box_l')} placeholder="10" /><Input label="Breadth" type="number" value={s.shipglobal_box_b} onChange={up('shipglobal_box_b')} placeholder="10" /><Input label="Height" type="number" value={s.shipglobal_box_h} onChange={up('shipglobal_box_h')} placeholder="10" /></div>
+          <Input label="Packaging weight added to every parcel (grams)" type="number" value={s.shipglobal_pack_g} onChange={up('shipglobal_pack_g')} placeholder="0" help="Parcel weight = product weights × quantity + this." />
+        </Card>
+        <Card title="Tracking">
+          <p className="muted small">Parcels sent through ShipGlobal are tracked straight from ShipGlobal – no 17TRACK quota is used. The customer gets “on its way” at the first pick-up scan, then out for delivery and delivered (Settings → Tracking decides which e-mails go out).</p>
+          <Select label="Check for news" value={s.shipglobal_poll_hours || '3'} onChange={up('shipglobal_poll_hours')} options={[['1', 'Every hour'], ['3', 'Every 3 hours'], ['6', 'Every 6 hours'], ['12', 'Every 12 hours']]} />
+          <Input label="Time zone of ShipGlobal times" value={s.shipglobal_tz || '+05:30'} onChange={up('shipglobal_tz')} help="India = +05:30" />
+        </Card>
+      </div> : null}
       {tab === 'payments' ? <div className="cols">
         <Card title="Stripe (cards, Apple Pay, Google Pay, Klarna, iDEAL…)"><p className="muted small">Stripe dashboard → Developers → API keys. Use <b>test</b> keys first.</p>
           <Input label="Publishable key" value={s.stripe_public} onChange={up('stripe_public')} placeholder="pk_live_…" /><Input label="Secret key" type="password" value={s.stripe_secret} onChange={up('stripe_secret')} placeholder="sk_live_…" autoComplete="off" /><Input label="Webhook signing secret" type="password" value={s.stripe_webhook} onChange={up('stripe_webhook')} placeholder="whsec_…" autoComplete="off" />
           <p className="small">Webhook URL: <code>{base}/stripe/webhook</code> – events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>refund.created</code>, <code>refund.updated</code>.</p>
-          <p className="muted small">Safest: set <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> in Hostinger → Environment variables. They then win over this form.</p></Card>
+          <p className="muted small">Safest: set <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> in Hostinger → Environment variables. They then win over this form.</p>
+          <Check label="Show “Card” at checkout" value={s.pay_stripe !== '0'} onChange={(v) => setS({ ...s, pay_stripe: v ? '1' : '0' })} />
+          <Input label="Card – only in these countries (empty = all)" value={s.pay_stripe_countries} onChange={up('pay_stripe_countries')} placeholder="US, CA, GB" />
+          <Check label="Show “Klarna” as its own option (pay later / instalments, through Stripe)" value={s.pay_klarna === '1'} onChange={up('pay_klarna')} />
+          <Input label="Klarna countries" value={s.pay_klarna_countries} onChange={up('pay_klarna_countries')} placeholder="DE, AT, NL, BE, FI, SE, DK, NO, ES, IT, FR, IE, GB…" help="Switch Klarna on in Stripe → Settings → Payment methods first. Empty = all countries Klarna supports." /></Card>
+        <Card title="PayPal"><p className="muted small">developer.paypal.com → Apps &amp; Credentials → your app (Live) → Client ID + Secret. Safest: <code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code>, <code>PAYPAL_WEBHOOK_ID</code> in Hostinger → Environment variables.</p>
+          {env('paypal_client_id') ? <p className="ok small">Client ID set in environment</p> : <Input label="Client ID" value={s.paypal_client_id} onChange={up('paypal_client_id')} autoComplete="off" />}
+          {env('paypal_secret') ? <p className="ok small">Secret set in environment</p> : <Input label="Secret" type="password" value={s.paypal_secret} onChange={up('paypal_secret')} autoComplete="new-password" />}
+          <Select label="Mode" value={s.paypal_mode || 'live'} onChange={up('paypal_mode')} options={[['live', 'Live (real money)'], ['sandbox', 'Sandbox (test)']]} />
+          <Input label="PayPal countries (empty = all)" value={s.pay_paypal_countries} onChange={up('pay_paypal_countries')} placeholder="US, CA, AU" />
+          <Check label="Show “PayPal” at checkout" value={s.pay_paypal !== '0'} onChange={(v) => setS({ ...s, pay_paypal: v ? '1' : '0' })} />
+          <CopyField label="Webhook URL (PayPal app → Webhooks → Add)" value={`${base}/paypal/webhook`} />
+          {env('paypal_webhook_id') ? <p className="ok small">Webhook ID set in environment</p> : <Input label="Webhook ID" value={s.paypal_webhook_id} onChange={up('paypal_webhook_id')} help="Events: Checkout order approved, Payment capture completed / denied / refunded / reversed." />}
+          <button className="btn" onClick={async () => { try { await call('/settings', { settings: s }); const r = await call('/settings/test-paypal', {}); toast(r.message); } catch (e) { toast(e.message, true); } }}>Save &amp; test PayPal</button></Card>
         <Card title="Invoices"><Input label="Invoice number prefix" value={s.invoice_prefix} onChange={up('invoice_prefix')} help="{year} becomes the year, e.g. INV-{year}- → INV-2026-00001" /><Input label="First number" type="number" value={s.invoice_start} onChange={up('invoice_start')} help="Only used for the first invoice of a year" /><Check label="Start again at the first number every year" value={s.invoice_yearly === '1'} onChange={up('invoice_yearly')} /><Input label="Text at the bottom of the invoice" value={s.invoice_footer} onChange={up('invoice_footer')} /><Input label="Tax / VAT number (shown on invoices)" value={s.tax_number} onChange={up('tax_number')} /></Card>
-        <Card title="Manual payment"><Check label="Allow orders without online payment (when Stripe is not set up)" value={s.manual_payment === '1'} onChange={up('manual_payment')} /><Area label="Text shown to the customer" value={s.manual_payment_text} onChange={up('manual_payment_text')} rows={3} /></Card>
+        <Card title="Bank transfer (manual payment)"><Check label="Allow orders without online payment" value={s.manual_payment === '1'} onChange={up('manual_payment')} /><Check label="Also show it when card / PayPal is available" value={s.manual_with_online === '1'} onChange={up('manual_with_online')} /><Input label="Bank transfer countries (empty = all)" value={s.pay_manual_countries} onChange={up('pay_manual_countries')} placeholder="IN" /><Area label="Text shown to the customer" value={s.manual_payment_text} onChange={up('manual_payment_text')} rows={3} />
+          <p className="muted small">Each customer only sees the methods of their delivery country. Country codes: US, CA, GB, DE, FR, NL, AU, IN…</p></Card>
       </div> : null}
       {tab === 'seo' ? <div className="cols">
         <Card title="Home page"><Input label="Title" value={s.seo_title} onChange={up('seo_title')} help={`${(s.seo_title || '').length}/70`} /><Area label="Description" value={s.seo_description} onChange={up('seo_description')} rows={3} help={`${(s.seo_description || '').length}/160`} /><ImageField label="Social share picture (1200×630)" value={s.og_image} onChange={up('og_image')} /></Card>
@@ -984,7 +1035,7 @@ const NAV = [
   ['Catalog', [['/products', 'tag', 'Products'], ['/categories', 'folder', 'Categories'], ['/brands', 'star', 'Brands'], ['/reviews', 'star', 'Reviews'], ['/media', 'image', 'Files']]],
   ['Online store', [['/theme', 'brush', 'Theme editor'], ['/pages', 'page', 'Pages'], ['/navigation', 'menu', 'Navigation']]],
 ];
-const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/shipping', 'Shipping methods', 'truck'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
+const SETTINGS_NAV = [['general', 'General', 'gear'], ['login', 'Login (OTP)', 'lock'], ['payments', 'Payments', 'card'], ['tracking', 'Tracking', 'truck'], ['shipglobal', 'ShipGlobal', 'truck'], ['seo', 'SEO', 'search'], ['marketing', 'Marketing & Ads', 'percent'], ['email', 'E-mail', 'mail'], ['advanced', 'Advanced', 'code'], ['/settings/countries', 'Countries, tax & currency', 'globe'], ['/settings/shipping', 'Shipping methods', 'truck'], ['/settings/redirects', 'Redirects', 'shuffle'], ['/settings/staff', 'Staff', 'shield'], ['/import', 'Import', 'upload']];
 const COMMANDS = [
   ...NAV.flatMap(([g, items]) => items.map(([to, icon, label]) => ({ group: 'Go to', label, icon, to }))),
   { group: 'Go to', label: 'Settings', icon: 'gear', to: '/settings' },

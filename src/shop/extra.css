@@ -409,3 +409,4 @@ html body .yd-addr-list li.is-on,html body .yd-addr-list li:hover{background:#FF
 html body .yd-addr-list .yd-addr-by{cursor:default;font-size:11px;color:#94A3B8;text-align:right;padding:4px 8px}
 html body .yd-addr-list .yd-addr-by:hover{background:none}
 html body .yd-btn.is-disabled{opacity:.5;pointer-events:none}
+.yd-pay-opts{margin-bottom:10px}

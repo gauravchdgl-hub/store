@@ -34,7 +34,8 @@ export function StatusCard({ id, o, reload, hasShipments }) {
   );
 }
 
-export function PaymentCard({ id, o, payments, statuses, stripe, reload }) {
+export function PaymentCard({ id, o, payments, statuses, stripe, paypal, reload }) {
+  const online = ['stripe', 'paypal'].includes(o.payment_method);
   const toast = useToast();
   const [mode, setMode] = useState('');
   const [f, setF] = useState({ reference: '', amount: '', confirm: false, reason: '', restock: true });
@@ -47,7 +48,7 @@ export function PaymentCard({ id, o, payments, statuses, stripe, reload }) {
   return (
     <Card title="Payment" actions={<Badge s={`pay-${o.payment_status || 'pending'}`} />}>
       <dl className="kv">
-        <div><dt>Method</dt><dd>{o.payment_method === 'stripe' ? 'Card (Stripe)' : o.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer / manual'}</dd></div>
+        <div><dt>Method</dt><dd>{o.payment_method === 'stripe' ? 'Card / Klarna (Stripe)' : o.payment_method === 'paypal' ? 'PayPal' : o.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer / manual'}</dd></div>
         <div><dt>Amount</dt><dd>{fmt(o.total, o.currency)}</dd></div>
         {charges ? <div><dt>Received</dt><dd>{fmt(charges, o.currency)}</dd></div> : null}
         {refunds ? <div><dt>Refunded</dt><dd className="red">−{fmt(refunds, o.currency)}</dd></div> : null}
@@ -56,7 +57,8 @@ export function PaymentCard({ id, o, payments, statuses, stripe, reload }) {
       {payments.length ? <table className="tbl mini"><tbody>{payments.map((p) => <tr key={p.id}><td>{p.kind === 'refund' ? 'Refund' : 'Payment'}<br /><small className="muted">{date(p.created_at)}</small></td><td><Badge s={p.status === 'success' ? 'paid' : 'failed'} label={p.status} /></td><td><small><code>{p.txn_id || '—'}</code>{p.by_admin ? <><br />{p.by_admin}</> : null}{p.note ? <><br /><span className="muted">{p.note}</span></> : null}</small></td><td className="r">{p.kind === 'refund' ? '−' : ''}{fmt(p.amount, p.currency)}</td></tr>)}</tbody></table> : <p className="muted small">No payment received yet.</p>}
       <div className="row wrap">
         {o.payment_status === 'pending' && o.payment_method === 'stripe' && stripe ? <button className="btn" disabled={busy} onClick={() => act({ action: 'check_payment' }, 'Checked with Stripe')}>Check payment with Stripe</button> : null}
-        {['pending', 'failed', 'cod'].includes(o.payment_status) && o.payment_method !== 'stripe' ? <button className="btn primary" onClick={() => setMode(mode === 'paid' ? '' : 'paid')}>Confirm payment received…</button> : null}
+        {o.payment_status === 'pending' && o.payment_method === 'paypal' && paypal ? <button className="btn" disabled={busy} onClick={() => act({ action: 'check_payment' }, 'Checked with PayPal')}>Check payment with PayPal</button> : null}
+        {['pending', 'failed', 'cod'].includes(o.payment_status) && !online ? <button className="btn primary" onClick={() => setMode(mode === 'paid' ? '' : 'paid')}>Confirm payment received…</button> : null}
         {paid && left > 0 ? <button className="btn danger ghost" onClick={() => setMode(mode === 'refund' ? '' : 'refund')}>Refund…</button> : null}
       </div>
       {mode === 'paid' ? (
@@ -74,7 +76,7 @@ export function PaymentCard({ id, o, payments, statuses, stripe, reload }) {
           <Input label={`Amount to refund (max ${fmt(left, o.currency)})`} type="number" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} placeholder={left.toFixed(2)} />
           <Input label="Reason (the customer does not see it)" value={f.reason} onChange={(v) => setF({ ...f, reason: v })} />
           <Check label="Put the items back in stock (full refund only)" value={f.restock} onChange={(v) => setF({ ...f, restock: v })} />
-          <button className="btn danger" disabled={busy} onClick={() => { if (confirm(`Refund ${f.amount || left.toFixed(2)} ${o.currency}?${o.payment_method === 'stripe' ? ' The money goes back to the card through Stripe.' : ' Remember to send the money back by bank.'}`)) act({ action: 'refund', amount: f.amount || left, reason: f.reason, restock: f.restock }, 'Refunded'); }}>Refund</button>
+          <button className="btn danger" disabled={busy} onClick={() => { if (confirm(`Refund ${f.amount || left.toFixed(2)} ${o.currency}?${o.payment_method === 'stripe' ? ' The money goes back to the card through Stripe.' : o.payment_method === 'paypal' ? ' The money goes back through PayPal.' : ' Remember to send the money back by bank.'}`)) act({ action: 'refund', amount: f.amount || left, reason: f.reason, restock: f.restock }, 'Refunded'); }}>Refund</button>
         </div>
       ) : null}
     </Card>
@@ -111,6 +113,44 @@ export function MessagesCard({ id, messages, events, reload }) {
     <Card title="Messages to the customer">
       {messages.length ? <ul className="msglog">{messages.map((m) => <li key={m.id} className={m.status}><span className={`dot ${m.status}`} /><div><b>{events[m.event] || m.event.replace(/_/g, ' ')}</b> · {CH[m.channel]}<br /><small className="muted">{date(m.created_at)} · {m.recipient}{m.error ? ` · ${m.error}` : ''}</small></div></li>)}</ul> : <p className="muted small">No messages sent yet.</p>}
       <div className="row"><select value={ev} onChange={(e) => setEv(e.target.value)}><option value="">Send again…</option>{Object.entries(events).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="btn" disabled={!ev} onClick={resend}>Send</button></div>
+    </Card>
+  );
+}
+
+// ShipGlobal: create the order in ShipGlobal's system (HSN, weight, box, address) – tracking then runs by itself
+export function ShipGlobalCard({ id, o, reload }) {
+  const toast = useToast();
+  const [info, setInfo] = useState(null);
+  const [f, setF] = useState(null);
+  const [busy, setBusy] = useState('');
+  const load = () => call(`/orders/${id}/shipglobal`).then((d) => { setInfo(d); setF((v) => v || { weight: d.weight ? String(Math.round(d.weight * 1000) / 1000) : '', ...Object.fromEntries(Object.entries(d.box).map(([k, x]) => [k, String(x)])), service: d.service }); }).catch(() => setInfo({ error: true }));
+  React.useEffect(() => { load(); }, [id, o.status, o.payment_status]);
+  if (!info || info.error) return null;
+  const closed = ['cancelled', 'refunded', 'failed'].includes(o.status);
+  const run = async (key, body, ok) => { setBusy(key); try { const r = await call(`/orders/${id}/shipglobal`, body); toast(ok(r)); await load(); reload(); } catch (e) { toast(e.message, true); await load(); } setBusy(''); };
+  const unpaid = !['paid', 'partially_refunded', 'cod'].includes(o.payment_status);
+  return (
+    <Card title="ShipGlobal" actions={info.sent ? <Badge s="delivered" label="sent" /> : null}>
+      {!info.ready ? <p className="small">Add your ShipGlobal login in <a href="/admin/settings?tab=shipglobal">Settings → ShipGlobal</a> to send orders with one click.</p> : info.sent ? (
+        <>
+          <dl className="kv"><div><dt>AWB</dt><dd><code>{info.sent.awb || '—'}</code></dd></div><div><dt>Reference</dt><dd>{info.sent.reference}</dd></div><div><dt>Sent</dt><dd>{date(info.sent.created_at)}{info.sent.by_admin ? ` · ${info.sent.by_admin}` : ''}</dd></div></dl>
+          <p className="muted small">Tracking updates come from ShipGlobal by themselves (every few hours, and when the customer opens the order).</p>
+          <button className="btn danger ghost" disabled={!!busy} onClick={() => { if (confirm(`Cancel ShipGlobal order ${info.sent.awb}? ShipGlobal refunds the shipping charge to your ShipGlobal wallet.`)) run('c', { action: 'cancel' }, (r) => `Cancelled${r.message ? ` – ${r.message}` : ''}`); }}>{busy === 'c' ? 'Cancelling…' : 'Cancel at ShipGlobal'}</button>
+        </>
+      ) : closed ? <p className="muted small">This order is closed.</p> : (
+        <>
+          {unpaid ? <p className="small red">Payment is not confirmed yet.</p> : null}
+          {info.problems.length ? <ul className="small red">{info.problems.map((p, i) => <li key={i}>{p}</li>)}</ul> : null}
+          <div className="row">
+            <Input label={`Weight kg${info.itemsKg ? ` (products: ${Math.round(info.itemsKg * 1000) / 1000})` : ''}`} type="number" value={f.weight} onChange={(v) => setF({ ...f, weight: v })} />
+            <Input label="Service" value={f.service} onChange={(v) => setF({ ...f, service: v })} />
+          </div>
+          <div className="row">{['length', 'breadth', 'height'].map((k) => <Input key={k} label={`${k[0].toUpperCase()}${k.slice(1)} cm`} type="number" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
+          <button className="btn primary" disabled={!!busy} onClick={() => { if (!unpaid || confirm('The payment is not confirmed yet. Send to ShipGlobal anyway?')) run('s', { action: 'send', ...f }, (r) => (r.awb ? `Sent – AWB ${r.awb}` : 'Sent to ShipGlobal')); }}>{busy === 's' ? 'Sending…' : 'Send to ShipGlobal'}</button>
+          {info.currency ? <p className="muted small">Invoice values in {info.currency}. HSN codes, GST rate, address and phone are filled in from the order.</p> : null}
+        </>
+      )}
+      {info.rows.filter((r) => r.status === 'error').slice(0, 3).map((r) => <p key={r.id} className="small red">{date(r.created_at)}: {r.error}</p>)}
     </Card>
   );
 }

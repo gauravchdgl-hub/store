@@ -7,6 +7,7 @@ import { setting, settings, template, menu, countries, regions, showPrice, money
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
+import { payMethods, capturePaypal } from './payments.js';
 import { overlay, inPreview } from './preview.js';
 import { reviewData, paymentHistory, prefsOf } from './account-extra.js';
 import DEFAULTS from '../src/shared/defaults.json' with { type: 'json' };
@@ -230,7 +231,7 @@ export async function loadPage(path, query, ctx, user) {
     return { type: 'page', page: { title: pg.title, handle: pg.handle, body: pg.body, template: pg.template }, sections: list, seo: seo({ title: pg.seo_title || `${pg.title} – ${s.store_name}`, description: pg.seo_description || stripHtml(pg.body) || pg.title, path: `/pages/${pg.handle}` }) };
   }
   if (path === '/cart') return { type: 'cart', seo: seo({ title: `Your Cart – ${s.store_name}`, description: '', path, noindex: true }) };
-  if (path === '/checkout') return { type: 'checkout', needLogin: s.checkout_login !== '0' && !(user && !user.admin), addresses: user && !user.admin ? addressesOf(user) : [], manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
+  if (path === '/checkout') return { type: 'checkout', needLogin: s.checkout_login !== '0' && !(user && !user.admin), addresses: user && !user.admin ? addressesOf(user) : [], manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, payMethods: payMethods(ctx), seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/account' || path === '/account/login' || path === '/account/register') {
     const me = user && !user.admin;
     const orders = me ? await db.all('SELECT id, number, token, status, payment_status, invoice_number, subtotal, discount, discount_code, shipping, tax, tax_included, total, currency, shipping_address, created_at FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 100', [user.id]) : [];
@@ -255,6 +256,7 @@ export async function loadPage(path, query, ctx, user) {
     if (!o) return notFound();
     // back from Stripe: ask Stripe directly instead of waiting for the webhook
     if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'stripe') o = (await verifyStripeOrder(o).catch((e) => { console.error('stripe check', e.message); return null; })) || o;
+    if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'paypal') o = (await capturePaypal(o).catch((e) => { console.error('paypal check', e.message); return null; })) || o;
     const items = await db.all('SELECT title, variant_title, qty, price, total, image, tax_rate FROM order_items WHERE order_id = ?', [o.id]);
     // customers only get the plain status history – internal notes and shipment/courier lines stay in the admin
     const events = await db.all("SELECT kind, created_at FROM order_events WHERE order_id = ? AND kind IN ('created','paid','new','confirmed','processing','packed','shipped','out_for_delivery','delivered','cancelled','refunded','failed') ORDER BY id", [o.id]);

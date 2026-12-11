@@ -18,6 +18,8 @@ import { overview as aOverview, report as aReport, orderSources } from './analyt
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
 import { SECRET_KEYS, fromEnv } from './secrets.js';
+import { capturePaypal, paypalReady, testPaypal } from './payments.js';
+import { sgReady, sendToShipGlobal, cancelAtShipGlobal, shipGlobalInfo, syncShipGlobal, syncShipGlobalDue, testLogin as sgTestLogin } from './shipglobal.js';
 import { dashboard as dashboardData } from './dashboard.js';
 import { addressesOf } from './customer-account.js';
 import { messagesOf, addMessage, agentReply } from './chat.js';
@@ -89,7 +91,7 @@ route('GET', '/orders/:id', async ({ params }) => {
     messages: await db.all('SELECT id, event, channel, recipient, status, error, created_at FROM notify_log WHERE order_id = ? ORDER BY id DESC LIMIT 60', [o.id]),
     notifyEvents: Object.fromEntries(Object.entries(NOTIFY_EVENTS).filter(([, e]) => ['Orders', 'Delivery', 'Payments'].includes(e.group)).map(([k, e]) => [k, e.label])),
     channels: { email: !!(setting('smtp_host') && setting('smtp_pass')), whatsapp: !!(setting('wa_token') && setting('wa_phone_id')), sms: !!(setting('twilio_sid') || setting('vonage_key') || setting('sms_http_url')) },
-    stripe: !!setting('stripe_secret') };
+    stripe: !!setting('stripe_secret'), paypal: paypalReady() };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
@@ -97,6 +99,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   // ---- payment actions (an order is only "paid" with a real proof) ----
   if (body.action === 'mark_paid') {
     if (o.payment_method === 'stripe') fail(400, 'Card orders are marked paid automatically by Stripe. Use "Check payment with Stripe".');
+    if (o.payment_method === 'paypal') fail(400, 'PayPal orders are marked paid automatically. Use "Check payment with PayPal".');
     const ref = String(body.reference || '').trim();
     if (ref.length < 3 || !body.confirm) fail(400, 'Enter the bank transfer / receipt reference and tick the confirmation box.');
     if (body.amount !== undefined && body.amount !== '' && body.amount !== null) {
@@ -107,7 +110,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
     await markPaid(o.number, ref, `Payment confirmed by ${admin.email} – ref. ${ref}`, { provider: o.payment_method || 'manual', amount: Number(body.amount) > 0 ? Number(body.amount) : undefined, by: admin.email });
     return { ok: true };
   }
-  if (body.action === 'check_payment') { const r = await verifyStripeOrder(o); return { ok: true, payment_status: r?.payment_status }; }
+  if (body.action === 'check_payment') { const r = o.payment_method === 'paypal' ? await capturePaypal(o, `checked by ${admin.email}`) : await verifyStripeOrder(o); return { ok: true, payment_status: r?.payment_status }; }
   if (body.action === 'refund') { await refundOrder(o, { amount: body.amount, reason: body.reason, by: admin.email, restock: body.restock !== false }); return { ok: true }; }
   if (body.action === 'create_invoice') { return { ok: true, invoice: await assignInvoice(o.id) }; }
   if (body.action === 'send_invoice') return sendInvoice(o, body.channels || ['email']);
@@ -115,7 +118,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (st && st !== o.status && ORDER_STATUSES[st]) {
     if (st === 'refunded') { await refundOrder(o, { reason: body.reason || 'Order refunded', by: admin.email }); return { ok: true }; }
     if (st === 'pending' || st === 'new') fail(400, 'An order cannot go back to "new" or "pending payment".');
-    if (SALE.includes(st) && !['paid', 'cod'].includes(o.payment_status) && o.payment_method === 'stripe') fail(400, 'This card order is not paid yet. Check the payment with Stripe first.');
+    if (SALE.includes(st) && !['paid', 'cod'].includes(o.payment_status) && ['stripe', 'paypal'].includes(o.payment_method)) fail(400, 'This online order is not paid yet. Check the payment first.');
     // stock goes back when a paid order that has not left is cancelled
     if (st === 'cancelled' && o.paid_at && TO_SHIP.includes(o.status)) await restockOrder(o.id);
     await db.update('orders', { status: st }, 'id = ?', [o.id]);
@@ -197,7 +200,7 @@ route('GET', '/analytics/:kind', async ({ params, q }) => aReport(params.kind, q
 
 // ---------- shipments / tracking ----------
 const shipOut = (sh) => ({ ...sh, events: parseJSON(sh.events, []), statusLabel: SHIP_STATUSES_ADMIN[sh.status] || sh.status, carrierName: (partners().find((p) => p.key === sh.carrier) || {}).name || sh.carrier, link: adminLink(sh) });
-const trackingMeta = () => ({ partners: partners(), statuses: SHIP_STATUSES_ADMIN, auto: !!setting('track17_key'), push: !!setting('tracking_push_secret') });
+const trackingMeta = () => ({ partners: partners(), statuses: SHIP_STATUSES_ADMIN, auto: !!setting('track17_key'), push: !!setting('tracking_push_secret'), shipglobal: sgReady() });
 route('POST', '/orders/:id/shipments', async ({ params, body, admin }) => {
   const id = await addShipment(Number(params.id), { carrier: body.carrier, number: body.number, source: body.source, notify: body.notify !== false, by: admin.email });
   return { ok: true, id };
@@ -215,14 +218,26 @@ route('GET', '/shipments', async ({ q }) => {
   const counts = Object.fromEntries((await db.all('SELECT status, COUNT(*) AS n FROM shipments GROUP BY status')).map((r) => [r.status, Number(r.n)]));
   return { total, rows: rows.map((r) => ({ ...r, statusLabel: SHIP_STATUSES_ADMIN[r.status] || r.status, carrierName: (partners().find((x) => x.key === r.carrier) || {}).name || r.carrier, link: adminLink(r) })), counts, ...trackingMeta() };
 });
-route('POST', '/shipments/sync', async () => ({ updated: await syncDue({ force: true, limitN: 400 }) }));
+route('POST', '/shipments/sync', async () => ({ updated: (await syncDue({ force: true, limitN: 400 })) + (await syncShipGlobalDue({ force: true, limitN: 200 }).catch(() => 0)) }));
+// ---------- ShipGlobal ----------
+route('GET', '/orders/:id/shipglobal', async ({ params }) => shipGlobalInfo(await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found')));
+route('POST', '/orders/:id/shipglobal', async ({ params, body, admin }) => {
+  const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
+  if (body.action === 'cancel') return cancelAtShipGlobal(o, { by: admin.email });
+  const over = Object.fromEntries(['weight', 'length', 'breadth', 'height'].map((k) => [k, Number(body[k]) > 0 ? Math.min(Number(body[k]), k === 'weight' ? 500 : 300) : undefined]));
+  if (body.service) over.service = String(body.service).slice(0, 80);
+  const r = await sendToShipGlobal(o, { by: admin.email, over });
+  return { ok: true, awb: r.awb, reference: r.reference };
+});
+route('POST', '/shipglobal/test', async () => sgTestLogin());
 route('POST', '/shipments/:id', async ({ params, body, admin }) => {
   const id = Number(params.id);
   if (body.action === 'delete') { await deleteShipment(id, admin.email); return { ok: true }; }
   if (body.action === 'sync') {
     const sh = await getShipment(id) || fail(404, 'Shipment not found');
-    if (sh.source !== '17track') fail(400, 'This shipment gets its updates by hand or from your own app.');
-    await sync17([sh]);
+    if (sh.source === 'shipglobal') await syncShipGlobal([sh]);
+    else if (sh.source !== '17track') fail(400, 'This shipment gets its updates by hand or from your own app.');
+    else await sync17([sh]);
     return { ok: true, shipment: shipOut(await getShipment(id)) };
   }
   if (body.action === 'event') { await addEvent(id, body); return { ok: true }; }
@@ -254,7 +269,7 @@ route('POST', '/products', async ({ body }) => {
   let id = Number(p.id) || 0;
   let handle = slugify(p.handle || p.title);
   if (await db.get('SELECT id FROM products WHERE handle = ? AND id <> ?', [handle, id])) handle += '-' + Math.random().toString(36).slice(2, 6);
-  const data = { title: p.title.trim(), handle, body_html: p.body_html || '', brand_id: p.brand_id || null, category_id: p.category_id || null, product_type: p.product_type || '', tags: p.tags || '', status: p.status === 'draft' ? 'draft' : 'active', tax_class: ['standard', 'reduced', 'zero'].includes(p.tax_class) ? p.tax_class : 'standard', info: JSON.stringify(p.info || {}), option_names: JSON.stringify(p.option_names || []), seo_title: p.seo_title || '', seo_description: p.seo_description || '', updated_at: now() };
+  const data = { title: p.title.trim(), handle, body_html: p.body_html || '', brand_id: p.brand_id || null, category_id: p.category_id || null, product_type: p.product_type || '', tags: p.tags || '', status: p.status === 'draft' ? 'draft' : 'active', tax_class: ['standard', 'reduced', 'zero'].includes(p.tax_class) ? p.tax_class : 'standard', info: JSON.stringify(p.info || {}), option_names: JSON.stringify(p.option_names || []), seo_title: p.seo_title || '', seo_description: p.seo_description || '', hsn: String(p.hsn || '').replace(/[^\d]/g, '').slice(0, 12) || null, gst_rate: p.gst_rate === '' || p.gst_rate == null || !(Number(p.gst_rate) >= 0 && Number(p.gst_rate) <= 40) ? null : Number(p.gst_rate), updated_at: now() };
   await db.tx(async (t) => {
     if (id) await db.update('products', data, 'id = ?', [id], t); else id = await db.insert('products', { ...data, created_at: now() }, t);
     await setProductCategory(id, data.category_id, t);
@@ -586,6 +601,7 @@ route('GET', '/auth-check', async ({ req }) => {
   } catch (e) { out.error = e.message; }
   return out;
 });
+route('POST', '/settings/test-paypal', async () => testPaypal());
 route('POST', '/settings/test-mail', async ({ admin }) => {
   const ok = await sendMail(setting('notify_email') || admin.email, `Test e-mail from ${setting('store_name')}`, '<p>Your store e-mail works.</p>');
   if (!ok) fail(400, 'Fill in the SMTP settings first.');

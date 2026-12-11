@@ -5,6 +5,7 @@ import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, s
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
+import { payMethods, paypalCheckout } from './payments.js';
 import { createOrder, stripeCheckout, verifyStripe, markPaid, markFailed, refundOrder, metaEvent, sendMail } from './orders.js';
 import { notifyLater } from './notify.js';
 import { conversationFor, messagesOf, onCustomerMessage, addMessage } from './chat.js';
@@ -145,17 +146,24 @@ export async function handleShopApi(req, res, path, query) {
         if (c.code && t.codeMsg) return send({ error: `${t.codeMsg} Remove the code to continue.`, cart: t }, 409);
         if (!t.lines.length) fail(400, 'Your cart is empty.');
         if (t.errors.length) return send({ error: t.errors.join(' '), cart: t }, 409);
+        // payment method: one the delivery country may use (Settings → Payments → countries)
+        const methods = payMethods(sctx);
+        // nothing switched on for this country → order without online payment (as before: you confirm the payment)
+        const pay = methods.length ? (methods.find((m) => m.id === String(body.pay || '')) || methods[0]).id : 'manual';
         const addr = Object.fromEntries(['first_name', 'last_name', 'company', 'address1', 'address2', 'city', 'province', 'zip', 'phone'].map((k) => [k, String(a[k] || '').trim().slice(0, 200)]));
         addr.country = shipCountry.code; addr.country_name = shipCountry.name;
-        const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs });
+        const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs, pay });
         order.email = email;
         await db.update('orders', { billing_address: JSON.stringify(addr) }, 'id = ?', [order.id]); // billing = delivery address (no separate billing form)
         if (user && !user.admin) { rememberAddress(user.id, addr).catch(() => {}); if (!user.billing_address) db.update('customers', { billing_address: JSON.stringify(addr), ...(!user.country ? { country: addr.country } : {}) }, 'id = ?', [user.id]).catch(() => {}); }
         if (body.marketing) await db.upsert('subscribers', { email, source: 'checkout', created_at: now() }, ['email']);
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);
         c.items = []; c.code = ''; await saveCart(c);
-        if (setting('stripe_secret')) {
-          try { const redirect = await stripeCheckout(order, t, sctx, siteBase(req)); PLACED.set(c.id, { redirect, at: Date.now() }); return send({ redirect }); } catch (e) { console.error('Stripe', e.message); fail(502, `Payment could not start: ${e.message}`); }
+        if (pay !== 'manual') {
+          try {
+            const redirect = pay === 'paypal' ? await paypalCheckout(order, t, sctx, siteBase(req)) : await stripeCheckout(order, t, sctx, siteBase(req), pay === 'klarna' ? { only: 'klarna' } : {});
+            PLACED.set(c.id, { redirect, at: Date.now() }); return send({ redirect });
+          } catch (e) { console.error(pay, e.message); fail(502, `Payment could not start: ${e.message}`); }
         }
         notifyLater('order_placed', { order: await db.get('SELECT * FROM orders WHERE id = ?', [order.id]) });
         PLACED.set(c.id, { redirect: `/orders/${order.token}`, at: Date.now() });

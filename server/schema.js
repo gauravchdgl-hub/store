@@ -107,6 +107,12 @@ export async function migrate() {
     await db.insert('counters', { k: 'clear_customer_passwords', n: 1 });
   }
   await addColumn('carts', 'ship_method', 'BIGINT NULL');
+  // export data for shipping partners (ShipGlobal needs an HSN code + GST rate per item)
+  await addColumn('products', 'hsn', 'VARCHAR(20) NULL');
+  await addColumn('products', 'gst_rate', 'DECIMAL(5,2) NULL');
+  // orders sent to a shipping partner's system (ShipGlobal) – request, answer, AWB
+  await db.run(`CREATE TABLE IF NOT EXISTS carrier_orders (id ${ID}, order_id BIGINT NOT NULL, provider VARCHAR(20) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'created', reference VARCHAR(80), awb VARCHAR(80), request ${TXT}, response ${TXT}, error VARCHAR(500), by_admin VARCHAR(190), created_at DATETIME, updated_at DATETIME)${E}`).catch((e) => console.error('carrier_orders', e.message));
+  await db.run('CREATE INDEX idx_carrier_orders_order ON carrier_orders (order_id)').catch(() => {});
   // older orders: "paid" was both a payment and an order status – split it once
   await db.run("UPDATE orders SET payment_status = 'paid' WHERE paid_at IS NOT NULL AND payment_status = 'pending'");
   await db.run("UPDATE orders SET payment_status = 'refunded' WHERE status = 'refunded' AND paid_at IS NOT NULL");

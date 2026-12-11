@@ -13,21 +13,24 @@ import { assignInvoice, invoicePdfFor } from './invoice.js';
 export { ORDER_STATUSES, PAYMENT_STATUSES } from '../src/shared/order-status.js';
 const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 
-export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid }) {
+export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid, pay }) {
+  // pay = method chosen at checkout (stripe / klarna / paypal / manual); older callers: Stripe when set up
+  const method = pay || (setting('stripe_secret') ? 'stripe' : 'manual');
+  const online = ['stripe', 'klarna', 'paypal'].includes(method);
   if (!t.lines.length) fail(400, 'Your cart is empty.');
   const prefix = setting('order_prefix', 'DS');
   const number = `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
   const token = randomId(32);
   const orderId = await db.tx(async (tx) => {
     const id = await db.insert('orders', {
-      number, token, customer_id: customerId || null, email: email.toLowerCase(), phone: phone || null, status: setting('stripe_secret') ? 'pending' : 'new', payment_status: 'pending', country: ctx.country, currency: ctx.currency,
+      number, token, customer_id: customerId || null, email: email.toLowerCase(), phone: phone || null, status: online ? 'pending' : 'new', payment_status: 'pending', country: ctx.country, currency: ctx.currency,
       fx_rate: ctx.fx, subtotal: t.subtotal, discount: t.discount, shipping: t.shipping, tax: t.tax, total: t.total, total_base: Math.round((t.total / ctx.fx) * 100) / 100,
       tax_included: ctx.taxIncluded ? 1 : 0, discount_code: t.code || null, shipping_method: t.methodName || null, shipping_address: JSON.stringify(addr), note: note || null,
-      payment_method: setting('stripe_secret') ? 'stripe' : 'manual', ip: req.socket.remoteAddress, user_agent: String(req.headers['user-agent'] || '').slice(0, 250),
+      payment_method: method === 'klarna' ? 'stripe' : method, ip: req.socket.remoteAddress, user_agent: String(req.headers['user-agent'] || '').slice(0, 250),
       fbp: cookies._fbp || null, fbc: cookies._fbc || null, visit_sid: /^[A-Za-z0-9_-]{12,40}$/.test(String(visitSid || '')) ? visitSid : null, created_at: now(),
     }, tx);
     for (const l of t.lines) await db.insert('order_items', { order_id: id, product_id: l.productId, variant_id: l.variantId, title: l.title, variant_title: l.variant, sku: l.sku, image: l.image, qty: l.qty, price: l.unit, tax_rate: l.rate, total: l.total }, tx);
-    await db.insert('order_events', { source: 'customer', order_id: id, kind: 'created', message: 'Order placed', created_at: now() }, tx);
+    await db.insert('order_events', { source: 'customer', order_id: id, kind: 'created', message: `Order placed${method === 'klarna' ? ' – customer chose Klarna' : method === 'paypal' ? ' – customer chose PayPal' : ''}`, created_at: now() }, tx);
     return id;
   });
   return { id: orderId, number, token };
@@ -45,7 +48,7 @@ export async function stripe(path, params, method = 'POST') {
 }
 const minor = (v, cur) => (ZERO_DECIMAL.has(cur) ? Math.round(v) : Math.round(v * 100));
 
-export async function stripeCheckout(order, t, ctx, base) {
+export async function stripeCheckout(order, t, ctx, base, { only } = {}) {
   const cur = ctx.currency.toLowerCase();
   // one line per product so the Stripe dashboard shows what was bought; discount/shipping/tax as their own lines
   const params = {
@@ -53,6 +56,7 @@ export async function stripeCheckout(order, t, ctx, base) {
     success_url: `${base}/orders/${order.token}?paid=1`, cancel_url: `${base}/checkout?cancelled=1`,
     'metadata[order]': order.number, 'payment_intent_data[metadata][order]': order.number,
   };
+  if (only) params['payment_method_types[0]'] = only; // e.g. Klarna only (must be switched on in the Stripe dashboard)
   const items = [];
   const discountFactor = t.subtotal > 0 ? (t.subtotal - t.discount) / t.subtotal : 1;
   for (const l of t.lines) items.push({ name: l.title + (l.variant ? ` – ${l.variant}` : ''), amount: l.total * discountFactor, image: l.image });
@@ -118,6 +122,8 @@ export async function markPaid(number, ref, note, { provider, amount, currency, 
   })().catch((e) => console.error('order messages', e.message));
   metaEvent('Purchase', paid, null).catch((e) => console.error('capi', e.message));
   attributeOrder(paid);
+  // Settings → ShipGlobal → "send automatically when paid"
+  import('./shipglobal.js').then((m) => m.autoSend(paid)).catch((e) => console.error('ShipGlobal auto', e.message));
   return paid;
 }
 
@@ -155,6 +161,10 @@ export async function refundOrder(o, { amount, reason, by, restock = true, provi
   if (!providerRefund && o.payment_method === 'stripe' && /^pi_/.test(o.payment_ref || '') && setting('stripe_secret')) {
     const r = await stripe('refunds', { payment_intent: o.payment_ref, amount: minor(amt, o.currency), 'metadata[order]': o.number });
     txn = r.id;
+  }
+  if (!providerRefund && o.payment_method === 'paypal' && o.payment_ref) {
+    const { paypalRefund, paypalReady } = await import('./payments.js');
+    if (paypalReady()) txn = (await paypalRefund(o, amt, reason)).id;
   }
   if (txn && await db.val("SELECT COUNT(*) FROM payments WHERE kind = 'refund' AND txn_id = ?", [txn])) return o;
   const full = amt >= left;

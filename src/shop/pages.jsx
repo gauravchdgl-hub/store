@@ -454,6 +454,9 @@ export function Checkout({ page }) {
     if (a.country && a.country !== f.country && layout.countries.some((c) => c.code === a.country)) { try { sessionStorage.setItem('yd-co-addr', id); } catch {} await api('/country', { code: a.country }); location.reload(); return; }
     setF({ ...f, ...fromAddr(a) });
   };
+  const pms = page.payMethods || [];
+  const [pay, setPay] = useState(pms[0]?.id || '');
+  const online = pms.length ? pay !== 'manual' : !!page.stripe;
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -477,7 +480,7 @@ export function Checkout({ page }) {
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     const { email, note, marketing, ...address } = f;
-    const r = await api('/checkout', { email, note, marketing, address, eventId: eid(), vs: visitId().id });
+    const r = await api('/checkout', { email, note, marketing, address, pay, eventId: eid(), vs: visitId().id });
     if (r.login) { location.href = r.login; return; }
     if (r.error) { setErr(r.error); setBusy(false); if (r.cart) cart.refresh(); return; }
     location.href = r.redirect;
@@ -488,7 +491,7 @@ export function Checkout({ page }) {
       <div className="yd-ccard yd-co-gate">
         <span className="yd-co-gate-ic"><Icon name="user" size={30} /></span>
         <h1>Sign in to check out</h1>
-        <p>Use your email or mobile number – we'll send you a one-time code. No password needed. Your orders, tracking and saved addresses stay in your account.</p>
+        <p>{(() => { const au = layout.auth || {}; const ways = [au.google ? 'Google' : '', au.phone ? 'your mobile number' : '', au.email ? 'your email' : ''].filter(Boolean); return `Sign in with ${ways.length ? ways.join(' or ') : 'your account'} – no password needed.`; })()} Your orders, tracking and saved addresses stay in your account.</p>
         <a className="yd-btn yd-btn-orange yd-btn-square" href="/account/login?return=/checkout"><Icon name="lock" size={18} /> Sign in &amp; continue</a>
         <a className="yd-co-gate-back" href="/cart">Back to cart</a>
       </div>
@@ -531,7 +534,15 @@ export function Checkout({ page }) {
           ) : null}
           <div className="yd-ccard yd-co-card">
             <h2 className="yd-csum-title"><Icon name="lock" size={22} /> Payment</h2>
-            {page.stripe ? <p>After you click <b>Pay now</b> you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.</p> : <p>{page.manualText}</p>}
+            {pms.length > 1 ? <div className="yd-ship-opts yd-pay-opts">{pms.map((m) => (
+              <label key={m.id} className={`yd-ship-opt${pay === m.id ? ' is-on' : ''}`}>
+                <input type="radio" name="pay" checked={pay === m.id} onChange={() => setPay(m.id)} />
+                <span><b>{m.label}</b>{m.note ? <small>{m.note}</small> : null}</span>
+              </label>))}</div> : null}
+            {pay === 'paypal' ? <p>After you click <b>Pay now</b> you go to PayPal to pay securely, then come back here.</p>
+              : pay === 'klarna' ? <p>After you click <b>Pay now</b> you choose your Klarna plan on our secure payment page.</p>
+              : online ? <p>After you click <b>Pay now</b> you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.</p>
+              : <p>{page.manualText}</p>}
           </div>
         </div>
         <aside className="yd-ccard yd-csum">
@@ -547,7 +558,7 @@ export function Checkout({ page }) {
           <div className="yd-csum-total"><span>Total</span><b>{money(t.total)} {t.currency}</b></div>
           {t.taxIncluded && t.tax ? <p className="yd-co-tax">Including {money(t.tax)} {t.taxLabel}</p> : null}
           {err ? <p className="yd-minmsg">{err}</p> : null}
-          <button type="submit" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square" disabled={busy || t.minLeft > 0}><Icon name="lock" size={20} /> {busy ? 'Please wait…' : page.stripe ? `Pay now ${money(t.total)}` : 'Place order'}</button>
+          <button type="submit" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square" disabled={busy || t.minLeft > 0}><Icon name="lock" size={20} /> {busy ? 'Please wait…' : online ? `Pay now ${money(t.total)}` : 'Place order'}</button>
           <p className="yd-co-terms">By placing your order you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
         </aside>
       </form>
