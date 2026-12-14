@@ -579,26 +579,25 @@ function TopDeals({ s, blocks, data }) {
 }
 
 function IndiaStrip({ s, blocks }) {
-  const mode = s.banner_mode || 'image1';
-  const src = mode === 'image1' ? asset('yd-strip-banner.png') : mode === 'image2' ? asset('yd-strip-banner-2.png') : mode === 'custom' ? pic(s.banner) : '';
+  // custom uploaded banner still wins; otherwise the Desistore heritage band (India meets Europe)
+  if (s.banner_mode === 'custom' && pic(s.banner)) {
+    return <div className="yd ys-strip-pic is-all"><img src={pic(s.banner)} alt={`${s.heading_before || ''} ${s.heading_accent || ''} ${s.heading_after || ''}`} loading="lazy" /></div>;
+  }
   return (
-    <>
-      {src ? <div className={`yd ys-strip-pic${s.banner_mobile_too ? ' is-all' : ''}`}><img src={src} alt={`${s.heading_before || ''} ${s.heading_accent || ''} ${s.heading_after || ''}`} width="2172" height={mode === 'image2' ? 240 : 220} loading="lazy" /></div> : null}
-      <section className={`yd ys-strip${src && !s.banner_mobile_too ? ' has-pic' : src ? ' is-hidden' : ''}${s.layout === 'center' ? ' is-center' : ''}`} style={{ '--strip-bg': s.bg, '--strip-bg-2': s.bg2 }}>
-        <svg className="ys-strip-dunes" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C180 40 330 70 520 58S900 30 1080 52 1340 72 1440 56V100H0z" fill="#FFE3CC" /><path d="M0 80C220 64 420 88 640 78S1020 60 1220 74 1400 86 1440 80V100H0z" fill="#FFE3CC" opacity=".8" /></svg>
-        <span className="ys-strip-mon is-left" aria-hidden="true" /><span className="ys-strip-mon is-right" aria-hidden="true" />
-        <div className="yd-wrap ys-strip-row">
-          <div className="ys-strip-head">
-            <h2 className="ys-strip-title">{s.heading_before} <span>{s.heading_accent}</span> {s.heading_after}</h2>
-            <svg className="ys-strip-swoosh" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ysSw" x1="0" x2="1"><stop offset="0" stopColor="#FF6B00" stopOpacity="0" /><stop offset=".45" stopColor="#E05E00" /><stop offset="1" stopColor="#FF6B00" stopOpacity="0" /></linearGradient></defs><path d="M2 9C90 3 210 3 298 8C210 6 90 6 2 9z" fill="url(#ysSw)" /></svg>
-          </div>
-          {blocks.length && s.layout !== 'center' ? <ul className="ys-strip-items">{blocks.map((b, i) => {
-            const inner = <><span className="ys-strip-ic">{pic(b.settings.image) ? <img src={pic(b.settings.image)} alt="" loading="lazy" /> : <StripIcon name={b.settings.icon} />}</span><span className="ys-strip-label">{nl2br(b.settings.label)}</span></>;
-            return <li key={i}>{b.settings.link ? <a href={b.settings.link}>{inner}</a> : inner}</li>;
-          })}</ul> : null}
+    <section className={`yd hx-band${s.layout === 'center' ? ' is-center' : ''}`}>
+      <span className="hx-sky" aria-hidden="true" />
+      <div className="yd-wrap hx-band-row">
+        <div className="hx-band-head">
+          <p className="hx-eyebrow"><span>India</span><Icon name="plane" size={16} /><span>Europe</span></p>
+          <h2 className="hx-band-title">{s.heading_before} <em>{s.heading_accent}</em> {s.heading_after}</h2>
+          <p className="hx-band-sub">{s.subheading || 'Heritage flavours from India, delivered across Europe.'}</p>
         </div>
-      </section>
-    </>
+        {blocks.length && s.layout !== 'center' ? <ul className="hx-band-items">{blocks.map((b, i) => {
+          const inner = <><span className="hx-band-ic">{pic(b.settings.image) ? <img src={pic(b.settings.image)} alt="" loading="lazy" /> : <StripIcon name={b.settings.icon} />}</span><span className="hx-band-label">{nl2br(b.settings.label)}</span></>;
+          return <li key={i}>{b.settings.link ? <a href={b.settings.link}>{inner}</a> : inner}</li>;
+        })}</ul> : null}
+      </div>
+    </section>
   );
 }
 
@@ -624,9 +623,9 @@ function Footer({ s, blocks }) {
   return (
     <>
       {s.show_news !== false ? (
-        <div className="yd yd-news">
-          <span className="yd-news-mandala is-left" aria-hidden="true" /><span className="yd-news-mandala is-right" aria-hidden="true" />
-          <div className="yd-wrap yd-news-row">
+        <div className="yd yd-news hx-news">
+          <div className="yd-wrap yd-news-row hx-news-card">
+            <span className="hx-news-stamp" aria-hidden="true"><Icon name="plane" size={18} /> India → Europe</span>
             <div className="yd-news-text"><span className="yd-news-ic"><Icon name="mail" size={34} /></span><div><h2>{s.news_heading}</h2>{s.news_text ? <p>{s.news_text}</p> : null}</div></div>
             <form className="yd-news-form" onSubmit={sub}>
               {news.done ? <p className="yd-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>
@@ -637,10 +636,11 @@ function Footer({ s, blocks }) {
           </div>
         </div>
       ) : null}
-      <footer className={`yd yd-footer${s.dark ? ' is-dark' : ''}`} style={{ '--yd-foot-bg': s.bg, '--yd-foot-text': s.text_color, '--yd-foot-head': s.heading_color, '--yd-bar-bg': s.bar_bg, '--yd-bar-text': s.bar_text }}>
+      <footer className={`yd yd-footer hx-footer${s.dark ? ' is-dark' : ''}`} style={{ '--yd-foot-bg': s.bg, '--yd-foot-text': s.text_color, '--yd-foot-head': s.heading_color, '--yd-bar-bg': s.bar_bg, '--yd-bar-text': s.bar_text }}>
+        <span className="hx-sky hx-footer-sky" aria-hidden="true" />
         <div className="yd-wrap yd-footer-grid">
           <div className="yd-footer-brand">
-            <a href="/" className="yd-footer-logo"><img src={pic(s.logo) || pic(layout.store.logoWhite) || asset(s.dark ? 'yd-logo-white.png' : 'yd-logo.png')} alt={layout.store.name} width={s.logo_width || 200} style={{ width: s.logo_width || 200, height: 'auto' }} /></a>
+            <a href="/" className="yd-footer-logo"><img src={pic(s.logo) || pic(layout.store.logoWhite) || asset('yd-logo.png')} alt={layout.store.name} width={s.logo_width || 200} style={{ width: s.logo_width || 200, height: 'auto' }} /></a>
             {s.tagline ? <span className="yd-footer-tag">{s.tagline}</span> : null}
             <p className="yd-footer-about">{s.about}</p>
             <div className="yd-social">

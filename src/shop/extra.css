@@ -636,3 +636,230 @@ html body .yd-buy .yd-btn.yd-buy-cart:not(.yd-btn-ghost):hover,html body .ys-pdp
 html body .yd-buy .yd-btn.yd-buy-now:not(.yd-btn-ghost){background:#031B3D!important;color:#fff!important}
 html body .yd-buy .yd-btn.yd-buy-now:not(.yd-btn-ghost):hover{background:#062B5C!important}
 :root{--color-foreground:23,32,51;--color-shadow:3,27,61;--color-button:3,27,61;--color-secondary-button-text:3,27,61;--color-link:3,27,61;--color-badge-foreground:3,27,61;--color-badge-border:3,27,61}
+
+/* =====================================================================
+   DESISTORE HERITAGE DESIGN (v3) – India meets Europe
+   Every section re-styled: heritage skyline, airmail details, arch frames.
+   ===================================================================== */
+:root{--hx-sky:url(/t/yd-heritage.svg?v=3);--hx-radius:20px;--hx-airmail:repeating-linear-gradient(-45deg,#FF6B00 0 12px,#fff 12px 20px,#031B3D 20px 32px,#fff 32px 40px)}
+.hx-sky{position:absolute;left:0;right:0;bottom:0;height:clamp(64px,9vw,150px);background:currentColor;-webkit-mask:var(--hx-sky) center bottom/auto 100% repeat-x;mask:var(--hx-sky) center bottom/auto 100% repeat-x;pointer-events:none;z-index:0}
+.hx-eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;background:rgba(255,107,0,.12);color:#FF6B00}
+.hx-eyebrow svg{color:#FF6B00}
+
+/* ---------- Section headings: no side lines, tricolor underline ---------- */
+html body .yd-sechead-title{position:relative;padding-bottom:12px;letter-spacing:-.01em}
+html body .yd-sechead-title:before,html body .yd-sechead-title:after{content:none!important;display:none!important}
+html body .yd .yd-sechead-title{background:linear-gradient(90deg,#FF6B00 0 28px,transparent 28px 32px,#031B3D 32px 44px,transparent 44px 48px,#138A36 48px 60px) left bottom/60px 4px no-repeat}
+html body .yd .yd-sechead-center .yd-sechead-title{background-position:center bottom}
+html body .yd-sechead{align-items:flex-end}
+html body .yd-viewall{border:1.5px solid #031B3D;border-radius:999px;padding:8px 16px;font-weight:700}
+html body .yd-viewall:hover{background:#031B3D;color:#fff!important}
+
+/* ---------- Hero ---------- */
+html body .yhb-slide,html body .ys-hero .yhb-slide{border-radius:0 0 28px 28px}
+html body .yhb-dots button{width:10px;height:10px;border-radius:999px;transition:width .25s}
+html body .yhb-dots button.is-on,html body .yhb-dots .is-active{width:28px}
+
+/* ---------- Trust features: passport-stamp cards ---------- */
+html body .yd-features{background:#fff!important;border:0!important}
+html body .yd .yd-features-grid{gap:16px!important;border:0!important;background:none!important;box-shadow:none!important}
+html body .yd .yd-feature{background:#fff;border:1.5px dashed #C9D3DF;border-radius:18px;padding:16px 18px!important;border-left-style:dashed!important;transition:border-color .2s,transform .2s}
+html body .yd .yd-feature:hover{border-color:#FF6B00;transform:translateY(-3px)}
+html body .yd .yd-feature+.yd-feature{border-left:1.5px dashed #C9D3DF!important}
+html body .yd .yd-feature:hover+.yd-feature{border-left-color:#C9D3DF!important}
+html body .yd .yd-feature-icon{width:54px;height:54px;flex:0 0 54px;border-radius:50%;display:grid;place-items:center;background:#EEF3FA}
+html body .yd .yd-feature-icon svg{width:28px;height:28px}
+html body .yd .yd-feature:nth-child(3n+2) .yd-feature-icon{background:#FFF3EA}
+html body .yd .yd-feature:nth-child(3n+3) .yd-feature-icon{background:#EAF6EE}
+
+/* ---------- Categories: jharokha arch frames ---------- */
+html body .yd .yd-cat,html body .ys-cats .yd-cat{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body .yd .yd-cat-img{aspect-ratio:4/5;border-radius:999px 999px 20px 20px;background:linear-gradient(180deg,#EEF3FA 0%,#F7F9FC 100%);border:2px solid #DDE4EC;display:grid;place-items:center;padding:16px;transition:all .25s;position:relative;overflow:hidden}
+html body .yd .yd-cat-img:before{content:"";position:absolute;inset:7px;border-radius:inherit;border:1.5px dashed rgba(3,27,61,.12);pointer-events:none}
+html body .yd .yd-cat-img img{width:84%;height:84%;object-fit:contain;mix-blend-mode:multiply;transition:transform .3s}
+html body .yd .yd-cat:nth-child(3n+2) .yd-cat-img{background:linear-gradient(180deg,#FFF3EA,#FFFFFF)}
+html body .yd .yd-cat:nth-child(3n+3) .yd-cat-img{background:linear-gradient(180deg,#EAF6EE,#FFFFFF)}
+html body .yd .yd-cat:hover .yd-cat-img{border-color:#FF6B00;box-shadow:0 14px 26px rgba(3,27,61,.12)}
+html body .yd .yd-cat:hover .yd-cat-img img{transform:translateY(-6px) scale(1.04)}
+html body .yd .yd-cat h3{margin-top:12px;font-size:15px;font-weight:700;color:#031B3D;text-align:center}
+
+/* ---------- Promo banners: navy panel + product window ---------- */
+html body .yd .yd-promo{background:#fff!important;border-radius:22px!important;border:1px solid #DDE4EC;min-height:210px}
+html body .yd .yd-promo:after{display:none}
+html body .yd .yd-promo-content{position:relative;z-index:2;background:linear-gradient(160deg,#031B3D,#062B5C);border-radius:0 120px 120px 0;padding:24px 34px 24px 24px!important;max-width:58%;height:100%;display:flex;flex-direction:column;justify-content:center}
+html body .yd .yd-promo:nth-child(3n+2) .yd-promo-content{background:linear-gradient(160deg,#E05E00,#FF8A00)}
+html body .yd .yd-promo:nth-child(3n+3) .yd-promo-content{background:linear-gradient(160deg,#0F6E2B,#138A36)}
+html body .yd .yd-promo h3,html body .yd .yd-promo p{color:#fff!important}
+html body .yd .yd-promo p{opacity:.85}
+html body .yd .yd-promo .ys-btn{background:#fff!important;color:#031B3D!important;margin-top:12px}
+html body .yd .yd-promo img{mix-blend-mode:normal}
+
+/* ---------- Product cards: soft card, arched image window, pill CTA ---------- */
+html body .yd .yd-pc{border:0!important;border-radius:22px!important;background:#fff;box-shadow:0 1px 0 #DDE4EC,0 8px 22px rgba(3,27,61,.06);padding:10px!important;transition:transform .25s,box-shadow .25s}
+html body .yd .yd-pc:hover{transform:translateY(-4px);box-shadow:0 18px 34px rgba(3,27,61,.13)}
+html body .yd .yd-pc-media{border-radius:16px 16px 16px 16px;background:radial-gradient(circle at 50% 40%,#FFFFFF 0%,#EEF3FA 100%)!important;overflow:hidden}
+html body .yd .yd-pc-media img{mix-blend-mode:multiply}
+html body .yd .yd-pc-badge{border-radius:0 0 12px 0!important;left:0!important;top:0!important;background:#031B3D!important;font-weight:800;letter-spacing:.02em}
+html body .yd .yd-pc-badge.is-best{background:#138A36!important}
+html body .yd .yd-pc-body{padding:12px 6px 4px!important}
+html body .yd .yd-pc-title{font-weight:700}
+html body .yd .yd-pc-price{font-size:17px;font-weight:800}
+html body .yd .yd-pc-btn{border-radius:999px!important}
+
+/* ---------- Trending collections: portrait postcards ---------- */
+html body .yd.ys-trend .ys-trend-tile{flex-direction:column-reverse!important;display:flex!important;align-items:stretch!important;border-radius:22px!important;padding:0!important;min-height:0!important;background:#fff!important;border:1px solid #DDE4EC;overflow:hidden}
+html body .yd.ys-trend .ys-trend-img{flex:0 0 auto!important;min-height:0!important;position:relative!important;inset:auto!important;width:100%!important;height:190px!important;max-width:none!important;background:linear-gradient(180deg,#EEF3FA,#F7F9FC);display:grid;place-items:center}
+html body .yd.ys-trend .ys-trend-img img{position:static!important;height:100%!important;width:100%!important;object-fit:contain!important;mix-blend-mode:multiply!important;transform:none!important;-webkit-mask-image:none!important;mask-image:none!important;padding:10px}
+html body .yd.ys-trend .ys-trend-text{min-height:0!important;flex:1 1 auto!important;position:relative!important;max-width:none!important;padding:18px 18px 20px!important;background:#fff;border-top:6px solid transparent;border-image:var(--hx-airmail) 6}
+html body .yd.ys-trend .ys-trend-tile h3{color:#031B3D!important;font-size:19px}
+html body .yd.ys-trend .ys-trend-tile p{color:#667085!important}
+html body .yd.ys-trend .ys-trend-tile.is-light{background:#fff!important}
+html body .yd.ys-trend .ys-trend-tile.is-light .ys-trend-img{background:linear-gradient(160deg,#031B3D,#062B5C)}
+html body .yd.ys-trend .ys-trend-tile.is-light .ys-trend-img img{mix-blend-mode:normal!important}
+html body .yd.ys-trend .ys-trend-tile:nth-child(4n+3) .ys-trend-img{background:linear-gradient(180deg,#EAF6EE,#F7F9FC)}
+html body .yd.ys-trend .ys-trend-tile:nth-child(4n+4) .ys-trend-img{background:linear-gradient(180deg,#FFF3EA,#F7F9FC)}
+html body .yd.ys-trend .ys-trend-tile:hover{box-shadow:0 18px 34px rgba(3,27,61,.13);transform:translateY(-4px)}
+
+/* ---------- Brands: arch cards ---------- */
+html body .yd .yd-brand,html body .yd .ys-brand{border-radius:48px 48px 16px 16px!important;border:1.5px solid #DDE4EC!important;background:#fff!important;padding:22px 16px 14px!important;min-height:96px;display:grid!important;place-items:center;transition:all .2s}
+html body .yd .yd-brand:hover,html body .yd .ys-brand:hover{border-color:#FF6B00!important;box-shadow:0 12px 24px rgba(3,27,61,.1);transform:translateY(-3px)}
+
+/* ---------- Testimonials: navy band with postcard reviews ---------- */
+html body .yd-reviews,html body .yd-reviews.ys-reviews-light{background:linear-gradient(160deg,#031B3D,#062B5C)!important;position:relative;overflow:hidden}
+html body .yd-reviews .yd-reviews-band{background:transparent!important}
+html body .yd-reviews:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:rgba(255,255,255,.05);-webkit-mask:var(--hx-sky) center bottom/auto 100% repeat-x;mask:var(--hx-sky) center bottom/auto 100% repeat-x;pointer-events:none}
+html body .yd-reviews .yd-sechead-title{color:#fff!important}
+html body .yd-reviews .ys-reviews-topstars svg{color:#FF8A00}
+html body .yd .ys-review{background:#fff!important;border-radius:20px!important;border:0!important;position:relative;z-index:1;padding:22px!important}
+html body .yd .ys-review:before{content:"\201C";position:absolute;right:18px;top:-6px;font:900 84px/1 Georgia,serif;color:#FF6B00;opacity:.22}
+html body .yd .ys-review-av{background:#031B3D!important;color:#fff!important}
+html body .yd-reviews .yd-slider-nav button,html body .yd-reviews .yd-arrow{background:#fff!important;color:#031B3D!important}
+
+/* ---------- Story: light section with faint skyline ---------- */
+html body .yd-story{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFFFFF,#EEF3FA)!important}
+html body .yd-story:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:rgba(3,27,61,.07);-webkit-mask:var(--hx-sky) center bottom/auto 100% repeat-x;mask:var(--hx-sky) center bottom/auto 100% repeat-x;pointer-events:none}
+html body .yd-story .ys-story-mandala{display:none}
+html body .yd-story-box{position:relative;z-index:1}
+html body .yd-story-img{border-radius:999px 999px 16px 16px!important;background:#fff!important;border:2px solid #DDE4EC}
+html body .yd-story-btn{background:#FF6B00!important;color:#fff!important;border-radius:999px!important}
+
+/* ---------- Heritage band (replaces the old India strip) ---------- */
+html body .ys-strip,html body .ys-strip-pic:not(.is-all){display:none!important}
+.hx-band{position:relative;overflow:hidden;background:radial-gradient(1200px 300px at 20% 0%,rgba(255,107,0,.18),transparent 60%),linear-gradient(160deg,#031B3D 0%,#062B5C 100%);color:#fff;padding:56px 0 150px}
+.hx-band:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--ds-tricolor)}
+.hx-band .hx-sky{color:rgba(255,255,255,.10);height:clamp(80px,10vw,150px)}
+.hx-band-row{position:relative;z-index:1;display:grid;grid-template-columns:minmax(280px,1fr) 2fr;gap:40px;align-items:center}
+.hx-band-head .hx-eyebrow{background:rgba(255,255,255,.08);color:#fff}
+.hx-band-title{margin:0;color:#fff;font-size:clamp(26px,3.2vw,42px);line-height:1.12;font-weight:800;letter-spacing:-.02em}
+.hx-band-title em{font-style:normal;color:#FF8A00}
+.hx-band-sub{margin:12px 0 0;color:#DDE4EC;font-size:15px}
+.hx-band-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
+.hx-band-items li>*,.hx-band-items li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;color:#fff;text-decoration:none}
+.hx-band-items li{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px 999px 18px 18px;padding:18px 10px 16px;transition:all .25s;backdrop-filter:blur(2px)}
+.hx-band-items li:hover{background:rgba(255,255,255,.1);border-color:#FF8A00;transform:translateY(-4px)}
+.hx-band-ic{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 5px rgba(255,138,0,.25)}
+.hx-band-ic img,.hx-band-ic svg{width:40px;height:40px;object-fit:contain}
+.hx-band-label{font-weight:700;font-size:14px;line-height:1.25}
+.hx-band.is-center .hx-band-row{grid-template-columns:1fr;text-align:center;justify-items:center}
+@media (max-width:900px){.hx-band{padding:40px 0 110px}.hx-band-row{grid-template-columns:1fr;gap:24px}.hx-band-items{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:480px){.hx-band-items{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- Newsletter: airmail envelope card ---------- */
+html body .yd-news.hx-news{background:#F7F9FC!important;padding:44px 0;border:0}
+html body .yd-news.hx-news .yd-news-mandala{display:none}
+html body .hx-news-card{position:relative;border:8px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,var(--hx-airmail) border-box;padding:30px 34px!important;box-shadow:0 18px 40px rgba(3,27,61,.10);max-width:1180px!important;width:calc(100% - 32px)!important;margin-inline:auto!important}
+html body .hx-news-stamp{position:absolute;top:-18px;left:110px;display:inline-flex;align-items:center;gap:6px;background:#031B3D;color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:8px;outline:2px dashed #FF8A00;outline-offset:-5px}
+html body .hx-news-stamp svg{color:#FF8A00}
+html body .hx-news .yd-news-text h2{color:#031B3D!important}
+html body .hx-news .yd-news-text p{color:#667085!important}
+html body .hx-news .yd-news-ic{background:#FFF3EA!important;color:#FF6B00!important;border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
+html body .hx-news .yd-news-form{border:1.5px solid #DDE4EC;border-radius:999px;background:#fff;overflow:hidden}
+html body .hx-news .yd-news-form input{border:0!important;background:#fff!important;color:#172033}
+html body .hx-news .yd-news-form button{border-radius:999px!important;margin:4px}
+html body .hx-news .yd-news-ok{color:#138A36}
+
+/* ---------- Footer ---------- */
+html body .hx-footer{position:relative;overflow:hidden}
+html body .hx-footer-sky{position:relative;display:block;height:100px;margin:0 0 -30px;color:rgba(255,255,255,.07)}
+html body .hx-footer .yd-footer-grid{position:relative;z-index:1}
+html body .hx-footer .yd-footer-logo{display:inline-block;background:#fff;border-radius:16px;padding:10px 16px;box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+html body .hx-footer .yd-footer-logo img{max-width:200px;display:block}
+html body .hx-footer .yd-social a{transition:transform .2s}
+html body .hx-footer .yd-social a:hover{transform:translateY(-3px)}
+html body .hx-footer .yd-fcol-head span{position:relative;padding-bottom:10px}
+
+/* ---------- Collection page ---------- */
+html body .hx-cbanner{position:relative;overflow:hidden;background:radial-gradient(900px 260px at 85% 0%,rgba(255,107,0,.22),transparent 60%),linear-gradient(160deg,#031B3D,#062B5C)!important;border:0!important;min-height:240px;display:flex;align-items:center;margin-bottom:8px}
+html body .hx-cbanner.has-img{background:#031B3D!important}
+html body .hx-cbanner .hx-sky{color:rgba(255,255,255,.10);height:clamp(70px,8vw,130px)}
+html body .hx-cbanner .ys-cbanner-inner{position:relative;z-index:1;padding:44px 0 90px}
+html body .hx-cbanner h1{color:#fff!important;font-size:clamp(30px,4vw,48px);letter-spacing:-.02em}
+html body .hx-cbanner .ys-cbanner-desc{color:#DDE4EC!important;max-width:560px}
+html body .hx-cbanner .hx-eyebrow{background:rgba(255,255,255,.08);color:#fff}
+html body .hx-cbanner .ys-cbanner-badges li{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.15)}
+html body .hx-cbanner:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--ds-tricolor);z-index:2}
+html body .yd .yd-filters{background:#fff;border:1px solid #DDE4EC;border-radius:20px;padding:18px!important;box-shadow:0 8px 22px rgba(3,27,61,.05)}
+html body .yd .yd-filters h2,html body .yd .yd-filters h3,html body .yd .yd-fl-head,html body .yd .yd-fl summary{color:#031B3D}
+html body .yd .yd-fl{border-color:#EEF2F7!important}
+html body .yd .yd-plp-toolbar,html body .yd .yd-toolbar{background:#F7F9FC;border:1px solid #DDE4EC;border-radius:999px;padding:8px 10px 8px 20px!important}
+
+/* ---------- Brand pages ---------- */
+html body .ys-bhero{position:relative;overflow:hidden;border-radius:24px!important}
+html body .ys-bhero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:rgba(3,27,61,.08);-webkit-mask:var(--hx-sky) center bottom/auto 100% repeat-x;mask:var(--hx-sky) center bottom/auto 100% repeat-x;pointer-events:none}
+html body .ys-bhero .ys-watermark{display:none}
+html body .hx-bhero{position:relative;overflow:hidden;background:radial-gradient(800px 240px at 90% 0%,rgba(255,107,0,.22),transparent 60%),linear-gradient(160deg,#031B3D,#062B5C)!important;border-radius:24px!important;border:0!important;padding-bottom:90px!important}
+html body .hx-bhero .hx-sky{color:rgba(255,255,255,.10);height:110px}
+html body .hx-bhero>*{position:relative;z-index:1}
+html body .hx-bhero .hx-sky{position:absolute;z-index:0}
+html body .hx-bhero h1{color:#fff!important}
+html body .hx-bhero .yd-bhero-tag{color:#FF8A00!important}
+html body .hx-bhero .yd-bhero-desc{color:#DDE4EC!important}
+html body .hx-bhero .yd-bhero-logo{background:#fff!important;border-radius:999px 999px 20px 20px!important;border:4px solid rgba(255,255,255,.2)!important;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+html body .yd-babout{border-radius:22px!important;border:1px solid #DDE4EC!important;background:#F7F9FC!important}
+html body .yd-babout-points span{background:#FFF3EA!important;color:#FF6B00!important;border-radius:50%}
+html body .yd-bcat{border-radius:999px 999px 16px 16px!important;border:1.5px solid #DDE4EC!important;background:#fff!important}
+html body .yd-bcat:hover{border-color:#FF6B00!important}
+html body .ys-allbrands-item{border-radius:999px 999px 14px 14px!important;border:1.5px solid #DDE4EC!important}
+html body .ys-allbrands-item:hover{border-color:#FF6B00!important}
+
+/* ---------- Product page ---------- */
+html body .ys-pdp .yd-gallery-main{border-radius:24px!important;background:radial-gradient(circle at 50% 40%,#FFFFFF 0%,#EEF3FA 100%)!important;border:1px solid #DDE4EC!important}
+html body .ys-pdp .yd-gallery-main img{mix-blend-mode:multiply}
+html body .ys-pdp .yd-gallery-thumbs button,html body .ys-pdp .yd-gallery-thumbs a{border-radius:14px!important;border:2px solid #DDE4EC!important;background:#F7F9FC!important}
+html body .ys-pdp .yd-gallery-thumbs .is-active{border-color:#FF6B00!important}
+html body .ys-pdp .yd-info{background:#fff;border:1px solid #DDE4EC;border-radius:24px;padding:26px!important;box-shadow:0 10px 30px rgba(3,27,61,.06)}
+html body .ys-pdp .yd-vendor{display:inline-block;background:#EEF3FA!important;color:#031B3D!important;border-radius:999px!important;padding:5px 12px!important;font-weight:800}
+html body .ys-pdp .yd-info-title{color:#031B3D;font-size:clamp(24px,2.4vw,32px);letter-spacing:-.01em}
+html body .ys-pdp .yd-info-price{color:#FF6B00!important}
+html body .ys-pdp .yd-offpill{background:#138A36!important;color:#fff!important;border-radius:999px!important}
+html body .ys-pdp .yd-qty{border-radius:999px!important;border-color:#031B3D!important}
+html body .ys-pdp .yd-opt-pills .is-active,html body .ys-pdp .yd-opt-pills input:checked+label{background:#031B3D!important;color:#fff!important;border-color:#031B3D!important}
+html body .ys-pdp .yd-btn.yd-buy-cart,html body .ys-pdp .yd-btn.yd-buy-now{border-radius:999px!important}
+html body .ys-pdp .yd-hl-item,html body .ys-pdp .yd-trust-item{border-radius:16px!important;border:1.5px dashed #C9D3DF!important;background:#fff!important}
+html body .ys-pdp .ys-pdp-ship{position:relative;border:6px solid transparent!important;border-radius:18px!important;background:linear-gradient(#fff,#fff) padding-box,var(--hx-airmail) border-box!important}
+html body .ys-pdp .yd-tabs-nav{background:#F7F9FC;border-radius:999px;padding:5px;display:inline-flex;gap:4px;border:1px solid #DDE4EC}
+html body .ys-pdp .yd-tabs-nav button{border-radius:999px!important;border:0!important;background:transparent!important;color:#031B3D!important}
+html body .ys-pdp .yd-tabs-nav button.is-active{background:#031B3D!important;color:#fff!important}
+html body .ys-pdp .ys-brandcard,html body .ys-pdp .yd-side-brand{border-radius:22px!important;border:1px solid #DDE4EC!important}
+html body .ys-pdp .ys-wa-card{border-radius:22px!important}
+html body .ys-pdp .yd-desc-row,html body .ys-pdp .yd-desc-banner{border-radius:22px!important;overflow:hidden}
+@media (max-width:767px){
+  html body .yd .yd-cat-img{aspect-ratio:auto;height:118px;padding:10px}
+  html body .yd .yd-cat-img img{width:auto;height:88px;max-width:100%}
+  html body .yd .yd-cat h3{font-size:13px}
+  html body .yd .yd-features-grid{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  html body .yd .yd-feature{padding:12px!important;gap:10px!important;flex-direction:column;align-items:flex-start!important}
+  html body .yd .yd-feature-icon{width:42px;height:42px;flex-basis:42px}
+  html body .yd .yd-feature-icon svg{width:22px;height:22px}
+  html body .yd .yd-promo-content{max-width:68%;padding:18px 26px 18px 18px!important}
+  html body .yd .yd-promo h3{font-size:17px;word-break:normal;overflow-wrap:normal}
+  .hx-band{padding:34px 0 90px}
+  .hx-band-items{grid-template-columns:repeat(3,1fr);gap:8px}
+  .hx-band-items li{padding:12px 6px 10px;border-radius:60px 60px 14px 14px}
+  .hx-band-ic{width:46px;height:46px;box-shadow:0 0 0 3px rgba(255,138,0,.25)}
+  .hx-band-ic img,.hx-band-ic svg{width:28px;height:28px}
+  .hx-band-label{font-size:12px}
+  html body .hx-news-card{padding:26px 18px 18px!important}
+  html body .hx-news-stamp{left:50%;transform:translateX(-50%);white-space:nowrap}
+  html body .hx-cbanner .ys-cbanner-inner{padding:30px 0 80px}
+}

@@ -121,11 +121,10 @@ function CatFilter({ page, s }) {
 function CollectionBanner({ s, title, text, banner }) {
   const img = pic(banner);
   return (
-    <section className="yd ys-cbanner" style={{ '--cb-bg': s.banner_bg }}>
-      {img ? <picture><Img className="ys-cbanner-img" src={img} w={2400} sizes="100vw" alt={title} loading="eager" fetchpriority="high" /></picture>
-        : s.use_demo_banner !== false ? <picture className="ys-cbanner-world"><source media="(max-width: 767px)" srcSet={asset('yd-india-world-m.jpg')} /><img className="ys-cbanner-img" src={asset('yd-india-world.jpg')} alt="" width="2400" height="520" loading="eager" fetchpriority="high" /></picture> : null}
-      <span className="ys-watermark" aria-hidden="true" />
+    <section className={`yd ys-cbanner hx-cbanner${img ? ' has-img' : ''}`}>
+      {img ? <picture><Img className="ys-cbanner-img" src={img} w={2400} sizes="100vw" alt={title} loading="eager" fetchpriority="high" /></picture> : <span className="hx-sky" aria-hidden="true" />}
       <div className="yd-wrap ys-cbanner-inner"><div className="ys-cbanner-text">
+        <p className="hx-eyebrow"><span>India</span><Icon name="plane" size={14} /><span>Europe</span></p>
         <h1>{title}</h1>{text ? <div className="ys-cbanner-desc">{nl2br(text)}</div> : null}
         {s.show_badges && s.badges ? <ul className="ys-cbanner-badges">{s.badges.split('\n').filter(Boolean).slice(0, 4).map((b, i) => <li key={i}><Icon name={['award', 'leaf', 'plane', 'shield'][i]} size={16} /><span>{b}</span></li>)}</ul> : null}
         {s.banner_button ? <a className="ys-btn ys-btn-orange" href="#yd-plp-grid">{s.banner_button} <Icon name="arrow" size={18} /></a> : null}
@@ -157,9 +156,9 @@ export function Brand({ page }) {
     <div className="yd yd-plp ys-plp ys-bpage">
       <div className="yd-wrap">
         <Crumbs items={[{ title: 'Brands', url: '/pages/brands' }, { title: b.name }]} />
-        <section className={`yd-bhero ys-bhero-brand${d.background ? ' has-bg' : ''}`} style={d.background ? { '--bhero-bg': `url('${d.background}')` } : undefined}>
+        <section className={`yd-bhero hx-bhero ys-bhero-brand${d.background ? ' has-bg' : ''}`} style={d.background ? { '--bhero-bg': `url('${d.background}')` } : undefined}>
           <div className="yd-bhero-logo">{b.logo ? <Img src={b.logo} w={400} alt={b.name} loading="eager" /> : <img className="yd-brand-fallback" src={asset('yd-logo.png')} alt={b.name} />}</div>
-          <span className="ys-watermark" aria-hidden="true" />
+          <span className="hx-sky" aria-hidden="true" />
           <div className="yd-bhero-text"><h1>{b.name}</h1>{b.tagline ? <p className="yd-bhero-tag">{b.tagline}</p> : null}{d.hero_text || b.description ? <p className="yd-bhero-desc">{d.hero_text || b.description.split(' ').slice(0, 40).join(' ')}</p> : null}
             <a className="yd-btn yd-btn-orange yd-btn-square yd-btn-sm" href="#yd-plp-grid">{d.button_label || `Shop ${b.name}`} <Icon name="chevron" size={16} /></a></div>
           {b.banner ? <div className="yd-bhero-img"><Img src={b.banner} w={1400} alt="" loading="eager" /></div> : null}
