@@ -58,7 +58,7 @@ export async function discountFor(code) {
 export async function totals(cart, ctxIn, opts = {}) {
   let ctx = ctxIn;
   const ids = cart.items.map((x) => x.v);
-  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.variant_count, p.brand_id, p.category_id FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
+  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.variant_count, p.brand_id, p.category_id, br.name AS bname, br.handle AS bhandle FROM variants v JOIN products p ON p.id = v.product_id LEFT JOIN brands br ON br.id = p.brand_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
   const by = new Map(rows.map((r) => [r.id, r]));
   const lines = [], errors = [];
   let subtotal = 0, subtotalBase = 0, taxIn = 0;
@@ -75,7 +75,7 @@ export async function totals(cart, ctxIn, opts = {}) {
     const rate = taxRateOf(ctx, v.tax_class);
     const total = Math.round(unit * q * 100) / 100;
     subtotal += total; subtotalBase += Number(v.price) * (ctx.adj || 1) * pm * q;
-    lines.push({ variantId: v.id, productId: v.product_id, handle: v.handle, title: v.ptitle, variant: v.variant_count > 1 ? v.title : '', sku: v.sku, image: v.image || v.pimage, qty: q, unit, compare: v.compare_at ? showPrice(v.compare_at, ctx, v.tax_class, pm) : null, total, rate, available: variantAvailable(v), stock: v.track && !v.continue_selling ? v.stock : null });
+    lines.push({ variantId: v.id, productId: v.product_id, handle: v.handle, title: v.ptitle, brand: v.bname || '', brandHandle: v.bhandle || '', variant: v.variant_count > 1 ? v.title : '', sku: v.sku, image: v.image || v.pimage, qty: q, unit, compare: v.compare_at ? showPrice(v.compare_at, ctx, v.tax_class, pm) : null, total, rate, available: variantAvailable(v), stock: v.track && !v.continue_selling ? v.stock : null });
   }
   // discount
   let discount = 0, freeShip = false, codeMsg = '';

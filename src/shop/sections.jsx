@@ -8,7 +8,7 @@ const pad = (s) => ({ '--pt': `${s.pt ?? 36}px`, '--pb': `${s.pb ?? 36}px` });
 function Announcement({ s, blocks }) {
   const { layout } = useApp();
   return (
-    <div className="yd yd-ann" style={{ background: s.bg, color: s.color }}>
+    <div className="yd yd-ann dx-ann">
       <div className="yd-wrap yd-ann-row">
         {blocks.map((b, i) => (
           <div className="yd-ann-item" key={i}>
@@ -48,17 +48,18 @@ function Header({ s }) {
     } catch (e) { setLocating(e.message); }
   };
   return (
-    <header className="yd yd-header">
+    <header className="yd yd-header dx-header">
       <div className="yd-wrap yd-header-main">
         <button className="yd-burger" type="button" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={28} /></button>
         <a href="/" className="yd-logo" aria-label={st.name} style={{ '--yd-logo-w': `${s.logo_width || 230}px` }}>
           <img src={asset('yd-logo-europe.svg')} alt={st.name} width={s.logo_width || 230} height={Math.round((s.logo_width || 230) * 0.25)} style={{ width: s.logo_width || 230, height: 'auto' }} />
         </a>
         <span className="hx-tagline" aria-hidden="true">Indian Products<br />Across Europe</span>
+        <SearchBox s={s} />
         {s.show_deliver !== false && (
           <div className={`yd-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
             <button type="button" className="yd-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={layout.countries.length < 2 && !layout.regions?.length} onClick={() => setDeliver(!deliver)}>
-              <span className="yd-deliver-cur"><Flag code={layout.ctx.country} size={26} /></span>
+              <span className="yd-deliver-cur"><Icon name="pin" size={24} /></span>
               <span><small>{s.deliver_label || 'Deliver to'}</small><b>{cn}{layout.ctx.region ? `, ${layout.ctx.region}` : ''}</b></span>
               {layout.countries.length > 1 && <Icon name="chevron" size={14} />}
             </button>
@@ -80,13 +81,12 @@ function Header({ s }) {
             )}
           </div>
         )}
-        <SearchBox s={s} />
-        <div className="hx-lang" title="Prices are shown in the currency of your delivery country"><span>EN</span><b>{layout.ctx.currency} {layout.ctx.symbol && layout.ctx.symbol !== layout.ctx.currency ? layout.ctx.symbol : ''}</b></div>
+        <button type="button" className="hx-lang" title="Prices are shown in the currency of your delivery country" onClick={(e) => { e.stopPropagation(); setDeliver(true); }} data-yd-deliver><span>EN <Icon name="chevron" size={12} /></span><b>{layout.ctx.currency} {layout.ctx.symbol && layout.ctx.symbol !== layout.ctx.currency ? layout.ctx.symbol : ''} <Icon name="chevron" size={12} /></b></button>
         <div className="yd-actions">
           <div className="yd-acc">
             <a className="yd-action" href={layout.customer ? '/account' : '/account/login'}>
               <Icon name="user" size={30} />
-              <span>{layout.customer ? <><b className="yd-acc-name">{layout.customer.name.slice(0, 14)}</b><br />My Account</> : <>Sign In<br />Account</>}</span>
+              <span>{layout.customer ? <><b className="yd-acc-name">{layout.customer.name.slice(0, 14)}</b><br />My Account</> : <>Sign In<br />Account <Icon name="chevron" size={12} /></>}</span>
             </a>
             <div className="yd-acc-drop">
               {layout.customer ? (
@@ -99,7 +99,7 @@ function Header({ s }) {
           {s.show_wishlist !== false && <a className="yd-action yd-wishlink" href="/pages/wishlist"><Icon name="heart" size={28} />{wishlist.count > 0 && <i className="yd-wish-count">{wishlist.count}</i>}<span>Wishlist</span></a>}
           <a className="yd-action yd-cart" href="/cart" aria-label="Cart" onClick={(e) => { e.preventDefault(); cart.open(); }}>
             <span className="yd-cart-ic"><Icon name="cart" size={30} /><span className="yd-cart-count">{cart.count}</span></span>
-            {s.cart_label ? <span className="yd-cart-label">{s.cart_label.split(' ')[0]}{s.cart_label.includes(' ') && <><br />{s.cart_label.split(' ').slice(1).join(' ')}</>}</span> : null}
+            <span className="yd-cart-label">Cart</span>
           </a>
         </div>
       </div>
@@ -126,7 +126,7 @@ function Header({ s }) {
             </ul>
           </div>
           <MenuRow menu={menu} />
-          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}>{/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label} <Icon name="percent" size={16} /></a> : null}
+          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}>{/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label} <b className="dx-pct">%</b></a> : null}
         </div>
       </nav>
     </header>
@@ -653,7 +653,7 @@ function Footer({ s, blocks }) {
   return (
     <>
       {page?.type === 'home' ? <WhyEurope name={layout.store.name} /> : null}
-      {s.show_news !== false ? (
+      {s.show_news !== false && page?.type === 'home' ? (
         <div className="yd yd-news hx-news">
           <div className="yd-wrap yd-news-row hx-news-card">
             <div className="yd-news-text"><span className="yd-news-ic"><Icon name="mail" size={34} /></span><div><h2>{s.news_heading}</h2>{s.news_text ? <p>{s.news_text}</p> : null}</div></div>
@@ -666,19 +666,18 @@ function Footer({ s, blocks }) {
           </div>
         </div>
       ) : null}
-      <footer className={`yd yd-footer hx-footer${s.dark ? ' is-dark' : ''}`} style={{ '--yd-foot-bg': s.bg, '--yd-foot-text': s.text_color, '--yd-foot-head': s.heading_color, '--yd-bar-bg': s.bar_bg, '--yd-bar-text': s.bar_text }}>
+      <footer className={`yd yd-footer hx-footer dx-footer${s.dark ? ' is-dark' : ''}`} style={{ '--yd-foot-bg': s.bg, '--yd-foot-text': s.text_color, '--yd-foot-head': s.heading_color, '--yd-bar-bg': s.bar_bg, '--yd-bar-text': s.bar_text }}>
         <span className="hx-sky hx-footer-sky" aria-hidden="true" />
         <div className="yd-wrap yd-footer-grid">
           <div className="yd-footer-brand">
-            <a href="/" className="yd-footer-logo"><img src={asset('yd-logo-europe-white.svg')} alt={layout.store.name} width={s.logo_width || 200} style={{ width: s.logo_width || 200, height: 'auto' }} /></a>
-            {s.tagline ? <span className="yd-footer-tag">{s.tagline}</span> : null}
+            <div className="dx-flogo"><a href="/" className="yd-footer-logo"><img src={asset('yd-logo-europe-white.svg')} alt={layout.store.name} width="200" height="58" /></a><span className="dx-ftag">Indian Products<br />Across Europe</span></div>
             <p className="yd-footer-about">{s.about}</p>
-            <div className="yd-social">
-              {s.facebook ? <a href={s.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Icon name="facebook" size={34} /></a> : null}
-              {s.instagram ? <a href={s.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Icon name="instagram" size={34} /></a> : null}
-              {s.youtube ? <a href={s.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Icon name="youtube" size={34} /></a> : null}
-              {s.pinterest ? <a href={s.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest"><Icon name="pinterest" size={34} /></a> : null}
-              {wa ? <a className="yd-social-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#25d366" /><path fill="#fff" d="M17 8.2a8.7 8.7 0 0 0-7.5 13.2L8.3 25.8l4.5-1.2A8.7 8.7 0 1 0 17 8.2Zm0 15.9a7.2 7.2 0 0 1-3.7-1l-.3-.2-2.6.7.7-2.6-.2-.3A7.2 7.2 0 1 1 17 24.1Zm4-5.4c-.2-.1-1.3-.6-1.5-.7-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a5.9 5.9 0 0 1-2.9-2.6c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.6 2.6 0 0 0-.8 1.9 4.5 4.5 0 0 0 1 2.4 10.3 10.3 0 0 0 4 3.5c1.5.6 2 .7 2.8.6a2.3 2.3 0 0 0 1.5-1.1 1.9 1.9 0 0 0 .1-1.1c0-.1-.2-.2-.4-.3Z" /></svg></a> : null}
+            <div className="yd-social dx-social">
+              {s.facebook ? <a href={s.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8.6v-7.7H10v-3h2.6V9.1c0-2.6 1.6-4 3.9-4l2.3.1v2.7h-1.6c-1.3 0-1.5.6-1.5 1.5v1.9h3l-.4 3h-2.6V22H20a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" /></svg></a> : null}
+              {s.instagram ? <a href={s.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 2c-2.7 0-3 0-4.1.1C4.3 2.2 2.2 4.3 2.1 7.9 2 9 2 9.3 2 12s0 3 .1 4.1c.1 3.6 2.2 5.7 5.8 5.8 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c3.6-.1 5.7-2.2 5.8-5.8.1-1.1.1-1.4.1-4.1s0-3-.1-4.1c-.1-3.6-2.2-5.7-5.8-5.8C15 2 14.7 2 12 2zm0 1.8c2.7 0 3 0 4 .1 2.6.1 3.9 1.4 4 4 .1 1 .1 1.4.1 4.1s0 3-.1 4c-.1 2.6-1.4 3.9-4 4-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.6-.1-3.9-1.4-4-4-.1-1-.1-1.3-.1-4s0-3 .1-4c.1-2.6 1.4-3.9 4-4 1-.1 1.3-.1 4-.1z" /></svg></a> : null}
+              {s.youtube ? <a href={s.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z" /></svg></a> : null}
+              {s.pinterest ? <a href={s.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.4 1.8-2.4.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.1-1.9 3.1-4.6 0-2.4-1.7-4.1-4.2-4.1a4.3 4.3 0 0 0-4.5 4.3c0 .9.3 1.8.7 2.3l.1.4-.3 1.1c0 .2-.2.3-.4.2-1.3-.6-2.1-2.5-2.1-4 0-3.2 2.4-6.2 6.8-6.2 3.6 0 6.3 2.5 6.3 5.9 0 3.5-2.2 6.4-5.3 6.4-1 0-2-.5-2.3-1.2l-.6 2.4c-.2.9-.9 2-1.3 2.7A10 10 0 1 0 12 2z" /></svg></a> : null}
+              {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.2-.2-1.2-1.6-1.2-3.1s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.4z" /></svg></a> : null}
             </div>
           </div>
           <div className="yd-footer-cols">
@@ -688,6 +687,18 @@ function Footer({ s, blocks }) {
                 <ul className="yd-fcol-list">{(b.settings.links?.length ? b.settings.links.map((x) => [x.title, x.url]) : lines(b.settings.fallback)).map(([t, u], j) => <li key={j}><a href={u || `/search?q=${encodeURIComponent(t)}`}>{t}</a></li>)}</ul>
               </div>
             ))}
+            {page?.type !== 'home' && s.show_news !== false ? (
+              <div className="yd-fcol dx-fnews">
+                <div className="yd-fcol-head"><span>Stay Updated</span></div>
+                <p>Subscribe to get latest offers, new arrivals and exclusive deals.</p>
+                <form className="dx-fnews-form" onSubmit={sub}>
+                  {news.done ? <p className="yd-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>
+                    <input type="email" required autoComplete="email" aria-label="Email" placeholder="Enter your email address" value={news.email} onChange={(e) => setNews({ ...news, email: e.target.value })} />
+                    <button type="submit" aria-label="Subscribe"><Icon name="arrow" size={18} /></button></>}
+                </form>
+                {news.err ? <p className="yd-news-err">{news.err}</p> : null}
+              </div>
+            ) : null}
           </div>
         </div>
         <span className="hx-wave" aria-hidden="true" />
@@ -699,10 +710,19 @@ function Footer({ s, blocks }) {
     </>
   );
 }
-function PayIcons({ list }) {
-  const names = String(list || 'visa,master,american_express,paypal,apple_pay,google_pay').split(',').map((x) => x.trim()).filter(Boolean);
-  const label = { visa: 'VISA', master: 'Mastercard', american_express: 'AMEX', paypal: 'PayPal', apple_pay: ' Pay', google_pay: 'G Pay', klarna: 'Klarna', discover: 'Discover' };
-  return <>{names.map((n) => <span key={n} className="yd-paytxt">{label[n] || n}</span>)}</>;
+export function PayIcons({ list }) {
+  const names = String(list || 'visa,master,paypal,apple_pay,google_pay,klarna').split(',').map((x) => x.trim()).filter(Boolean);
+  const mark = {
+    visa: <b className="pm pm-visa">VISA</b>,
+    master: <b className="pm pm-master" aria-label="Mastercard"><i /><i /></b>,
+    american_express: <b className="pm pm-amex">AMEX</b>,
+    paypal: <b className="pm pm-paypal"><em>Pay</em>Pal</b>,
+    apple_pay: <b className="pm pm-apple"><svg viewBox="0 0 14 17" width="12" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 9c0-2 1.7-3 1.8-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.7-2.7-.7C3.1 4.5 1.8 5.3 1 6.6c-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.1-.8-2.1-3.7zM9.6 3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z" /></svg>Pay</b>,
+    google_pay: <b className="pm pm-gpay"><span>G</span>Pay</b>,
+    klarna: <b className="pm pm-klarna">Klarna.</b>,
+    discover: <b className="pm pm-disc">DISCOVER</b>,
+  };
+  return <>{names.map((n) => <span key={n} className="yd-paytxt dx-pay">{mark[n] || n}</span>)}</>;
 }
 
 function BottomNav({ s, blocks }) {

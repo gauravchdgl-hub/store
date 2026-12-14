@@ -3,7 +3,7 @@ import { db, now } from './db.js';
 import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, setCookie, parseCookies, readBody, randomId } from './util.js';
 import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
-import { suggest } from './catalog.js';
+import { suggest, productCards } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
 import { payMethods, paypalCheckout } from './payments.js';
 import { createOrder, stripeCheckout, verifyStripe, markPaid, markFailed, refundOrder, metaEvent, sendMail } from './orders.js';
@@ -46,6 +46,12 @@ export async function handleShopApi(req, res, path, query) {
         const { path: _x, ...rest } = query;
         const data = await loadPage(p.split('?')[0], rest, ctx, user);
         return send(data, data.status || 200);
+      }
+      case 'GET /recommend': {
+        // bestsellers for "You May Also Like" (cart page)
+        const { out } = await import('./loaders.js');
+        const list = await productCards('p.available = 1', [], 'p.sold DESC, p.id DESC', 12);
+        return send({ products: list.map((c) => out(c, ctx)) });
       }
       case 'GET /suggest': {
         const r = await suggest(query.q);

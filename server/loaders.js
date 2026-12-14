@@ -109,7 +109,7 @@ export async function sections(list, ctx) {
 export async function layout(ctx, user, cartCount) {
   const s = settings();
   return {
-    store: { name: s.store_name, logo: s.logo, logoWhite: s.logo_white, whatsapp: s.whatsapp, cardBtn: s.card_btn, colors: { navy: brandColor(s.color_navy), orange: brandColor(s.color_orange), cream: brandColor(s.color_cream), text: brandColor(s.color_text) }, cartNote: s.cart_note, freeShipBar: s.free_ship_bar === '1' },
+    store: { name: s.store_name, logo: s.logo, logoWhite: s.logo_white, whatsapp: s.whatsapp, email: s.store_email || '', phone: s.store_phone || s.whatsapp || '', cardBtn: s.card_btn, colors: { navy: brandColor(s.color_navy), orange: brandColor(s.color_orange), cream: brandColor(s.color_cream), text: brandColor(s.color_text) }, cartNote: s.cart_note, freeShipBar: s.free_ship_bar === '1' },
     header: await sections(template('header'), ctx),
     footer: await sections(template('footer'), ctx),
     menu: menu('main-menu'),
@@ -202,7 +202,7 @@ export async function loadPage(path, query, ctx, user) {
     const vr = await db.get("SELECT COUNT(*) AS n, AVG(rating) AS avg FROM reviews WHERE product_id = ? AND status = 'approved'", [p.id]).catch(() => null);
     if (vr && Number(vr.n) > 0) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Math.round(Number(vr.avg) * 10) / 10, reviewCount: Number(vr.n), bestRating: 5, worstRating: 1 };
     return {
-      type: 'product', product: { id: p.id, handle: p.handle, title: p.title, body: p.body_html, info: p.info, tax: p.tax_class, optionNames: p.optionNames, images: p.images, rating: p.rating ? Number(p.rating) : null, ratingCount: p.rating_count, tags: p.tags,
+      type: 'product', product: { id: p.id, handle: p.handle, title: p.title, sold: Number(p.sold || 0), body: p.body_html, info: p.info, tax: p.tax_class, optionNames: p.optionNames, images: p.images, rating: p.rating ? Number(p.rating) : null, ratingCount: p.rating_count, tags: p.tags,
         brand: p.brand ? { name: p.brand.name, handle: p.brand.handle, logo: p.brand.logo, banner: p.brand.banner, description: p.brand.description, about: p.brand.data?.about_image || '' } : null },
       variants, selected: (vsel || first)?.id, trail: p.trail.map((t) => ({ title: t.title, handle: t.handle })), related: cards(related, ctx), sections: main,
       seo: seo({ title: p.seo_title || `${p.title}${p.brand ? '' : ''} – ${s.store_name}`, description: desc, path: url, image: p.image, type: 'product', jsonld: [ld, crumbsLd([{ name: 'Home', url: '/' }, ...p.trail.map((t) => ({ name: t.title, url: `/collections/${t.handle}` })), { name: p.title, url }])] }),

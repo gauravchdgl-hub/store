@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AddressInput } from './places.jsx';
 import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
-import { Sections, Section } from './sections.jsx';
+import { Sections, Section, PayIcons } from './sections.jsx';
 import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
 
 // ================= home =================
@@ -45,11 +45,8 @@ function Listing({ list, base, title, s, extraCats, hideBrands }) {
   return (
     <div className={`yd-plp-layout`} id="yd-plp-grid">
       <aside className="yd-filters">
-        <div className="yd-filters-head"><b>{s.filters_title || 'Filters'}</b>{any ? <a className="ys-clearall" href={base} onClick={(e) => { e.preventDefault(); go({ brand: '', min: '', max: '', stock: '', tag: '' }); }}>Clear All</a> : <span className="ys-clearall is-off">Clear All</span>}<button type="button" onClick={() => setOpen(false)} aria-label="Close"><Icon name="close" size={24} /></button></div>
+        <div className="yd-filters-head"><b>{!s.filters_title || /^filters?$/i.test(s.filters_title) ? 'Filter Products' : s.filters_title}</b>{any ? <a className="ys-clearall" href={base} onClick={(e) => { e.preventDefault(); go({ brand: '', min: '', max: '', stock: '', tag: '' }); }}>Clear All</a> : <span className="ys-clearall is-off">Clear All</span>}<button type="button" onClick={() => setOpen(false)} aria-label="Close"><Icon name="close" size={24} /></button></div>
         <div className="yd-filters-form">
-          <details className="yd-fgroup" open><summary>{s.avail_title || 'Availability'} <Icon name="chevron" size={18} /></summary>
-            <ul className="yd-fl"><li><label className={`yd-check${f.stock ? ' is-on' : ''}`}><input type="checkbox" checked={!!f.stock} onChange={() => go({ stock: f.stock ? '' : '1' })} /><i /><span className="yd-check-t">In stock</span><em>({list.facets.inStock})</em></label></li></ul>
-          </details>
           {extraCats}
           {!hideBrands && list.facets.brands.length ? (
             <details className="yd-fgroup" open><summary>{s.brand_title || 'Brand'} <Icon name="chevron" size={18} /></summary>
@@ -58,7 +55,7 @@ function Listing({ list, base, title, s, extraCats, hideBrands }) {
               {brands.length > n && !bq ? <button type="button" className={`yd-more${more.b ? ' is-open' : ''}`} onClick={() => setMore({ ...more, b: !more.b })}><span>{more.b ? 'View Less' : 'View More'}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></button> : null}
             </details>
           ) : null}
-          <details className="yd-fgroup" open><summary>{s.price_title || 'Price Range'} <Icon name="chevron" size={18} /></summary>
+          <details className="yd-fgroup" open><summary>{!s.price_title || /price range/i.test(s.price_title) ? 'Price' : s.price_title} <Icon name="chevron" size={18} /></summary>
             <div className="yd-range">
               <div className="yd-range-track"><span style={{ left: `${(range[0] / max) * 100}%`, right: `${100 - (range[1] / max) * 100}%` }} />
                 <input type="range" min="0" max={max} step="1" value={range[0]} aria-label="Min price" onChange={(e) => setRange([Math.min(+e.target.value, range[1]), range[1]])} onMouseUp={() => go({ min: range[0] > 0 ? range[0] : '' })} onTouchEnd={() => go({ min: range[0] > 0 ? range[0] : '' })} onKeyUp={() => go({ min: range[0] > 0 ? range[0] : '' })} />
@@ -66,6 +63,9 @@ function Listing({ list, base, title, s, extraCats, hideBrands }) {
               </div>
               <div className="yd-range-vals"><span>{money(range[0]).replace(/[.,]00$/, '')}</span><span>{money(range[1]).replace(/[.,]00$/, '')}<i>{range[1] >= max ? '+' : ''}</i></span></div>
             </div>
+          </details>
+          <details className="yd-fgroup" open><summary>{s.avail_title || 'Availability'} <Icon name="chevron" size={18} /></summary>
+            <ul className="yd-fl"><li><label className={`yd-check${f.stock ? ' is-on' : ''}`}><input type="checkbox" checked={!!f.stock} onChange={() => go({ stock: f.stock ? '' : '1' })} /><i /><span className="yd-check-t">In stock</span><em>({list.facets.inStock})</em></label></li></ul>
           </details>
           {list.facets.tags.length ? (
             <details className="yd-fgroup" open><summary>{s.offer_title || 'Discount'} <Icon name="chevron" size={18} /></summary>
@@ -77,7 +77,7 @@ function Listing({ list, base, title, s, extraCats, hideBrands }) {
       <div className="yd-plp-main">
         <div className="yd-toolbar ys-toolbar">
           <button type="button" className="yd-filterbtn" onClick={() => setOpen(true)}><Icon name="menu" size={20} /> Filters</button>
-          <h2 className="ys-toolbar-title">{title} <small>({list.total.toLocaleString('en-US')} Products)</small></h2>
+          <h2 className="ys-toolbar-title">{title} <small>({list.total.toLocaleString('en-US')})</small></h2>
           <label className="yd-sort"><span>Sort by:</span><select value={f.sort} onChange={(e) => go({ sort: e.target.value })}>{list.sortOptions.map(([v, l]) => <option key={v} value={v === 'best-selling' && !f.sort ? '' : v}>{l}</option>)}</select></label>
           <div className="yd-viewtoggle" role="group" aria-label="View"><button type="button" className={view === 'grid' ? 'is-on' : ''} aria-pressed={view === 'grid'} aria-label="Grid view" onClick={() => setV('grid')}><Icon name="grid" size={18} /></button><button type="button" className={view === 'list' ? 'is-on' : ''} aria-pressed={view === 'list'} aria-label="List view" onClick={() => setV('list')}><Icon name="menu" size={18} /></button></div>
         </div>
@@ -163,12 +163,14 @@ export function Brand({ page }) {
     <div className="yd yd-plp ys-plp ys-bpage">
       <div className="yd-wrap">
         <Crumbs items={[{ title: 'Brands', url: '/pages/brands' }, { title: b.name }]} />
-        <section className={`yd-bhero hx-bhero ys-bhero-brand${d.background ? ' has-bg' : ''}`} style={d.background ? { '--bhero-bg': `url('${d.background}')` } : undefined}>
-          <div className="yd-bhero-logo">{b.logo ? <Img src={b.logo} w={400} alt={b.name} loading="eager" /> : <img className="yd-brand-fallback" src={asset('yd-logo.png')} alt={b.name} />}</div>
-          <span className="hx-sky" aria-hidden="true" />
-          <div className="yd-bhero-text"><h1>{b.name}</h1>{b.tagline ? <p className="yd-bhero-tag">{b.tagline}</p> : null}{d.hero_text || b.description ? <p className="yd-bhero-desc">{d.hero_text || b.description.split(' ').slice(0, 40).join(' ')}</p> : null}
-            <a className="yd-btn yd-btn-orange yd-btn-square yd-btn-sm" href="#yd-plp-grid">{d.button_label || `Shop ${b.name}`} <Icon name="chevron" size={16} /></a></div>
-          {b.banner ? <div className="yd-bhero-img"><Img src={b.banner} w={1400} alt="" loading="eager" /></div> : null}
+        <section className="dx-bhero">
+          <div className="dx-bhero-logo">{b.logo ? <Img src={b.logo} w={400} alt={b.name} loading="eager" /> : <img src={asset('yd-logo-europe.svg')} alt={b.name} />}</div>
+          <div className="dx-bhero-text">
+            <h1>{b.name}</h1>
+            {d.hero_text || b.description || b.tagline ? <p>{d.hero_text || (b.description ? b.description.split(' ').slice(0, 42).join(' ') : b.tagline)}</p> : null}
+            <ul className="dx-bhero-feats">{(points.length >= 2 ? points.map((x, i) => [['leaf', 'plant', 'checkcircle', 'award'][i], x.t]) : [['leaf', 'Authentic Products'], ['shield', 'Quality Assured'], ['checkcircle', 'Trusted Indian Brand'], ['truck', 'Fast Delivery']]).slice(0, 4).map(([ic, t], i) => <li key={i}><Icon name={ic} size={34} /><span>{t}</span></li>)}</ul>
+          </div>
+          {b.banner ? <div className="dx-bhero-img"><Img src={b.banner} w={900} alt="" loading="eager" /></div> : null}
         </section>
         {about || points.length ? (
           <section className="yd-babout">
@@ -291,6 +293,7 @@ export function Product({ page }) {
             <div className={`yd-gallery${images.length > 1 ? '' : ' is-single'}`}>
               <div className="yd-gallery-thumbs">{images.length > 1 && images.map((im, i) => <button type="button" key={i} className={`yd-thumb${i === img ? ' is-active' : ''}`} aria-label={`Media ${i + 1}`} onClick={() => setImg(i)}><Img src={im.url} w={160} alt="" /></button>)}</div>
               <div className="yd-gallery-main">
+                <button type="button" className={`hx-img-wish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label="Add to wishlist" onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={22} /></button>
                 {images.map((im, i) => <div className={`yd-gallery-slide${i === img ? ' is-active' : ''}`} key={i}>{im.url ? <Img src={im.url} w={1200} widths={[600, 900, 1200, 1600]} sizes="(min-width:990px) 50vw, 100vw" alt={(im.alt || p.title).split('#')[0]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} /> : <img src={asset('yd-product-1.jpg')} alt="" />}</div>)}
                 {images.length > 1 ? <><button type="button" className="yd-gallery-nav prev" aria-label="Previous" onClick={() => setImg((img - 1 + images.length) % images.length)}>‹</button><button type="button" className="yd-gallery-nav next" aria-label="Next" onClick={() => setImg((img + 1) % images.length)}>›</button></> : null}
               </div>
@@ -302,28 +305,28 @@ export function Product({ page }) {
             {s.show_vendor !== false && p.brand ? <a className="yd-vendor" href={`/pages/brand/${p.brand.handle}`}>{p.brand.name}</a> : null}
             <h1 className="yd-info-title">{p.title}</h1>
             {info.subtitle ? <p className="yd-info-sub">{info.subtitle}</p> : null}
-            {p.rating ? <a href="#yd-reviews" className="yd-stars ys-info-rating"><Stars value={p.rating} size={18} cls="" /><b>{Number(p.rating).toFixed(1)}</b>{p.ratingCount ? <small>({p.ratingCount} Reviews)</small> : null}</a> : null}
-            {p.sold > 0 || p.rating ? <div className="hx-pdp-meta">{p.sold > 0 ? <span>{p.sold >= 1000 ? `${Math.floor(p.sold / 1000)},000+` : p.sold >= 100 ? `${Math.floor(p.sold / 100) * 100}+` : p.sold} sold</span> : null}{p.sold >= 50 ? <b className="hx-best">Bestseller</b> : null}</div> : null}
+            <div className="hx-rate-row">{p.rating ? <a href="#yd-reviews" className="yd-stars ys-info-rating"><Stars value={p.rating} size={18} cls="" /><b>{Number(p.rating).toFixed(1)}</b>{p.ratingCount ? <small>({p.ratingCount} Reviews)</small> : null}</a> : null}
+            {p.sold > 0 || p.rating ? <div className="hx-pdp-meta">{p.sold > 0 ? <span>{p.sold >= 1000 ? `${Math.floor(p.sold / 1000)},000+` : p.sold >= 100 ? `${Math.floor(p.sold / 100) * 100}+` : p.sold} sold</span> : null}{p.sold >= 50 ? <b className="hx-best">Bestseller</b> : null}</div> : null}</div>
             <div className="yd-info-price"><b>{money(v.price)}</b>{off > 0 ? <s>{money(v.compare)}</s> : null}{off > 0 ? <span className="yd-offpill">Save {off}%</span> : null}</div>
             <p className="yd-info-tax">{layout.ctx.taxIncluded ? `Inclusive of ${layout.ctx.taxLabel}` : `${layout.ctx.taxLabel} calculated at checkout`} · {layout.ctx.countryName}</p>
             <form className="yd-form" onSubmit={(e) => { e.preventDefault(); add(false); }}>
               {page.variants.length > 1 ? (p.optionNames.length ? p.optionNames : ['Size']).map((name, oi) => {
                 const values = [...new Set(page.variants.map((x) => x.options[oi]).filter(Boolean))].filter((x) => !/offer/i.test(x));
                 return (
-                  <div className="yd-opt" key={oi}><div className="yd-opt-label">{name}</div>
+                  <div className="yd-opt" key={oi}><div className="yd-opt-label">{name}: <b>{v.options[oi]}</b></div>
                     <div className="yd-opt-pills" role="radiogroup" aria-label={name}>{values.map((val) => {
                       // the variant this pill leads to, keeping the other choices (e.g. 1 kg + Pack of 2)
                       const want = [...(v.options || [])]; want[oi] = val;
                       const pv = page.variants.find((x) => x.options.every((o, k) => o === want[k]));
                       const na = !pv; // this combination does not exist
-                      return <button type="button" role="radio" aria-checked={v.options[oi] === val} key={val} className={`yd-pill${v.options[oi] === val ? ' is-active' : ''}${pv && !pv.available ? ' is-soldout' : ''}${na ? ' is-na' : ''}`} onClick={() => selectOpt(oi, val)}><strong>{val}</strong>{pv && (single || pv.price !== v.price) ? <small>{money(pv.price)}</small> : null}{single && pv ? <em className="hx-pill-price">{money(pv.price)}</em> : null}</button>;
+                      return <button type="button" role="radio" aria-checked={v.options[oi] === val} key={val} className={`yd-pill${v.options[oi] === val ? ' is-active' : ''}${pv && !pv.available ? ' is-soldout' : ''}${na ? ' is-na' : ''}`} onClick={() => selectOpt(oi, val)}><strong>{val}</strong>{pv && (single || pv.price !== v.price) ? <small>{money(pv.price)}</small> : null}</button>;
                     })}</div>
                   </div>
                 );
               }) : null}
               <div className="yd-qtyrow">
                 <div><div className="yd-opt-label">Quantity</div><div className="yd-qty"><button type="button" aria-label="Decrease" onClick={() => setQty(Math.max(1, qty - 1))}>−</button><input type="number" value={qty} min="1" aria-label="Quantity" onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} /><button type="button" aria-label="Increase" onClick={() => setQty(qty + 1)}>+</button></div></div>
-                <div className="yd-stock">{v.available ? <><span className="ok"><Icon name="check" size={16} /> In Stock</span> <span>{v.stock != null && v.stock < 10 ? `Only ${v.stock} left` : s.ready_text || 'Ready to Ship'}</span></> : <span className="no">Out of Stock</span>}</div>
+                <div className="yd-stock">{v.available ? <><span className="ok"><Icon name="check" size={16} /> In Stock</span> {v.stock != null && v.stock < 15 ? <span className="hx-left"><Icon name="flame" size={16} /> Only {v.stock} left!</span> : <span>{s.ready_text || 'Ready to Ship'}</span>}</> : <span className="no">Out of Stock</span>}</div>
               </div>
               <div className="yd-buy">
                 <button type="submit" className="yd-btn yd-buy-cart" disabled={!v.available || busy}><Icon name="cart" size={20} /> <span>{v.available ? (busy ? 'Adding…' : 'Add to Cart') : 'Sold Out'}</span></button>
@@ -350,9 +353,11 @@ export function Product({ page }) {
           <div className="yd-tabs">
             <div className="yd-tabs-nav" role="tablist">{tabs.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'is-active' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
             <div className={`yd-tabs-panel${tab === 'desc' ? ' is-active' : ''}`}>
-              <h3 className="ys-desc-h"><Mark size={24} />{s.desc_title || 'Product Description'}</h3>
+              <div className="hx-about"><div className="hx-about-text">
+              <h3 className="ys-desc-h">{s.desc_title && !/product description/i.test(s.desc_title) ? s.desc_title : 'About this Product'}</h3>
               <Html className="rte yd-desc-text" html={p.body} />
               {kp.length ? <div className="yd-desc-row"><ul className="yd-checks">{kp.map((k, i) => <li key={i}>{k}</li>)}</ul></div> : null}
+              </div><div className="hx-about-banner"><img src={asset('yd-desc-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" /></div></div>
             </div>
             {info.ingredients ? <div className={`yd-tabs-panel${tab === 'ing' ? ' is-active' : ''}`}><h3>{s.ing_title || 'Ingredients'}</h3><div className="rte yd-desc-text">{nl2br(info.ingredients)}</div></div> : null}
             {info.nutrition_facts ? <div className={`yd-tabs-panel${tab === 'nut' ? ' is-active' : ''}`}><h3>Nutrition Facts</h3><div className="rte yd-desc-text">{nl2br(info.nutrition_facts)}</div></div> : null}
@@ -397,61 +402,83 @@ export function Product({ page }) {
 }
 
 // ================= cart =================
+function CartRecs() {
+  const [list, setList] = useState(null);
+  useEffect(() => { api('/recommend').then((r) => setList(r.products || [])).catch(() => setList([])); }, []);
+  if (!list?.length) return null;
+  return (
+    <section className="dx-recs"><h2><i aria-hidden="true" />You May Also Like</h2>
+      <Slider trackClass="yd-products-grid">{list.slice(0, 10).map((p) => <ProductCard key={p.id} p={p} />)}</Slider>
+    </section>
+  );
+}
+
 export function Cart() {
-  const { cart, layout } = useApp();
+  const { cart, layout, wishlist } = useApp();
   const money = useMoney();
   const t = cart.data;
   const [code, setCode] = useState('');
   useEffect(() => { cart.refresh(); }, []);
   if (!t) return <div className="yd yd-cpage"><div className="yd-wrap" style={{ padding: 60 }}>Loading…</div></div>;
-  const pct = t.freeOver ? Math.min(100, Math.round((t.subtotal / t.freeOver) * 100)) : 0;
+  const later = async (l) => { if (!wishlist.has(l.handle)) wishlist.toggle(l.handle); await cart.update(l.variantId, 0); };
   return (
-    <div className="yd yd-cpage yd-cartpage"><div className="yd-wrap">
+    <div className="yd yd-cpage yd-cartpage dx-cart"><div className="yd-wrap">
       <Crumbs items={[{ title: 'Your Cart' }]} />
-      <div className="yd-cart-hero" style={{ '--yd-cart-hero': `url('${asset('yd-cart-banner.png')}')` }}><span className="yd-cart-hero-ic"><Icon name="cart" size={56} /></span><div><h1 className="yd-cart-title">Your Cart</h1><p>Review your items and proceed to checkout.</p></div></div>
+      <h1 className="dx-cart-title"><Icon name="cart" size={40} /> Your Shopping Cart <small>({t.count} {t.count === 1 ? 'Item' : 'Items'})</small></h1>
       {t.errors.map((e, i) => <p className="yd-minmsg" key={i}>{e}</p>)}
       {!t.lines.length ? (
-        <div className="yd-ccard yd-cart-empty"><span className="yd-srch-icon"><Icon name="cart" size={40} /></span><h2>Your cart is empty</h2><p>Looks like you haven't added anything yet. Explore our authentic Indian groceries and brands.</p><a className="yd-btn yd-btn-orange" href="/collections/all">Start Shopping <Icon name="arrow" size={20} /></a></div>
+        <div className="yd-ccard yd-cart-empty"><span className="yd-srch-icon"><Icon name="cart" size={40} /></span><h2>Your cart is empty</h2><p>Looks like you haven't added anything yet. Explore our authentic Indian groceries and brands.</p><a className="yd-btn yd-btn-orange" href="/collections/all">Start Shopping <Icon name="arrow" size={18} /></a></div>
       ) : (
-        <div className="yd-cart-layout">
-          <div className="yd-cart-left">
-            <div className="yd-ccard yd-ctable">
-              <div className="yd-ctable-head"><span>Product</span><span>Price</span><span>Quantity</span><span>Total</span><span /></div>
+        <div className="dx-cart-grid">
+          <div className="dx-cart-left">
+            <div className="dx-ctable">
+              <div className="dx-ctable-head"><span>Product</span><span /><span>Price</span><span>Quantity</span><span>Total</span></div>
               {t.lines.map((l) => {
-                const off = l.compare && l.compare > l.unit ? Math.floor(((l.compare - l.unit) * 100) / l.compare) : 0;
+                const off = l.compare && l.compare > l.unit ? Math.round(((l.compare - l.unit) * 100) / l.compare) : 0;
                 return (
-                  <div className="yd-crow" key={l.variantId}>
-                    <a className="yd-crow-img" href={`/products/${l.handle}`}><Img src={l.image} w={220} alt={l.title} /></a>
-                    <div className="yd-crow-info"><a href={`/products/${l.handle}`} className="yd-crow-title">{l.title}</a>{l.variant ? <p className="yd-crow-meta">{l.variant}</p> : null}{l.available ? <span className="yd-instock"><Icon name="check" size={14} /> In Stock</span> : <span className="yd-outstock">Out of stock</span>}</div>
-                    <div className="yd-crow-price"><b>{money(l.unit)}</b>{off ? <><s>{money(l.compare)}</s><em className="yd-offtag">{off}% OFF</em></> : null}</div>
-                    <div className="yd-crow-qty"><div className="yd-qty yd-qty-cart"><button type="button" aria-label="Decrease quantity" onClick={() => cart.update(l.variantId, l.qty - 1)}><Icon name="minus" size={18} /></button><input type="number" min="0" value={l.qty} aria-label={`Quantity for ${l.title}`} onChange={(e) => cart.update(l.variantId, Number(e.target.value))} /><button type="button" aria-label="Increase quantity" onClick={() => cart.update(l.variantId, l.qty + 1)}><Icon name="plus" size={18} /></button></div></div>
-                    <div className="yd-crow-total"><b>{money(l.total)}</b>{off ? <s>{money(l.compare * l.qty)}</s> : null}</div>
-                    <button type="button" className="yd-crow-del" aria-label={`Remove ${l.title}`} onClick={() => cart.update(l.variantId, 0)}><Icon name="trash" size={22} /></button>
+                  <div className="dx-crow" key={l.variantId}>
+                    <div className="dx-crow-prod">
+                      <a className="dx-crow-img" href={`/products/${l.handle}`}><Img src={l.image} w={220} alt={l.title} /></a>
+                      <div className="dx-crow-info">
+                        <a href={`/products/${l.handle}`} className="dx-crow-title">{l.title}{l.variant ? ` – ${l.variant}` : ''}</a>
+                        {l.brand ? <p className="dx-crow-brand">Brand: <a href={`/pages/brand/${l.brandHandle}`}>{l.brand}</a></p> : null}
+                        {l.available ? <span className="dx-instock"><Icon name="checkcircle" size={16} /> In Stock</span> : <span className="dx-outstock">Out of stock</span>}
+                      </div>
+                    </div>
+                    <div className="dx-crow-off">{off ? <em>-{off}%</em> : null}</div>
+                    <div className="dx-crow-price"><b>{money(l.unit)}</b>{off ? <s>{money(l.compare)}</s> : null}</div>
+                    <div className="dx-crow-qty">
+                      <div className="dx-qty"><button type="button" aria-label="Decrease quantity" onClick={() => cart.update(l.variantId, l.qty - 1)}><Icon name="minus" size={18} /></button><input type="number" min="0" value={l.qty} aria-label={`Quantity for ${l.title}`} onChange={(e) => cart.update(l.variantId, Math.max(0, parseInt(e.target.value, 10) || 0))} /><button type="button" aria-label="Increase quantity" onClick={() => cart.update(l.variantId, l.qty + 1)}><Icon name="plus" size={18} /></button></div>
+                      <div className="dx-crow-acts"><button type="button" className="is-del" onClick={() => cart.update(l.variantId, 0)}><Icon name="trash" size={16} /> Remove</button><i /><button type="button" onClick={() => later(l)}><Icon name="heart" size={16} /> Save for Later</button></div>
+                    </div>
+                    <div className="dx-crow-total"><b>{money(l.total)}</b></div>
                   </div>
                 );
               })}
+              <div className="dx-ctable-foot"><a href="/collections/all"><Icon name="arrowleft" size={16} /> Continue Shopping</a><button type="button" className="is-del" onClick={async () => { for (const l of t.lines) await cart.update(l.variantId, 0); }}><Icon name="trash" size={16} /> Remove All</button></div>
             </div>
-            <div className="yd-cart-links"><a href="/collections/all"><Icon name="arrowleft" size={18} /> Continue Shopping</a><button type="button" onClick={async () => { for (const l of t.lines) await cart.update(l.variantId, 0); }}><Icon name="trash" size={18} /> Clear Cart</button></div>
+            <CartRecs />
           </div>
-          <aside className="yd-ccard yd-csum">
-            <h2 className="yd-csum-title">Order Summary</h2>
-            <dl className="yd-csum-rows">
-              <div><dt>Subtotal ({t.count} {t.count === 1 ? 'item' : 'items'})</dt><dd>{money(t.subtotal)}</dd></div>
-              {t.discount > 0 ? <div className="is-disc"><dt>Discount ({t.code})</dt><dd>− {money(t.discount)}</dd></div> : null}
-              <div><dt>Shipping to {layout.ctx.countryName}</dt><dd>{t.shipping === 0 ? <span className="yd-free">FREE</span> : money(t.shipping)}</dd></div>
-              {t.taxIncluded ? <div><dt>Incl. {t.taxLabel}</dt><dd>{money(t.tax)}</dd></div> : t.tax ? <div><dt>{t.taxLabel}</dt><dd>{money(t.tax)}</dd></div> : null}
+          <aside className="dx-csum">
+            <h2>Order Summary</h2>
+            <dl className="dx-csum-rows">
+              <div><dt>Subtotal ({t.count} {t.count === 1 ? 'Item' : 'Items'})</dt><dd>{money(t.subtotal)}</dd></div>
+              {t.discount > 0 ? <><div className="is-disc"><dt>Discount{t.code ? ` (${t.code})` : ''}</dt><dd>−{money(t.discount)}</dd></div><div className="is-strong"><dt>Subtotal after Discount</dt><dd>{money(t.subtotal - t.discount)}</dd></div></> : null}
+              <div className="is-strong"><dt>Delivery <Icon name="info" size={16} /></dt><dd>{t.shipping === 0 ? <span className="dx-free">FREE</span> : money(t.shipping)}</dd></div>
+              {t.freeOver > 0 && t.freeLeft > 0 ? <p className="dx-freeleft"><Icon name="truck" size={18} /> Add {money(t.freeLeft)} more for FREE Delivery</p> : null}
+              {t.tax ? <div><dt>{t.taxIncluded ? `Incl. ${t.taxLabel}` : t.taxLabel} <Icon name="info" size={16} /></dt><dd>{money(t.tax)}</dd></div> : null}
             </dl>
-            {t.freeOver > 0 ? <div className="yd-cship"><p><Icon name="truck" size={28} />{t.freeLeft > 0 ? <span><b>Free Shipping on orders above {money(t.freeOver)}</b> <small>Add {money(t.freeLeft)} more</small></span> : <span><b>🎉 You have unlocked FREE Shipping!</b></span>}</p><div className="yd-cship-bar"><i style={{ width: `${pct}%` }} /></div></div> : null}
-            <div className="yd-cto"><label>Shipping to:</label><span className="yd-cto-sel"><Flag code={layout.ctx.country} size={24} /><select value={layout.ctx.country} onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select><Icon name="chevron" size={16} /></span>
-              {layout.regions?.length ? <span className="yd-cto-sel"><select aria-label="State" value={layout.ctx.region || ''} onChange={async (e) => { await api('/country', { code: layout.ctx.country, region: e.target.value }); location.reload(); }}><option value="">{layout.ctx.country === 'CA' ? 'Province…' : 'State…'}</option>{layout.regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select><Icon name="chevron" size={16} /></span> : null}</div>
-            <div className="yd-cdisc"><label htmlFor="yd-cdisc">Have a Coupon Code?</label>
-              <div className="yd-cdisc-row"><input id="yd-cdisc" type="text" placeholder="Enter coupon code" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" className="yd-btn yd-btn-orange yd-btn-square" onClick={() => cart.code(code)}>Apply</button></div>
+            <div className="dx-cto"><span>Delivering to</span><span className="dx-cto-sel"><Flag code={layout.ctx.country} size={20} /><select value={layout.ctx.country} aria-label="Country" onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span></div>
+            <div className="dx-total"><span>Total <small>{t.taxIncluded ? `(Incl. ${t.taxLabel})` : ''}</small></span><b>{money(t.total)}</b></div>
+            <div className="dx-coupon"><label htmlFor="dx-code"><Icon name="tag" size={20} /> Have a Coupon Code?</label>
+              <div className="dx-coupon-row"><input id="dx-code" type="text" placeholder="Enter coupon code" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" onClick={() => cart.code(code)}>Apply</button></div>
               {t.codeMsg ? <p className="yd-cdisc-msg">{t.codeMsg}</p> : null}
               {t.code ? <div className="yd-cdisc-codes"><span><Icon name="tag" size={14} /> {t.code}<button type="button" aria-label="Remove code" onClick={() => cart.code('')}>×</button></span></div> : null}
             </div>
-            <div className="yd-csum-total"><span>Total</span><b>{money(t.total)} {t.currency}</b></div>
-            <a href={t.minLeft > 0 ? undefined : '/checkout'} aria-disabled={t.minLeft > 0} className={`yd-btn yd-btn-orange yd-btn-block yd-btn-square${t.minLeft > 0 ? ' is-disabled' : ''}`}><Icon name="lock" size={20} /> Proceed to Checkout <Icon name="arrow" size={20} /></a>
-            <div className="yd-csum-trust"><span><Icon name="shield" size={28} /><b>Secure Checkout</b><small>SSL Encrypted</small></span><span><Icon name="returns" size={28} /><b>Easy Returns</b><small>Hassle-Free</small></span><span><Icon name="support" size={28} /><b>Dedicated Support</b><small>Quick Assistance</small></span></div>
+            {t.minLeft > 0 ? <p className="yd-minmsg">Add {money(t.minLeft)} more to place an order.</p> : null}
+            <a href={t.minLeft > 0 ? undefined : '/checkout'} aria-disabled={t.minLeft > 0} className={`dx-proceed${t.minLeft > 0 ? ' is-disabled' : ''}`}><Icon name="lock" size={22} /> Proceed to Checkout <Icon name="arrow" size={22} /></a>
+            <p className="dx-secure"><Icon name="shield" size={22} /> Secure Checkout</p>
+            <div className="dx-paylogos"><PayIcons /></div>
           </aside>
         </div>
       )}
@@ -536,64 +563,84 @@ export function Checkout({ page }) {
         <div className="hx-co-title"><Icon name="cart" size={40} /><div><h1>Checkout</h1><p>Complete your order securely</p></div></div>
         <ol className="hx-steps">{['Cart', 'Information', 'Delivery', 'Payment', 'Confirmation'].map((x, i) => <li key={x} className={i === 0 ? 'is-done' : i === 1 ? 'is-on' : ''}><span>{i === 0 ? <Icon name="check" size={16} /> : i + 1}</span>{x}</li>)}</ol>
       </div>
-      <form className="yd-cart-layout" onSubmit={submit}>
-        <div className="yd-cart-left">
-          <div className="yd-ccard yd-co-card">
-            <h2 className="yd-csum-title"><Icon name="user" size={22} /> Contact</h2>
-            {!layout.customer ? <p className="yd-co-login">Have an account? <a href="/account/login?return=/checkout">Sign in</a></p> : null}
-            <label className="yd-co-f">Email *<input type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></label>
-            <label className="yd-co-chk"><input type="checkbox" checked={f.marketing} onChange={set('marketing')} /> Email me offers and news</label>
-          </div>
-          <div className="yd-ccard yd-co-card">
-            <h2 className="yd-csum-title"><Icon name="truck" size={22} /> Delivery address</h2>
-            {saved.length ? <label className="yd-co-f">Saved addresses<select value={addrId} onChange={pickAddr}>{saved.map((a) => <option key={a.id} value={a.id}>{[`${a.first_name} ${a.last_name}`.trim(), a.address1, a.city, a.zip, a.country].filter(Boolean).join(', ')}{a.default ? ' (default)' : ''}</option>)}<option value="">+ Use a new address</option></select></label> : null}
-            <label className="yd-co-f">Country *<select value={f.country} onChange={changeCountry} autoComplete="country">{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
-            <div className="yd-co-row"><label className="yd-co-f">First name *<input required autoComplete="given-name" value={f.first_name} onChange={set('first_name')} /></label><label className="yd-co-f">Last name *<input required autoComplete="family-name" value={f.last_name} onChange={set('last_name')} /></label></div>
-            <label className="yd-co-f">Address *<AddressInput apiKey={layout.places?.key} country={f.country} onPick={onPlace} required autoComplete="address-line1" placeholder={layout.places ? 'Start typing your address…' : 'Street and house number'} value={f.address1} onChange={set('address1')} /></label>
-            <label className="yd-co-f">Apartment, suite, etc. (optional)<input autoComplete="address-line2" value={f.address2} onChange={set('address2')} /></label>
-            <div className="yd-co-row yd-co-row3"><label className="yd-co-f">Postal / ZIP code *<input required autoComplete="postal-code" value={f.zip} onChange={set('zip')} /></label><label className="yd-co-f">City *<input required autoComplete="address-level2" value={f.city} onChange={set('city')} /></label>{regs.length ? <label className="yd-co-f">{f.country === 'CA' ? 'Province' : 'State'} *<select required autoComplete="address-level1" value={regCode(f.province)} onChange={(e) => setF({ ...f, province: e.target.value })}><option value="">Choose…</option>{regs.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></label> : <label className="yd-co-f">State / Province<input autoComplete="address-level1" value={f.province} onChange={set('province')} /></label>}</div>
-            <label className="yd-co-f">Phone (for delivery updates)<input type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} /></label>
-            <label className="yd-co-f">Order note (optional)<textarea rows="2" value={f.note} onChange={set('note')} /></label>
-          </div>
+      <form className="dx-co" onSubmit={submit}>
+        <div className="dx-co-left">
+          <section className="dx-co-card">
+            <div className="dx-co-h"><h2><Icon name="user" size={28} /> Contact Information</h2>{!layout.customer ? <p>Already have an account? <a href="/account/login?return=/checkout">Log in</a></p> : null}</div>
+            <div className="dx-row2">
+              <label className="dx-f"><Icon name="mail" size={20} /><span><small>Email Address *</small><input type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></span></label>
+              <label className="dx-f"><Icon name="phone" size={20} /><span><small>Phone Number</small><input type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} /></span></label>
+            </div>
+            <label className="dx-chk"><input type="checkbox" checked={f.marketing} onChange={set('marketing')} /> Send me order updates, offers and promotions from {layout.store.name}</label>
+          </section>
+          <section className="dx-co-card">
+            <div className="dx-co-h"><h2><Icon name="pin" size={28} /> Shipping Address</h2></div>
+            {saved.length ? <label className="dx-f dx-f-full"><Icon name="home" size={20} /><span><small>Saved addresses</small><select value={addrId} onChange={pickAddr}>{saved.map((a) => <option key={a.id} value={a.id}>{[`${a.first_name} ${a.last_name}`.trim(), a.address1, a.city, a.zip, a.country].filter(Boolean).join(', ')}{a.default ? ' (default)' : ''}</option>)}<option value="">+ Use a new address</option></select></span></label> : null}
+            <div className="dx-row2">
+              <label className="dx-f"><Icon name="user" size={20} /><span><small>Full Name *</small><input required autoComplete="name" value={`${f.first_name}${f.last_name ? ` ${f.last_name}` : ''}`} onChange={(e) => { const v = e.target.value; const i = v.indexOf(' '); setF({ ...f, first_name: i < 0 ? v : v.slice(0, i), last_name: i < 0 ? '' : v.slice(i + 1) }); }} /></span></label>
+              <label className="dx-f"><Icon name="home" size={20} /><span><small>Address Line 1 *</small><AddressInput apiKey={layout.places?.key} country={f.country} onPick={onPlace} required autoComplete="address-line1" placeholder={layout.places ? 'Start typing your address…' : 'Street and house number'} value={f.address1} onChange={set('address1')} /></span></label>
+            </div>
+            <div className="dx-row3">
+              <label className="dx-f"><Icon name="grid" size={20} /><span><small>Address Line 2 (Optional)</small><input autoComplete="address-line2" value={f.address2} onChange={set('address2')} /></span></label>
+              <label className="dx-f"><Icon name="grid" size={20} /><span><small>City *</small><input required autoComplete="address-level2" value={f.city} onChange={set('city')} /></span></label>
+              <label className="dx-f"><Icon name="pin" size={20} /><span><small>Postal Code *</small><input required autoComplete="postal-code" value={f.zip} onChange={set('zip')} /></span></label>
+            </div>
+            <div className="dx-row2">
+              <label className="dx-f dx-f-sel"><Flag code={f.country} size={22} /><span><small>Country / Region *</small><select value={f.country} onChange={changeCountry} autoComplete="country">{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span><Icon name="chevron" size={16} /></label>
+              {regs.length ? <label className="dx-f dx-f-sel"><Icon name="globe" size={20} /><span><small>{f.country === 'CA' ? 'Province' : 'State / Province'} *</small><select required value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })}><option value="">Choose…</option>{regs.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></span><Icon name="chevron" size={16} /></label>
+                : <label className="dx-f"><Icon name="globe" size={20} /><span><small>State / Province</small><input autoComplete="address-level1" value={f.province} onChange={set('province')} /></span></label>}
+            </div>
+            <details className="dx-note"><summary>Add an order note (optional)</summary><textarea rows="2" value={f.note} onChange={set('note')} /></details>
+          </section>
           {t.methods?.length ? (
-            <div className="yd-ccard yd-co-card">
-              <h2 className="yd-csum-title"><Icon name="plane" size={22} /> Shipping method</h2>
-              <div className="yd-ship-opts">{t.methods.map((m) => (
-                <label key={m.id} className={`yd-ship-opt${t.method === m.id ? ' is-on' : ''}`}>
+            <section className="dx-co-card">
+              <div className="dx-co-h"><h2><Icon name="truck" size={28} /> Delivery Method</h2></div>
+              <div className="dx-opts">{t.methods.map((m, i) => (
+                <label key={m.id} className={`dx-opt${t.method === m.id ? ' is-on' : ''}`}>
                   <input type="radio" name="ship" checked={t.method === m.id} onChange={async () => { await api('/cart/ship', { id: m.id }); cart.refresh(); }} />
-                  <span><b>{m.name}</b><small>{[m.days, m.description].filter(Boolean).join(' · ')}</small></span>
+                  <Icon name={i === 0 ? 'truck' : 'bolt'} size={26} />
+                  <span><b>{m.name}</b><small>{[m.days ? `Get it in ${m.days}` : '', m.description].filter(Boolean).join(' · ')}</small></span>
                   <em>{m.price === 0 ? 'FREE' : money(m.price)}</em>
                 </label>))}</div>
-            </div>
+            </section>
           ) : null}
-          <div className="yd-ccard yd-co-card">
-            <h2 className="yd-csum-title"><Icon name="lock" size={22} /> Payment</h2>
-            {pms.length > 1 ? <div className="yd-ship-opts yd-pay-opts">{pms.map((m) => (
-              <label key={m.id} className={`yd-ship-opt${pay === m.id ? ' is-on' : ''}`}>
-                <input type="radio" name="pay" checked={pay === m.id} onChange={() => setPay(m.id)} />
+          <section className="dx-co-card">
+            <div className="dx-co-h"><h2><Icon name="card" size={28} /> Payment Method</h2><p className="dx-co-sec"><Icon name="lock" size={16} /> All payments are secure and encrypted</p></div>
+            <div className="dx-opts">{(pms.length ? pms : [{ id: online ? 'stripe' : 'manual', label: online ? 'Credit / Debit Card' : 'Bank transfer' }]).map((m) => (
+              <label key={m.id} className={`dx-opt dx-pay-opt${pay === m.id || pms.length <= 1 ? ' is-on' : ''}`}>
+                <input type="radio" name="pay" checked={pay === m.id || pms.length <= 1} onChange={() => setPay(m.id)} />
                 <span><b>{m.label}</b>{m.note ? <small>{m.note}</small> : null}</span>
-              </label>))}</div> : null}
-            {pay === 'paypal' ? <p>After you click <b>Pay now</b> you go to PayPal to pay securely, then come back here.</p>
-              : pay === 'klarna' ? <p>After you click <b>Pay now</b> you choose your Klarna plan on our secure payment page.</p>
-              : online ? <p>After you click <b>Pay now</b> you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.</p>
-              : <p>{page.manualText}</p>}
-          </div>
+                {m.id === 'manual' ? null : <span className="dx-opt-logos"><PayIcons list={m.id === 'paypal' ? 'paypal' : m.id === 'klarna' ? 'klarna' : 'visa,master,american_express,discover'} /></span>}
+              </label>))}</div>
+            <p className="dx-pay-note">{pay === 'paypal' ? 'After you click Proceed to Payment you go to PayPal to pay securely, then come back here.'
+              : pay === 'klarna' ? 'After you click Proceed to Payment you choose your Klarna plan on our secure payment page.'
+              : online ? 'After you click Proceed to Payment you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.'
+              : page.manualText}</p>
+          </section>
         </div>
-        <aside className="yd-ccard yd-csum">
-          <h2 className="yd-csum-title">Order Summary</h2>
-          <div className="yd-co-items">{t.lines.map((l) => <div className="yd-co-item" key={l.variantId}><span className="yd-co-img"><Img src={l.image} w={120} alt="" /><i>{l.qty}</i></span><span className="yd-co-name">{l.title}{l.variant ? <small>{l.variant}</small> : null}</span><b>{money(l.total)}</b></div>)}</div>
-          <div className="yd-cdisc"><div className="yd-cdisc-row"><input type="text" placeholder="Discount code" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" className="yd-btn yd-btn-orange yd-btn-square" onClick={() => cart.code(code, f.email)}>Apply</button></div>{t.codeMsg ? <p className="yd-cdisc-msg">{t.codeMsg}</p> : null}{t.code ? <div className="yd-cdisc-codes"><span><Icon name="tag" size={14} /> {t.code}<button type="button" aria-label="Remove code" onClick={() => cart.code('')}>×</button></span></div> : null}</div>
-          <dl className="yd-csum-rows">
-            <div><dt>Subtotal</dt><dd>{money(t.subtotal)}</dd></div>
-            {t.discount > 0 ? <div className="is-disc"><dt>Discount ({t.code})</dt><dd>− {money(t.discount)}</dd></div> : null}
-            <div><dt>Shipping</dt><dd>{t.shipping === 0 ? <span className="yd-free">FREE</span> : money(t.shipping)}</dd></div>
-            {!t.taxIncluded && t.tax ? <div><dt>{t.taxLabel}</dt><dd>{money(t.tax)}</dd></div> : null}
-          </dl>
-          <div className="yd-csum-total"><span>Total</span><b>{money(t.total)} {t.currency}</b></div>
-          {t.taxIncluded && t.tax ? <p className="yd-co-tax">Including {money(t.tax)} {t.taxLabel}</p> : null}
-          {err ? <p className="yd-minmsg">{err}</p> : null}
-          <button type="submit" className="yd-btn yd-btn-orange yd-btn-block yd-btn-square" disabled={busy || t.minLeft > 0}><Icon name="lock" size={20} /> {busy ? 'Please wait…' : online ? `Pay now ${money(t.total)}` : 'Place order'}</button>
-          <p className="yd-co-terms">By placing your order you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
+        <aside className="dx-cosum">
+          <h2><Icon name="basket" size={26} /> Order Summary <small>({t.count} {t.count === 1 ? 'Item' : 'Items'})</small></h2>
+          <div className="dx-cosum-body">
+            <div className="dx-co-items">{t.lines.map((l) => {
+              const off = l.compare && l.compare > l.unit ? Math.round(((l.compare - l.unit) * 100) / l.compare) : 0;
+              return <div className="dx-co-item" key={l.variantId}><span className="dx-co-img"><Img src={l.image} w={140} alt="" /><i>{l.qty}</i></span><span className="dx-co-name">{l.title}{l.variant ? ` – ${l.variant}` : ''}</span><span className="dx-co-price"><b>{money(l.total)}</b>{off ? <><s>{money(l.compare * l.qty)}</s><em>-{off}%</em></> : null}</span></div>;
+            })}</div>
+            <div className="dx-co-coupon"><Icon name="tag" size={20} /><input type="text" placeholder="Enter Coupon Code" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Coupon code" /><button type="button" onClick={() => cart.code(code, f.email)}>Apply</button></div>
+            {t.codeMsg ? <p className="yd-cdisc-msg">{t.codeMsg}</p> : null}
+            {t.code ? <div className="yd-cdisc-codes"><span><Icon name="tag" size={14} /> {t.code}<button type="button" aria-label="Remove code" onClick={() => cart.code('')}>×</button></span></div> : null}
+            <dl className="dx-co-rows">
+              <div><dt>Subtotal ({t.count} {t.count === 1 ? 'Item' : 'Items'})</dt><dd>{money(t.subtotal)}</dd></div>
+              <div><dt>Discount</dt><dd className="is-disc">{t.discount > 0 ? `-${money(t.discount)}` : money(0)}</dd></div>
+              <div><dt>Shipping{t.methods?.length ? ` (${(t.methods.find((m) => m.id === t.method) || t.methods[0]).name})` : ''}</dt><dd>{t.shipping === 0 ? 'FREE' : money(t.shipping)}</dd></div>
+              {t.tax ? <div><dt>{t.taxIncluded ? `Incl. ${t.taxLabel}` : t.taxLabel} <Icon name="info" size={15} /></dt><dd>{money(t.tax)}</dd></div> : null}
+            </dl>
+            <div className="dx-co-total"><span>Total Payable</span><b>{money(t.total)}</b></div>
+            {err ? <p className="yd-minmsg">{err}</p> : null}
+            <button type="submit" className="dx-co-pay" disabled={busy || t.minLeft > 0}><Icon name="lock" size={22} /> {busy ? 'Please wait…' : online ? 'Proceed to Payment' : 'Place Order'}</button>
+            <ul className="dx-co-trust"><li><Icon name="shield" size={26} />Secure Checkout</li><li><Icon name="award" size={26} />Genuine Indian Brands</li><li><Icon name="truck" size={26} />Fast Europe Delivery</li><li><Icon name="returns" size={26} />Easy Returns</li></ul>
+            <p className="yd-co-terms">By placing your order you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
+          </div>
+          <div className="dx-help"><Icon name="support" size={34} /><div><b>Need Help?</b> <span>We're here for you.</span><p>{layout.store.phone ? <a href={`tel:${String(layout.store.phone).replace(/[^+\d]/g, '')}`}><Icon name="phone" size={16} /> {layout.store.phone}</a> : null}{layout.store.email ? <a href={`mailto:${layout.store.email}`}><Icon name="mail" size={16} /> {layout.store.email}</a> : null}{!layout.store.phone && !layout.store.email ? <a href="/pages/contact">Contact us</a> : null}</p></div></div>
         </aside>
       </form>
     </div></div>
