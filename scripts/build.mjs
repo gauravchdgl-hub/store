@@ -20,8 +20,8 @@ await esbuild.build({ ...common, entryPoints: [path.join(root, 'src/shop/server.
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } });
 
 // theme css (Shopify theme styles + a few extra rules for the custom store)
-const css = fs.readFileSync(path.join(root, 'scripts/theme.src.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/shop/extra.css'), 'utf8');
-const min = (await esbuild.transform(css, { loader: 'css', minify: true })).code;
+const css = fs.readFileSync(path.join(root, 'scripts/theme.src.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/shop/extra.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/shop/ds.css'), 'utf8');
+const min = (await esbuild.transform(css, { loader: 'css', minify: true, target: ['chrome100', 'safari15', 'firefox100'] })).code;
 fs.writeFileSync(path.join(root, 'public/t/theme.css'), min);
 
 const files = fs.readdirSync(out);

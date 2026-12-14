@@ -4,7 +4,7 @@ body{display:block}
 .yd-navbar-loading{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;background:linear-gradient(90deg,var(--yd-orange),#FFB366,var(--yd-orange));background-size:200% 100%;animation:ydload 1s linear infinite}
 @keyframes ydload{from{background-position:200% 0}to{background-position:0 0}}
 .yd-drawer.is-open,.yd-drawer[aria-hidden=false]{visibility:visible}
-.yd-pc-wish.is-on,.yd-buy-wish.is-on{color:#FF6B00}.yd-pc-wish.is-on svg,.yd-buy-wish.is-on svg{fill:currentColor}
+.yd-buy-wish.is-on{color:#FF6B00}.yd-buy-wish.is-on svg{fill:currentColor}
 .yd-paytxt{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:28px;padding:0 8px;border-radius:5px;background:#fff;color:#172033;font:800 11px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em;margin:2px}
 .yd-suggest{display:block}
 /* checkout */
@@ -37,11 +37,11 @@ body{display:block}
 .yd-form-err{color:#D92D20;font-weight:600}.yd-form-ok{color:#0F6E2B;font-weight:700}
 .yd-faq-list{max-width:860px;margin:0 auto 40px}.yd-faq{border:1px solid #EEF2F7;border-radius:12px;padding:14px 18px;margin-bottom:10px;background:#fff}.yd-faq summary{font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:10px;list-style:none}.yd-faq[open] summary svg{transform:rotate(180deg)}
 @media (max-width:749px){.yd-contact-grid,.yd-row2{grid-template-columns:1fr}}
-@media print{.yd-header,.yd-ann,.yd-footer,.yd-news,.yd-bnav,.ys-strip,.ys-strip-pic,.yd-features,.yd-crumbs,button{display:none!important}}
+@media print{.yd-header,.yd-footer,.yd-news,.yd-bnav,.ys-strip,.ys-strip-pic,.yd-features,.yd-crumbs,button{display:none!important}}
 
-.yd-nohover .yd-mega,.yd-nohover .yd-menu .yd-drop,.yd-nohover .yd-acc-drop{display:none!important}
+.yd-nohover .yd-acc-drop{display:none!important}
 
-.ya-namerow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.ya-nav a.is-on{background:var(--ya-soft,#F7F9FC);color:var(--yd-orange)}#ya-recaptcha{height:0}
+.ya-namerow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}#ya-recaptcha{height:0}
 
 /* ---- live order tracking ---- */
 .yd-trk{padding:24px;margin:0 0 16px;border-radius:16px;border:1px solid #DDE4EC;background:#fff}
@@ -143,8 +143,6 @@ html body .yac-chips button.is-on{background:#031B3D;border-color:#031B3D;color:
 html body .yac-chips button.is-on em{color:#FFE3CC}
 /* dashboard right column */
 html body .yac-dcol{display:grid;gap:24px}
-html body .yac-defaddr{padding:16px 24px}
-html body .yac-defaddr h2{display:flex;align-items:center;gap:8px;font-size:20px!important}
 /* addresses */
 html body .yac-addr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
 html body .yac-addr{position:relative;padding:24px;display:grid;gap:16px;align-content:space-between}
@@ -356,13 +354,6 @@ html body .yd-chat-ask-btns{display:flex;gap:8px;justify-content:flex-end}
 html body .yd-chat-ask-btns button{height:38px;padding:0 16px;border-radius:10px;border:0;background:#FF6B00;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 html body .yd-chat-ask-btns button:disabled{opacity:.5;cursor:not-allowed}
 html body .yd-chat-ask-btns .is-ghost{background:#F7F9FC;color:#344054}
-/* weight / size pills on product cards */
-html body .yd-pc-opts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
-html body .yd-pc-opts button{height:28px;min-width:0;padding:0 10px;border:1px solid #DDE4EC;border-radius:8px;background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:#344054;cursor:pointer;white-space:nowrap;line-height:1}
-html body .yd-pc-opts button.is-on{border-color:#FF6B00;background:#F7F9FC;color:#C24E00}
-html body .yd-pc-opts button.is-out{color:#98A2B3;text-decoration:line-through}
-html body .yd-pc-from{font-size:12px;color:#667085;margin-right:4px;font-weight:500}
-@media(max-width:640px){html body .yd-pc-opts{gap:4px;margin:0 0 6px}html body .yd-pc-opts button{height:26px;padding:0 7px;font-size:11.5px;border-radius:7px}}
 /* product page option pills: wrap nicely on phones, show missing combinations */
 html body .yd-opt-pills{display:flex;flex-wrap:wrap;gap:10px}
 html body .yd-opt-pills .yd-pill.is-na{opacity:.45;border-style:dashed}
@@ -434,33 +425,17 @@ html body .yd-btn.is-disabled{opacity:.5;pointer-events:none}
 }
 ::selection{background:#FFE3CC;color:#031B3D}
 
-/* ---------- Top / announcement bar: deep navy, white text, saffron highlights ---------- */
-html body .yd-ann{background:#031B3D!important;color:#fff!important}
-html body .yd-ann svg{color:#FF8A00}
-html body .yd-ann b,html body .yd-ann strong,html body .yd-ann em{color:#FF8A00;font-style:normal}
-html body .yd-ann-item+.yd-ann-item{border-left-color:rgba(255,255,255,.22)}
-html body .yd-ann a:hover{color:#FF8A00}
-
 /* ---------- Header ---------- */
 html body .yd-header{background:#fff;border-bottom:1px solid #DDE4EC}
-html body .yd-nav{border-top-color:#EEF2F7;background:#fff}
-html body .yd-menu>li>a{color:#031B3D}
-html body .yd-menu>li>a:hover,html body .yd-menu>li.is-active>a,html body .yd-menu>li>a[aria-current="page"]{color:#FF6B00!important}
-html body .yd-menu>li.is-active>a{box-shadow:inset 0 -2px 0 #FF6B00}
-html body .yd-allcat>button{background:#031B3D!important;color:#fff!important;border-color:#031B3D!important}
-html body .yd-allcat>button:hover,html body .yd-allcat.is-open>button{background:#062B5C!important}
-html body .yd-allcat>button svg{color:#fff!important}
 html body .yd-offers{background:#FF6B00!important;color:#fff!important;box-shadow:0 6px 16px rgba(255,107,0,.28)!important}
 html body .yd-offers:hover{background:#E05E00!important}
 html body .yd-search{border-color:#DDE4EC}
 html body .yd-search:focus-within{border-color:#031B3D;box-shadow:0 0 0 3px rgba(3,27,61,.08)}
 html body .yd-search button{background:#031B3D}
 html body .yd-search button:hover{background:#FF6B00}
-html body .yd-action,html body .yd-cart{color:#031B3D}
-html body .yd-action:hover{color:#FF6B00}
+html body .yd-cart{color:#031B3D}
 html body .yd-cart-count{background:#FF6B00;color:#fff}
 html body .yd-drop a:hover{background:#FFF3EA;color:#FF6B00}
-html body .yd-burger{color:#031B3D}
 html body .yd-mobile-panel a:hover{color:#FF6B00}
 
 /* ---------- Buttons ---------- */
@@ -470,22 +445,9 @@ html body .yd-btn-orange,html body .ys-btn-orange,html body .ya-btn-orange{backg
 html body .yd-btn-orange:hover,html body .ys-btn-orange:hover,html body .ya-btn-orange:hover{background:#E05E00!important}
 html body .yd-btn-ghost{background:#fff;color:#031B3D!important;border:1.5px solid #031B3D}
 html body .yd-btn-ghost:hover{background:#031B3D;color:#fff!important}
-
-/* ---------- Product cards ---------- */
-html body .yd-pc{background:#fff;border:1px solid #DDE4EC}
-html body .yd-pc:hover{border-color:#C9D3DF;box-shadow:0 12px 28px rgba(3,27,61,.10)}
-html body .yd-pc-title,html body .yd-pc-title a{color:#031B3D}
-html body .yd-pc-title a:hover{color:#FF6B00}
-html body .yd-pc-price{color:#031B3D}
-html body .yd-pc-price s,html body .yd-pc-price del{color:#98A2B3}
-html body .yd-pc-price ins,html body .yd-pc-price .is-sale,html body .yd-pc-price b.is-sale{color:#FF6B00}
-html body .yd-pc-badge{background:#FF6B00;color:#fff}
-html body .yd-pc-badge.is-best{background:#138A36;color:#fff}
-html body .yd-pc-btn-orange .yd-pc-btn,html body .yd-pc-btn{background:#FF6B00!important;color:#fff!important}
-html body .yd-pc-btn-orange .yd-pc-btn:hover,html body .yd-pc-btn:hover{background:#E05E00!important;box-shadow:0 6px 14px rgba(255,107,0,.28)}
-html body .yd-pc-rating svg,html body .yd-stars svg{color:#FF8A00}
-html body .yd-wish,html body .yd-pc .yd-wish,html body .yd-pc-wish{color:#031B3D}
-html body .yd-wish:hover,html body .yd-pc-wish:hover,html body .yd-wish.is-on,html body .yd-pc-wish.is-on{color:#FF6B00}
+html body .yd-stars svg{color:#FF8A00}
+html body .yd-wish{color:#031B3D}
+html body .yd-wish:hover,html body .yd-wish.is-on{color:#FF6B00}
 
 /* ---------- Filters / sorting / pagination ---------- */
 html body .yd-filters input[type=checkbox],html body .yd-filters input[type=radio]{accent-color:#031B3D}
@@ -501,13 +463,7 @@ html body .yd-sort select,html body .yd-sort{border-color:#DDE4EC;color:#031B3D}
 html body .yd-viewtoggle .is-on,html body .yd-viewtoggle button.is-active{background:#031B3D!important;color:#fff!important;border-color:#031B3D!important}
 html body .yd .yd-pager .is-current{background:#031B3D;border-color:#031B3D;color:#fff}
 html body .yd .yd-pager a:hover{border-color:#FF6B00;color:#FF6B00}
-
-/* ---------- Active tabs / account menu ---------- */
-html body .ya-nav a.is-on{background:#031B3D;color:#fff}
-html body .ya-nav a.is-on svg{color:#FF8A00}
-html body .ya-nav a:hover{background:#F7F9FC;color:#031B3D}
-html body .ya-acct-tabs .is-on,html body .ya-acct-tabs button.is-on,html body .yd-tabs .is-on,html body .yd-tab.is-on,html body .ys-tabs .is-on{background:#031B3D;color:#fff;border-color:#031B3D}
-html body .ya-nav-badge{background:#FF6B00;color:#fff}
+html body .yd-tabs .is-on,html body .yd-tab.is-on,html body .ys-tabs .is-on{background:#031B3D;color:#fff;border-color:#031B3D}
 
 /* ---------- Status colours ---------- */
 html body .is-success,html body .yd-ok,html body .ya-ok{color:#138A36}
@@ -563,14 +519,12 @@ html body .ys-strip-label{color:#031B3D}
 /* ---------- Footer ---------- */
 html body .yd-footer{--yd-foot-bg:#031B3D;--yd-foot-text:#DDE4EC;--yd-foot-head:#FFFFFF;--yd-bar-bg:#021530;--yd-bar-text:#DDE4EC;background:#031B3D!important;color:#DDE4EC}
 html body .yd-footer:before{content:"";display:block;height:3px;background:var(--ds-tricolor)}
-html body .yd-footer h2,html body .yd-footer h3,html body .yd-footer h4,html body .yd-footer .yd-fcol-title{color:#fff!important}
+html body .yd-footer h2,html body .yd-footer h3,html body .yd-footer h4{color:#fff!important}
 html body .yd-footer p{color:#DDE4EC}
-html body .yd-footer a,html body .yd-fcol-list a{color:#fff!important;opacity:.92}
-html body .yd-footer a:hover,html body .yd-fcol-list a:hover{color:#FF8A00!important;opacity:1}
-html body .yd-footer h2:after,html body .yd-footer h3:after,html body .yd-footer .yd-fcol-title:after{background:#138A36!important}
+html body .yd-footer a{color:#fff!important;opacity:.92}
+html body .yd-footer a:hover{color:#FF8A00!important;opacity:1}
+html body .yd-footer h2:after,html body .yd-footer h3:after{background:#138A36!important}
 html body .yd-news{background:#062B5C!important;border-bottom:1px solid rgba(255,255,255,.08)}
-html body .yd-news-form button{background:#FF6B00!important}
-html body .yd-news-form button:hover{background:#E05E00!important}
 
 /* ---------- Mobile sticky bottom bar ---------- */
 html body .yd-bnav{background:#fff!important;border-top:1px solid #DDE4EC!important;box-shadow:0 -6px 20px rgba(3,27,61,.08)!important}
@@ -694,18 +648,6 @@ html body .yd .yd-promo p{opacity:.85}
 html body .yd .yd-promo .ys-btn{background:#fff!important;color:#031B3D!important;margin-top:12px}
 html body .yd .yd-promo img{mix-blend-mode:normal}
 
-/* ---------- Product cards: soft card, arched image window, pill CTA ---------- */
-html body .yd .yd-pc{border:0!important;border-radius:22px!important;background:#fff;box-shadow:0 1px 0 #DDE4EC,0 8px 22px rgba(3,27,61,.06);padding:10px!important;transition:transform .25s,box-shadow .25s}
-html body .yd .yd-pc:hover{transform:translateY(-4px);box-shadow:0 18px 34px rgba(3,27,61,.13)}
-html body .yd .yd-pc-media{border-radius:16px 16px 16px 16px;background:radial-gradient(circle at 50% 40%,#FFFFFF 0%,#EEF3FA 100%)!important;overflow:hidden}
-html body .yd .yd-pc-media img{mix-blend-mode:multiply}
-html body .yd .yd-pc-badge{border-radius:0 0 12px 0!important;left:0!important;top:0!important;background:#031B3D!important;font-weight:800;letter-spacing:.02em}
-html body .yd .yd-pc-badge.is-best{background:#138A36!important}
-html body .yd .yd-pc-body{padding:12px 6px 4px!important}
-html body .yd .yd-pc-title{font-weight:700}
-html body .yd .yd-pc-price{font-size:17px;font-weight:800}
-html body .yd .yd-pc-btn{border-radius:999px!important}
-
 /* ---------- Trending collections: portrait postcards ---------- */
 html body .yd.ys-trend .ys-trend-tile{flex-direction:column-reverse!important;display:flex!important;align-items:stretch!important;border-radius:22px!important;padding:0!important;min-height:0!important;background:#fff!important;border:1px solid #DDE4EC;overflow:hidden}
 html body .yd.ys-trend .ys-trend-img{flex:0 0 auto!important;min-height:0!important;position:relative!important;inset:auto!important;width:100%!important;height:190px!important;max-width:none!important;background:linear-gradient(180deg,#EEF3FA,#F7F9FC);display:grid;place-items:center}
@@ -763,30 +705,6 @@ html body .ys-strip,html body .ys-strip-pic:not(.is-all){display:none!important}
 .hx-band.is-center .hx-band-row{grid-template-columns:1fr;text-align:center;justify-items:center}
 @media (max-width:900px){.hx-band{padding:40px 0 110px}.hx-band-row{grid-template-columns:1fr;gap:24px}.hx-band-items{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:480px){.hx-band-items{grid-template-columns:repeat(2,1fr)}}
-
-/* ---------- Newsletter: airmail envelope card ---------- */
-html body .yd-news.hx-news{background:#F7F9FC!important;padding:44px 0;border:0}
-html body .yd-news.hx-news .yd-news-mandala{display:none}
-html body .hx-news-card{position:relative;border:8px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,var(--hx-airmail) border-box;padding:30px 34px!important;box-shadow:0 18px 40px rgba(3,27,61,.10);max-width:1180px!important;width:calc(100% - 32px)!important;margin-inline:auto!important}
-html body .hx-news-stamp{position:absolute;top:-18px;left:110px;display:inline-flex;align-items:center;gap:6px;background:#031B3D;color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:8px;outline:2px dashed #FF8A00;outline-offset:-5px}
-html body .hx-news-stamp svg{color:#FF8A00}
-html body .hx-news .yd-news-text h2{color:#031B3D!important}
-html body .hx-news .yd-news-text p{color:#667085!important}
-html body .hx-news .yd-news-ic{background:#FFF3EA!important;color:#FF6B00!important;border-radius:50%;width:64px;height:64px;display:grid;place-items:center}
-html body .hx-news .yd-news-form{border:1.5px solid #DDE4EC;border-radius:999px;background:#fff;overflow:hidden}
-html body .hx-news .yd-news-form input{border:0!important;background:#fff!important;color:#172033}
-html body .hx-news .yd-news-form button{border-radius:999px!important;margin:4px}
-html body .hx-news .yd-news-ok{color:#138A36}
-
-/* ---------- Footer ---------- */
-html body .hx-footer{position:relative;overflow:hidden}
-html body .hx-footer-sky{position:relative;display:block;height:100px;margin:0 0 -30px;color:rgba(255,255,255,.07)}
-html body .hx-footer .yd-footer-grid{position:relative;z-index:1}
-html body .hx-footer .yd-footer-logo{display:inline-block;background:#fff;border-radius:16px;padding:10px 16px;box-shadow:0 0 0 4px rgba(255,255,255,.08)}
-html body .hx-footer .yd-footer-logo img{max-width:200px;display:block}
-html body .hx-footer .yd-social a{transition:transform .2s}
-html body .hx-footer .yd-social a:hover{transform:translateY(-3px)}
-html body .hx-footer .yd-fcol-head span{position:relative;padding-bottom:10px}
 
 /* ---------- Collection page ---------- */
 html body .hx-cbanner{position:relative;overflow:hidden;background:radial-gradient(900px 260px at 85% 0%,rgba(255,107,0,.22),transparent 60%),linear-gradient(160deg,#031B3D,#062B5C)!important;border:0!important;min-height:240px;display:flex;align-items:center;margin-bottom:8px}
@@ -859,17 +777,8 @@ html body .ys-pdp .yd-desc-row,html body .ys-pdp .yd-desc-banner{border-radius:2
   .hx-band-ic{width:46px;height:46px;box-shadow:0 0 0 3px rgba(255,138,0,.25)}
   .hx-band-ic img,.hx-band-ic svg{width:28px;height:28px}
   .hx-band-label{font-size:12px}
-  html body .hx-news-card{padding:26px 18px 18px!important}
-  html body .hx-news-stamp{left:50%;transform:translateX(-50%);white-space:nowrap}
   html body .hx-cbanner .ys-cbanner-inner{padding:30px 0 80px}
 }
-
-/* =====================================================================
-   v4 – header, footer, listing and product page refresh
-   ===================================================================== */
-
-/* ---------- Header: white brand row + deep-navy navigation rail ---------- */
-html body .yd-ann{border-bottom:0}
 html body .yd-header{box-shadow:0 6px 24px rgba(3,27,61,.06);border-bottom:0!important}
 html body .yd-header:after{content:"";display:block;height:3px;background:var(--ds-tricolor)}
 html body .yd .yd-search{border-radius:999px!important;border:1.5px solid #DDE4EC!important;background:#F7F9FC!important;overflow:hidden;padding-left:8px}
@@ -877,34 +786,14 @@ html body .yd .yd-search input{background:transparent!important}
 html body .yd .yd-search button{border-radius:999px!important;margin:4px!important;background:#FF6B00!important;color:#fff!important;width:auto!important;padding:0 18px!important}
 html body .yd .yd-search button:hover{background:#E05E00!important}
 html body .yd .yd-search:focus-within{background:#fff!important;border-color:#031B3D!important}
-html body .yd .yd-action,html body .yd .yd-cart{border-radius:14px;padding:6px 10px!important;transition:background .2s}
-html body .yd .yd-action:hover,html body .yd .yd-cart:hover{background:#F7F9FC}
-html body .yd .yd-action svg,html body .yd .yd-cart svg{color:#031B3D}
+html body .yd .yd-cart{border-radius:14px;padding:6px 10px!important;transition:background .2s}
+html body .yd .yd-cart:hover{background:#F7F9FC}
+html body .yd .yd-cart svg{color:#031B3D}
 html body .yd .yd-deliver,html body .yd .yd-shipto,html body .yd [class*="yd-deliver"]{border-radius:999px!important;border-color:#DDE4EC!important;background:#fff!important}
-html body .yd .yd-nav{background:linear-gradient(90deg,#031B3D 0%,#062B5C 100%)!important;border-top:0!important}
-html body .yd .yd-menu>li>a{color:#fff!important;opacity:.92;border-radius:999px;padding-inline:12px!important}
-html body .yd .yd-menu>li>a:hover,html body .yd .yd-menu>li.is-active>a{color:#fff!important;opacity:1;background:rgba(255,255,255,.10);box-shadow:none!important}
-html body .yd .yd-menu>li>a svg{color:#FF8A00}
-html body .yd .yd-allcat>button{background:#FF6B00!important;border-color:#FF6B00!important;border-radius:999px!important}
-html body .yd .yd-allcat>button:hover,html body .yd .yd-allcat.is-open>button{background:#E05E00!important}
 html body .yd .yd-offers{background:#fff!important;color:#031B3D!important;box-shadow:none!important}
 html body .yd .yd-offers svg{color:#FF6B00!important}
 html body .yd .yd-offers:hover{background:#FFF3EA!important}
 html body .yd .yd-drop{border-radius:18px!important;border-top:3px solid #FF6B00!important;box-shadow:0 22px 40px rgba(3,27,61,.18)!important}
-
-/* ---------- Footer: brand card + columns with saffron markers ---------- */
-html body .hx-footer{background:radial-gradient(900px 300px at 10% 0%,rgba(255,107,0,.14),transparent 60%),radial-gradient(700px 260px at 95% 20%,rgba(19,138,54,.12),transparent 60%),#031B3D!important}
-html body .hx-footer .yd-footer-brand{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px}
-html body .hx-footer .yd-fcol-head span{color:#fff;font-size:16px}
-html body .hx-footer .yd-fcol-head span:after{content:"";position:absolute;left:0;bottom:0;width:26px;height:3px;border-radius:3px;background:#FF6B00}
-html body .hx-footer .yd-fcol:nth-child(3n+2) .yd-fcol-head span:after{background:#fff}
-html body .hx-footer .yd-fcol:nth-child(3n+3) .yd-fcol-head span:after{background:#138A36}
-html body .hx-footer .yd-fcol-list a{display:inline-flex;align-items:center;gap:0;transition:gap .2s,color .2s}
-html body .hx-footer .yd-fcol-list a:before{content:"›";width:0;overflow:hidden;color:#FF8A00;transition:width .2s}
-html body .hx-footer .yd-fcol-list a:hover{gap:6px}
-html body .hx-footer .yd-fcol-list a:hover:before{width:8px}
-html body .hx-footer .yd-bottom{background:rgba(0,0,0,.18)!important;border-top:1px solid rgba(255,255,255,.08)}
-html body .hx-footer .yd-pay img,html body .hx-footer .yd-pay span>*{border-radius:6px}
 
 /* ---------- Collection listing ---------- */
 @media (min-width:990px){html body .yd .yd-filters{position:sticky;top:20px;align-self:start}}
@@ -912,9 +801,7 @@ html body .yd .yd-filters .yd-fl{padding:12px 0!important}
 html body .yd .yd-filters .yd-fl-head,html body .yd .yd-filters summary{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 html body .yd .yd-filters label{border-radius:10px;padding:4px 6px}
 html body .yd .yd-filters label:hover{background:#F7F9FC}
-html body .ys-plp .yd-pc{background:linear-gradient(180deg,#fff 0%,#fff 70%,#F7F9FC 100%)}
 html body .ys-plp .yd-products-grid,html body .ys-plp .yd-plp-grid{gap:18px!important}
-html body .ys-plp .yd-pc-media{aspect-ratio:1/1}
 
 /* ---------- Product page: route card + calmer layout ---------- */
 @media (min-width:990px){html body .ys-pdp .yd-info{position:sticky;top:20px;align-self:start}}
@@ -939,13 +826,6 @@ html body .ys-pdp .yd-related .yd-sechead-title{font-size:26px}
 html body .yd .yd-search{border-radius:8px!important;background:#fff!important;border:1.5px solid #DDE4EC!important;padding-left:0!important;display:flex;align-items:stretch}
 html body .yd .yd-search button{border-radius:0 6px 6px 0!important;margin:0!important;padding:0 20px!important}
 html body .yd .yd-search:focus-within{border-color:#FF6B00!important;box-shadow:0 0 0 3px rgba(255,107,0,.12)!important}
-.yd-search-cat{position:relative;display:flex;align-items:center;border-right:1.5px solid #DDE4EC;background:#F7F9FC;border-radius:6px 0 0 6px;flex:none}
-.yd-search-cat select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font-weight:700;color:#031B3D;padding:0 30px 0 14px;height:100%;font-size:14px;cursor:pointer;max-width:170px}
-.yd-search-cat svg{position:absolute;right:10px;pointer-events:none;color:#031B3D}
-@media (max-width:1100px){.yd-search-cat{display:none}}
-html body .yd .yd-nav{background:#031B3D!important}
-html body .yd .yd-allcat>button{border-radius:6px!important;padding-inline:16px!important}
-html body .yd .yd-menu>li>a{border-radius:6px}
 html body .yd .yd-offers{background:#FF6B00!important;color:#fff!important;border-radius:6px!important;font-weight:800}
 html body .yd .yd-offers svg{color:#fff!important}
 html body .yd .yd-offers:hover{background:#E05E00!important}
@@ -986,17 +866,6 @@ html body .yd .yd-promo:nth-child(3n+1) .ys-btn{background:#FF6B00!important}
 html body .yd .yd-promo:nth-child(3n+3) .ys-btn{background:#138A36!important}
 html body .yd .yd-promo img{mix-blend-mode:multiply}
 
-/* ---------- Product cards: clean marketplace card ---------- */
-html body .yd .yd-pc{border:1px solid #DDE4EC!important;border-radius:12px!important;box-shadow:none!important;padding:10px!important;background:#fff!important}
-html body .yd .yd-pc:hover{transform:none;box-shadow:0 10px 24px rgba(3,27,61,.10)!important;border-color:#C9D3DF!important}
-html body .yd .yd-pc-media{background:#fff!important;border-radius:8px}
-html body .yd .yd-pc-badge{border-radius:6px!important;left:8px!important;top:8px!important;background:#E5484D!important;background:#FF6B00!important;padding:3px 8px!important}
-html body .yd .yd-pc-price{color:#FF6B00!important}
-html body .yd .yd-pc-price s{color:#98A2B3!important;font-weight:500}
-html body .yd .yd-pc-btn{border-radius:8px!important}
-html body .hx-pt-brand .yd-pc-btn{background:#031B3D!important}
-html body .hx-pt-brand .yd-pc-btn:hover{background:#062B5C!important}
-
 /* ---------- Brands row: rectangle logo cards ---------- */
 html body .yd .yd-brand,html body .yd .ys-brand{border-radius:12px!important;min-height:80px;padding:12px!important}
 html body .ys-allbrands-item,html body .yd-bcat{border-radius:12px!important}
@@ -1018,26 +887,6 @@ html body .ys-allbrands-item,html body .yd-bcat{border-radius:12px!important}
 .hx-band-items li:nth-child(3n+2) .hx-band-ic{background:#EEF3FA!important}
 .hx-band-items li:nth-child(3n+3) .hx-band-ic{background:#EAF6EE!important}
 .hx-pt-cart .hx-band,.hx-pt-checkout .hx-band,.hx-pt-account .hx-band,.hx-pt-order .hx-band,.hx-pt-product .hx-band,.hx-pt-wishlist .hx-band{display:none}
-
-/* ---------- Newsletter: navy band, tricolor swoosh + EU stars ---------- */
-html body .yd-news.hx-news{background:#fff!important;padding:28px 0!important}
-html body .hx-news-card{border:0!important;background:radial-gradient(160px 120px at 0% 50%,rgba(255,107,0,.55),transparent 70%),radial-gradient(140px 100px at 4% 100%,rgba(19,138,54,.6),transparent 70%),linear-gradient(100deg,#031B3D,#062B5C)!important;border-radius:16px!important;box-shadow:none!important;padding:24px 120px 24px 34px!important}
-html body .hx-news-card:after{content:"";position:absolute;right:28px;top:50%;width:64px;height:64px;transform:translateY(-50%);background:url(/t/yd-eu-stars.svg) center/contain no-repeat;border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.1)}
-html body .hx-news-stamp{display:none!important}
-html body .hx-news .yd-news-text h2{color:#fff!important}
-html body .hx-news .yd-news-text p{color:#DDE4EC!important}
-html body .hx-news .yd-news-ic{background:rgba(255,255,255,.1)!important;color:#fff!important}
-html body .hx-news .yd-news-form{border:0!important;border-radius:8px!important}
-html body .hx-news .yd-news-form button{border-radius:6px!important}
-@media (max-width:767px){html body .hx-news-card{padding:22px 18px 90px!important}html body .hx-news-card:after{top:auto;bottom:16px;right:50%;transform:translateX(50%);width:52px;height:52px}}
-
-/* ---------- Footer ---------- */
-html body .hx-footer .yd-footer-brand{background:none!important;border:0!important;padding:0!important}
-html body .hx-footer .yd-footer-logo{border-radius:12px}
-.hx-wave{display:block;height:34px;background:linear-gradient(175deg,transparent 0 40%,#FF6B00 41% 55%,#fff 56% 68%,#138A36 69% 82%,transparent 83%);opacity:.9}
-.hx-eu{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 12px;font-weight:700;color:#fff;font-size:13px}
-.hx-eu-stars{width:22px;height:22px;background:url(/t/yd-eu-stars.svg) center/contain no-repeat;border-radius:50%}
-@media (max-width:767px){.hx-eu{display:none}}
 
 /* ---------- Collection + brand heroes: light ---------- */
 html body .hx-cbanner:not(.has-img){background:linear-gradient(100deg,#FFF3EA 0%,#F7F9FC 45%,#EEF3FA 100%)!important;min-height:180px}
@@ -1122,53 +971,21 @@ html body .yd-checkout .yd-co-card .yd-csum-title svg{color:#FF6B00}
 html body .yd-checkout .yd-csum .yd-csum-title{background:#031B3D;color:#fff!important;margin:-20px -20px 14px!important;padding:16px 20px!important}
 html body .yd-checkout .yd-ship-opts label:has(input:checked){border-color:#FF6B00!important;background:#FFF3EA!important}
 html body .yd-checkout .yd-btn-orange{border-radius:10px!important}
-
-/* ---------- Account ---------- */
-html body .ya-nav a.is-on{background:#FF6B00!important;color:#fff!important}
-html body .ya-nav a.is-on svg{color:#fff!important}
 /* v5 fixes */
 .hx-pt-home .hx-band{display:none}
-html body .hx-news-card{padding:24px 28px 24px 110px!important}
-html body .hx-news-card:after{right:auto;left:26px}
-html body .hx-news .yd-news-ic{display:none!important}
-@media (max-width:767px){html body .hx-news-card{padding:84px 18px 22px!important}html body .hx-news-card:after{left:50%;top:14px;bottom:auto;transform:translateX(-50%)}}
 html body .ys-pdp .ys-pdp-ship .yd-trust{display:none!important}
 html body .ys-pdp .yd-tabs-nav button{flex:none!important}
 html body .yd .yd-offers{margin-left:auto;flex:none}
-html body .hx-news-card{box-sizing:border-box!important}
 html body .hx-cbanner .ys-cbanner-inner{padding-top:30px!important;padding-bottom:70px!important;padding-left:var(--yd-gutter,20px)!important;padding-right:var(--yd-gutter,20px)!important}
-html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:24px 28px 24px 112px!important}
-@media (max-width:767px){html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:86px 18px 22px!important}}
-/* v7: Europe logo */
-html body .hx-footer .yd-footer-logo{background:none!important;box-shadow:none!important;padding:0!important}
-html body .hx-footer .yd-footer-logo img{max-width:240px}
 html body .yd .yd-logo img{max-height:72px}
-
-/* =====================================================================
-   v8 – exact "DesiStore Europe E-Commerce Homepage" layout
-   ===================================================================== */
-/* top bar: items spread, last one right */
-html body .yd-ann .yd-ann-row,html body .yd-ann .yd-wrap{justify-content:space-between!important}
-html body .yd-ann{font-weight:600}
-html body .yd-ann svg{color:#fff!important}
 
 /* header row */
 html body .yd .yd-header-row,html body .yd .yd-header .yd-wrap:first-child{gap:18px}
-.hx-tagline{display:block;padding-left:14px;margin-left:-4px;border-left:1px solid #DDE4EC;font-size:12px;line-height:1.25;font-weight:700;color:#031B3D;white-space:nowrap;position:relative}
-.hx-tagline:after{content:"";display:block;width:70px;height:6px;margin-top:4px;border-radius:6px;background:linear-gradient(90deg,#FF6B00 0 45%,#138A36 55%)}
-.hx-lang{display:flex;flex-direction:column;line-height:1.2;font-size:13px;color:#031B3D;white-space:nowrap}
-.hx-lang span{font-weight:700}.hx-lang b{font-weight:700}
-@media (max-width:1280px){.hx-tagline{display:none}}
-@media (max-width:1100px){.hx-lang{display:none}}
-html body .yd .yd-search-cat{display:none}
 html body .yd .yd-deliver-btn,html body .yd .yd-deliver>button{border:0!important;background:none!important;padding:0!important}
 
 /* nav rail */
 .hx-burger{display:grid;place-items:center;width:46px;height:44px;border:0;background:transparent;color:#fff;cursor:pointer;flex:none}
 @media (max-width:1180px){.hx-burger{display:none}}
-html body .yd .yd-nav-row{gap:0!important;align-items:stretch}
-html body .yd .yd-allcat>button{border-radius:0!important;height:100%;min-height:44px;padding-inline:18px!important}
-html body .yd .yd-menu>li>a{font-weight:700}
 html body .yd .yd-offers{background:#D92D20!important;border-radius:999px!important;align-self:center;padding:6px 14px!important;font-size:14px}
 html body .yd .yd-offers:hover{background:#B42318!important}
 
@@ -1206,10 +1023,6 @@ html body .hx-pt-home .yd .yd-cat h3{font-size:14px;margin-top:8px}
 .hx-deal-head .yd-viewall{margin-left:auto}
 .hx-timer{display:inline-flex;align-items:center;gap:6px;background:#D92D20;color:#fff;border-radius:6px;padding:5px 12px;font-size:14px;font-weight:600}
 .hx-timer b{font-variant-numeric:tabular-nums;letter-spacing:.02em}
-html body .hx-deals .yd-pc-btn{background:#138A36!important}
-html body .hx-deals .yd-pc-btn:hover{background:#0F6E2B!important}
-html body .hx-deals .yd-pc-badge{background:#D92D20!important}
-html body .hx-deals .yd-pc-price{color:#D92D20!important}
 
 /* shop by brand: logo cards in a row */
 html body .ys-brands .yd-brand{border:1px solid #DDE4EC!important;border-radius:8px!important;background:#fff!important;height:72px;min-height:0!important;padding:8px 14px!important}
@@ -1218,49 +1031,11 @@ html body .ys-brands .yd-brand:hover{transform:none;border-color:#FF6B00!importa
 /* trust strip on home: no heading, one bordered row */
 html body .hx-pt-home .yd-features .yd-sechead{display:none}
 html body .hx-pt-home .yd-features{padding-top:8px!important;padding-bottom:0!important}
-
-/* "Why Shop from DesiStore Europe?" band */
-.hx-why{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFF7EE 0%,#FFFFFF 55%,#EEF3FA 100%);padding:26px 0 30px;margin-top:20px;border-top:1px solid #DDE4EC}
-.hx-why-in,.hx-why-eu{position:absolute;bottom:0;width:34%;height:120px;background:currentColor;-webkit-mask:var(--hx-sky) left bottom/auto 100% no-repeat;mask:var(--hx-sky) left bottom/auto 100% no-repeat;pointer-events:none}
-.hx-why-in{left:0;color:rgba(255,107,0,.28)}
-.hx-why-eu{right:0;color:rgba(6,43,92,.22);-webkit-mask-position:right bottom;mask-position:right bottom}
-.hx-why:before{content:"";position:absolute;left:-40px;top:-30px;width:300px;height:90px;transform:rotate(-12deg);background:linear-gradient(180deg,#FF8A00 0 33%,#fff 33% 66%,#138A36 66%);opacity:.55;border-radius:50%}
-.hx-why-stars{position:absolute;right:40px;top:12px;width:80px;height:80px;background:url(/t/yd-eu-stars.svg) center/contain no-repeat;opacity:.9}
-.hx-why-inner{position:relative;z-index:1;text-align:center}
-.hx-why h2{margin:0 0 18px;font-size:26px;color:#031B3D;font-weight:800}
-.hx-why ul{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(4,1fr);max-width:620px;gap:10px}
-.hx-why li{display:flex;flex-direction:column;align-items:center;gap:3px;color:#031B3D;font-size:13px}
-.hx-why li svg{color:#FF6B00}.hx-why li:nth-child(3) svg{color:#138A36}
-.hx-why li b{font-size:15px}
-@media (max-width:767px){.hx-why ul{grid-template-columns:repeat(2,1fr)}.hx-why-stars{width:48px;height:48px;right:10px}.hx-why-in,.hx-why-eu{width:50%;height:70px}}
-
-/* newsletter: navy pill band, swoosh left, EU stars right */
-html body .yd-news.hx-news{background:#fff!important;padding:14px 0 26px!important}
-html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:20px 130px 20px 34px!important;border-radius:12px!important;background:radial-gradient(120px 90px at 0% 60%,rgba(255,138,0,.75),transparent 70%),radial-gradient(130px 80px at 3% 115%,rgba(19,138,54,.8),transparent 70%),linear-gradient(100deg,#062B5C,#031B3D)!important}
-html body .hx-news-card:after{left:auto!important;right:34px!important;width:70px!important;height:70px!important;background:url(/t/yd-eu-stars.svg) center/contain no-repeat!important;box-shadow:none!important}
-html body .hx-news .yd-news-ic{display:grid!important;background:transparent!important;width:auto!important;height:auto!important;color:#fff!important}
-html body .hx-news .yd-news-text{display:flex;align-items:center;gap:16px}
-html body .hx-news .yd-news-text h2{font-size:20px}
-html body .hx-news .yd-news-form{border-radius:6px!important;max-width:520px}
-html body .hx-news .yd-news-form button{border-radius:0 6px 6px 0!important;margin:0!important}
-@media (max-width:767px){html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:22px 18px 90px!important}html body .hx-news-card:after{right:50%!important;transform:translateX(50%)!important;top:auto!important;bottom:12px!important;width:56px!important;height:56px!important}}
-
-/* footer like the mockup */
-html body .hx-footer{background:#031B3D!important}
-html body .hx-footer:before,html body .hx-footer .hx-footer-sky,.hx-wave,.hx-eu{display:none!important}
-html body .hx-footer .yd-fcol-head span:after{display:none}
-html body .hx-footer .yd-fcol-head span{font-size:15px}
-html body .hx-footer .yd-fcol-list a{font-size:14px;color:#DDE4EC!important}
-html body .hx-footer .yd-fcol-list a:hover{color:#FF8A00!important}
-html body .hx-footer .yd-bottom{background:#021530!important}
-html body .hx-footer .yd-paytxt{background:#fff;color:#031B3D;border-radius:4px;font-weight:800}
 html body .yd .yd-promo h3{font-size:clamp(20px,2.2vw,30px)!important}
 @media (max-width:767px){.hx-deal-head{flex-wrap:wrap;gap:8px}.hx-deal-head .yd-viewall{margin-left:0}}
 @media (max-width:767px){
   .hx-deal-head .yd-sechead-title{flex:1 1 100%;font-size:20px!important;white-space:nowrap}
   html body .yd .yd-promo h3{font-size:18px!important}
-  .hx-why-stars{display:none}
-  .hx-why h2{font-size:20px}
 }
 html body .yd .hx-deal-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;grid-template-columns:none!important}
 html body .yd .hx-deal-head>*{position:static!important;margin-top:0!important;transform:none!important}
@@ -1268,65 +1043,6 @@ html body .yd .hx-deal-head>*{position:static!important;margin-top:0!important;t
 @media (max-width:767px){html body .yd .hx-deal-head .yd-sechead-title{flex:1 1 100%!important;width:100%!important;max-width:none!important}}
 html body .yd .hx-deal-head .yd-sechead-title{flex:0 0 auto!important;width:auto!important}
 @media (max-width:767px){html body .yd .hx-deal-head .yd-sechead-title{flex-basis:100%!important;width:100%!important}}
-
-/* =====================================================================
-   v9 – pixel pass. HEADER (DesiStore Europe homepage mockup)
-   ===================================================================== */
-html body .dx-ann{background:#0A2A66!important;color:#fff!important;font-size:14px;font-weight:600}
-html body .dx-ann .yd-ann-row{display:flex!important;justify-content:space-between!important;align-items:center;min-height:42px;padding-block:0!important;gap:12px}
-html body .dx-ann .yd-ann-item{display:flex;align-items:center;gap:8px;padding:0!important;border:0!important;color:#fff!important;white-space:nowrap}
-html body .dx-ann .yd-ann-item+.yd-ann-item{border-left:0!important}
-html body .dx-ann .yd-ann-item svg{color:#fff!important;width:20px;height:20px}
-html body .dx-ann .yd-ann-item:last-child svg{color:#FFCC00!important}
-html body .dx-ann a{color:#fff!important}
-@media (max-width:1024px){html body .dx-ann .yd-ann-item:nth-child(n+3){display:none}html body .dx-ann .yd-ann-row{justify-content:center!important;gap:24px}}
-
-html body .dx-header{background:#fff!important;box-shadow:none!important;border-bottom:0!important;position:relative;z-index:50}
-html body .dx-header .yd-header-main{display:flex!important;align-items:center!important;gap:18px!important;min-height:104px;padding-block:10px!important;flex-wrap:nowrap!important}
-html body .dx-header .yd-logo{flex:none;display:block;width:248px!important;max-width:248px}
-html body .dx-header .yd-logo img{width:248px!important;max-height:none!important;height:auto}
-html body .dx-header .hx-tagline{flex:none;border-left:1.5px solid #DDE4EC;padding-left:14px;margin-left:0;font-size:13px;font-weight:700;color:#031B3D}
-html body .dx-header .hx-tagline:after{width:84px;height:7px;margin-top:5px;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(90deg,#FF6B00 0 50%,#138A36 50%)}
-html body .dx-header .yd-search-wrap{flex:1 1 auto;min-width:240px;max-width:430px;margin:0!important}
-html body .dx-header .yd-search{height:50px!important;border:1.5px solid #C9D3DF!important;border-radius:6px!important;background:#fff!important;padding:0!important;box-shadow:none!important}
-html body .dx-header .yd-search input{height:100%!important;padding:0 16px!important;font-size:15px!important;color:#172033;border:0!important;background:transparent!important}
-html body .dx-header .yd-search input::placeholder{color:#667085}
-html body .dx-header .yd-search button{width:58px!important;height:100%!important;padding:0!important;border-radius:0 4px 4px 0!important;margin:0!important;background:#FF6B00!important;display:grid;place-items:center}
-html body .dx-header .yd-search button svg{width:24px;height:24px;color:#fff}
-html body .dx-header .yd-deliver{flex:none;margin-left:6px}
-html body .dx-header .yd-deliver-btn{display:flex!important;align-items:center!important;gap:6px!important;border:0!important;background:none!important;padding:4px!important;color:#031B3D!important;cursor:pointer;box-shadow:none!important}
-html body .dx-header .yd-deliver-cur{width:auto!important;height:auto!important;border:0!important;background:none!important;color:#031B3D}
-html body .dx-header .yd-deliver-btn small{display:block;font-size:13px;color:#031B3D;font-weight:500;line-height:1.2}
-html body .dx-header .yd-deliver-btn b{font-size:14px;font-weight:700;color:#031B3D;line-height:1.2}
-html body .dx-header .yd-deliver-btn>svg{width:12px;height:12px;align-self:flex-end;margin-bottom:4px}
-html body .dx-header .hx-lang{flex:none;border:0;background:none;cursor:pointer;padding:4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:14px;font-weight:700;color:#031B3D}
-html body .dx-header .hx-lang span,html body .dx-header .hx-lang b{display:inline-flex;align-items:center;gap:3px;font-weight:700}
-html body .dx-header .yd-actions{display:flex!important;align-items:center!important;gap:22px!important;margin-left:auto;flex:none}
-html body .dx-header .yd-action{display:flex!important;align-items:center!important;gap:8px!important;color:#031B3D!important;padding:0!important;background:none!important;font-size:14px;font-weight:600;line-height:1.2}
-html body .dx-header .yd-action:hover{color:#FF6B00!important;background:none!important}
-html body .dx-header .yd-action svg{width:30px!important;height:30px!important;color:#031B3D!important}
-html body .dx-header .yd-wishlink,html body .dx-header .yd-cart{flex-direction:column!important;gap:2px!important;font-weight:700}
-html body .dx-header .yd-wishlink span,html body .dx-header .yd-cart-label{display:block!important;font-size:13px;font-weight:700}
-html body .dx-header .yd-cart-ic{position:relative;display:block;line-height:0}
-html body .dx-header .yd-cart-count,html body .dx-header .yd-wish-count{position:absolute!important;top:-6px!important;right:-8px!important;min-width:19px;height:19px;border-radius:50%;background:#D92D20!important;color:#fff!important;font-size:11px;font-weight:800;display:grid!important;place-items:center;font-style:normal;border:2px solid #fff}
-html body .dx-header .yd-wishlink{position:relative}
-html body .dx-header .yd-acc .yd-action span{font-weight:600}
-html body .dx-header .yd-acc .yd-action span svg{width:11px!important;height:11px!important;display:inline}
-@media (max-width:1380px){html body .dx-header .hx-tagline{display:none}}
-@media (max-width:1180px){html body .dx-header .hx-lang{display:none}html body .dx-header .yd-logo,html body .dx-header .yd-logo img{width:200px!important}}
-
-/* nav rail */
-html body .dx-header .yd-nav{background:#062B5C!important;border:0!important;padding:0!important}
-html body .dx-header .yd-nav-row{display:flex!important;align-items:stretch!important;min-height:48px;gap:0!important}
-html body .dx-header .hx-burger{width:52px;background:#031B3D;color:#fff;border-radius:0}
-html body .dx-header .yd-allcat>button{height:48px!important;min-height:48px;border-radius:0!important;background:#FF6B00!important;color:#fff!important;font-weight:800!important;font-size:15px!important;padding:0 22px!important;gap:8px!important;border:0!important;box-shadow:none!important}
-html body .dx-header .yd-allcat>button>svg:first-child{display:none}
-html body .dx-header .yd-menu{flex:1;display:flex!important;align-items:center;justify-content:space-between;gap:4px!important;padding:0 18px!important;margin:0!important}
-html body .dx-header .yd-menu>li>a{color:#fff!important;font-weight:700!important;font-size:15px!important;padding:0 6px!important;height:48px;display:flex!important;align-items:center;gap:5px;background:none!important;border-radius:0!important;opacity:1!important}
-html body .dx-header .yd-menu>li>a:hover{color:#FF8A00!important}
-html body .dx-header .yd-menu>li>a svg{color:#fff!important;width:12px;height:12px}
-html body .dx-header .yd-offers{align-self:center;background:#D92D20!important;color:#fff!important;border-radius:999px!important;padding:7px 16px!important;font-size:15px!important;font-weight:800!important;margin-left:10px;gap:6px!important;box-shadow:none!important;height:auto!important}
-html body .dx-header .yd-offers svg{width:16px;height:16px;color:#fff!important}
 
 /* mobile header */
 @media (max-width:1024px){
@@ -1340,50 +1056,12 @@ html body .dx-header .yd-offers svg{width:16px;height:16px;color:#fff!important}
   html body .dx-header .yd-search{height:44px!important}
   html body .dx-header .yd-nav{display:none!important}
 }
-html body .dx-ann{font-size:15px}
-html body .dx-header .yd-nav-row{min-height:46px}
-html body .dx-header .yd-allcat>button{height:46px!important;min-height:46px}
-html body .dx-header .yd-menu>li>a{height:46px}
-html body .dx-header .yd-offers{padding:4px 14px!important;font-size:15px!important}
-html body .dx-header .yd-search-wrap{max-width:420px}
-html body .dx-header .yd-search{height:46px!important}
-html body .dx-header .yd-logo,html body .dx-header .yd-logo img{width:270px!important;max-width:270px}
-@media (max-width:1180px){html body .dx-header .yd-logo,html body .dx-header .yd-logo img{width:200px!important}}
-@media (max-width:1024px){
-  html body .dx-header .yd-header-main{gap:8px!important}
-  html body .dx-header .yd-logo,html body .dx-header .yd-logo img{width:150px!important;max-width:150px}
-  html body .dx-header .yd-actions{gap:12px!important}
-  html body .dx-header .yd-action svg{width:26px!important;height:26px!important}
-}
-
-/* ---------- v9 FOOTER ---------- */
-html body .dx-footer{background:#062B5C!important;color:#DDE4EC;padding-top:0!important}
-html body .dx-footer .yd-footer-grid{display:grid!important;grid-template-columns:330px 1fr!important;gap:48px!important;padding:34px 0 30px!important}
-html body .dx-footer .yd-footer-brand{background:none!important;border:0!important;padding:0!important}
-.dx-flogo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-html body .dx-footer .yd-footer-logo{background:none!important;padding:0!important;box-shadow:none!important}
-html body .dx-footer .yd-footer-logo img{width:190px!important;height:auto!important;max-width:none}
 .dx-ftag{font-size:12px;font-weight:700;color:#fff;line-height:1.3;padding-left:12px;border-left:1px solid rgba(255,255,255,.25)}
-html body .dx-footer .yd-footer-about{color:#fff!important;font-size:14px;line-height:1.55;margin:0 0 16px!important;opacity:.92}
-html body .dx-footer .yd-social{display:flex;gap:16px}
-html body .dx-footer .yd-social a{width:auto;height:auto;background:none!important;line-height:0}
-html body .dx-footer .yd-social svg{width:24px!important;height:24px!important;filter:brightness(0) invert(1)}
-html body .dx-footer .yd-footer-cols{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:28px!important}
-html body .dx-footer .yd-fcol-head{padding:0!important;background:none!important;border:0!important;margin-bottom:14px!important}
-html body .dx-footer .yd-fcol-head span{color:#fff!important;font-size:16px!important;font-weight:800!important;padding:0!important}
-html body .dx-footer .yd-fcol-list{display:grid;gap:9px}
-html body .dx-footer .yd-fcol-list a{color:#fff!important;font-size:14px!important;opacity:.9}
-html body .dx-footer .yd-fcol-list a:before{display:none}
-html body .dx-footer .yd-fcol-list a:hover{opacity:1;color:#FF8A00!important}
 .dx-fnews p{margin:0 0 12px;font-size:14px;color:#fff;opacity:.9;line-height:1.5}
 .dx-fnews-form{display:flex;background:#fff;border-radius:6px;overflow:hidden;height:46px}
 .dx-fnews-form input{flex:1;border:0;padding:0 14px;font-size:14px;color:#172033;min-width:0;outline:0}
 .dx-fnews-form button{width:46px;margin:5px;border-radius:50%;border:0;background:#FF6B00;color:#fff;display:grid;place-items:center;cursor:pointer}
 .dx-fnews-form button:hover{background:#E05E00}
-html body .dx-footer .yd-bottom{background:#031B3D!important;border-top:1px solid rgba(255,255,255,.08)!important}
-html body .dx-footer .yd-bottom-row{min-height:58px;display:flex!important;align-items:center;justify-content:space-between;color:#fff;font-size:14px}
-html body .dx-footer .yd-pay{display:flex!important;align-items:center;gap:10px}
-html body .dx-footer .yd-pay>span:first-child{color:#fff;font-weight:600;margin-right:4px}
 .dx-pay{background:#fff!important;border-radius:5px!important;height:30px;min-width:56px;padding:0 8px!important;display:inline-flex!important;align-items:center;justify-content:center}
 .pm{font-style:normal;line-height:1;display:inline-flex;align-items:center;gap:2px}
 .pm-visa{color:#1A1F71;font-weight:900;font-style:italic;font-size:15px;letter-spacing:.02em}
@@ -1396,18 +1074,6 @@ html body .dx-footer .yd-pay>span:first-child{color:#fff;font-weight:600;margin-
 .pm-klarna{color:#17120F;font-weight:800;font-size:13px}
 .dx-pay:has(.pm-klarna){background:#FFB3C7!important}
 .pm-disc{color:#231F20;font-size:10px;font-weight:900}
-@media (max-width:900px){html body .dx-footer .yd-footer-grid{grid-template-columns:1fr!important;gap:24px!important}}
-@media (max-width:767px){html body .dx-footer .yd-bottom-row{flex-direction:column;gap:10px;padding-block:14px}html body .dx-footer .yd-pay{flex-wrap:wrap;justify-content:center}html body .dx-footer .yd-fcol-head{padding:12px 0!important;margin:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important}}
-html body .dx-footer .dx-social a{color:#fff!important;width:26px!important;height:26px!important;display:grid!important;place-items:center;border-radius:0!important;background:none!important}
-html body .dx-footer .dx-social svg{width:24px!important;height:24px!important;filter:none!important}
-html body .dx-footer .dx-social a:hover{color:#FF8A00!important}
-html body .dx-footer .yd-fcol-list{gap:0!important;margin:0!important;padding:0!important}
-html body .dx-footer .yd-fcol-list li{margin:0!important;padding:0!important;line-height:1.35}
-html body .dx-footer .yd-fcol-list li+li{margin-top:9px!important}
-html body .dx-footer .yd-footer-cols{display:flex!important;gap:30px!important}
-html body .dx-footer .yd-fcol{flex:1 1 0;min-width:0}
-html body .dx-footer .dx-fnews{flex:0 0 280px}
-@media (max-width:900px){html body .dx-footer .yd-footer-cols{flex-direction:column;gap:0!important}html body .dx-footer .dx-fnews{flex:auto;padding-top:16px}}
 
 /* ---------- v9 PRODUCT PAGE (Aashirvaad mockup) ---------- */
 html body .ys-pdp .ys-pdp-top{display:grid!important;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)!important;gap:34px!important;align-items:start}
@@ -1488,12 +1154,6 @@ html body .ys-pdp .yd-desc-row{background:none!important;border:0!important;padd
 .hx-about-banner span{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:46%;text-align:center;font-size:24px;font-weight:800;color:#062B5C;line-height:1.25}
 @media (max-width:900px){.hx-about{grid-template-columns:1fr}.hx-about-banner span{font-size:18px}}
 
-/* related: green buttons */
-html body .ys-pdp .yd-pc-btn{background:#138A36!important}
-html body .ys-pdp .yd-pc-btn:hover{background:#0F6E2B!important}
-html body .ys-pdp .yd-pc-price{color:#D92D20!important}
-html body .ys-pdp .yd-pc-badge{background:#D92D20!important}
-
 /* trust strip on inner pages: no heading */
 html body .yd-features .yd-sechead{display:none!important}
 
@@ -1549,12 +1209,6 @@ html body .ys-plp .yd-sort{border:1px solid #DDE4EC!important;border-radius:6px!
 html body .ys-plp .yd-viewtoggle button{width:40px;height:40px;border:1px solid #DDE4EC!important;border-radius:6px!important;background:#fff!important;color:#031B3D!important}
 html body .ys-plp .yd-viewtoggle button.is-on{background:#FF6B00!important;border-color:#FF6B00!important;color:#fff!important}
 html body .ys-plp .yd-products-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
-html body .ys-plp .yd-pc{border:1px solid #DDE4EC!important;border-radius:6px!important;padding:12px!important}
-html body .ys-plp .yd-pc-badge{background:#D92D20!important;border-radius:4px!important}
-html body .ys-plp .yd-pc-title{font-size:16px!important;font-weight:700!important;color:#172033!important}
-html body .ys-plp .yd-pc-price{color:#D92D20!important;font-size:20px!important}
-html body .ys-plp .yd-pc-btn{background:#062B5C!important;border-radius:4px!important;height:42px}
-html body .ys-plp .yd-pc-btn:hover{background:#031B3D!important}
 html body .ys-plp .yd-pager{gap:8px!important;margin-top:22px}
 html body .ys-plp .yd-pager a,html body .ys-plp .yd-pager span{min-width:38px;height:38px;border:1px solid #C9D3DF!important;border-radius:4px!important;display:grid;place-items:center;color:#172033;font-weight:600}
 html body .ys-plp .yd-pager .is-current{background:#FF6B00!important;border-color:#FF6B00!important;color:#fff!important}
@@ -1563,7 +1217,6 @@ html body .ys-plp .ys-toolbar-title small{font-size:inherit!important;font-weigh
 html body .ys-plp .yd-filters-head b{font-size:19px!important}
 html body .ys-plp .yd-toolbar .yd-sort{margin-left:auto!important}
 html body .ys-plp .yd-toolbar{gap:12px!important}
-html body .ys-plp .yd-pc-media{aspect-ratio:1/0.9}
 
 /* ---------- v9 CART (cart mockup) ---------- */
 .dx-cart-title{display:flex;align-items:center;gap:12px;margin:6px 0 18px;font-size:32px;font-weight:800;color:#031B3D}
@@ -1631,9 +1284,6 @@ html body .ys-plp .yd-pc-media{aspect-ratio:1/0.9}
 .dx-recs{margin-top:26px}
 .dx-recs h2{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;color:#031B3D;margin:0 0 14px}
 .dx-recs h2 i{width:4px;height:26px;background:#FF6B00;border-radius:2px}
-.dx-recs .yd-pc-btn{background:#FF6B00!important}
-.dx-recs .yd-pc-badge{background:#D92D20!important}
-.dx-recs .yd-pc-price{color:#D92D20!important}
 @media (max-width:1100px){.dx-cart-grid{grid-template-columns:1fr}.dx-csum{position:static}}
 @media (max-width:767px){
   .dx-cart-title{font-size:24px}.dx-cart-title small{font-size:18px}
@@ -1751,52 +1401,17 @@ html body .hx-pt-checkout main{background:radial-gradient(260px 520px at -40px 4
 
 /* ---------- v10 LOGIN (login mockup) ---------- */
 .dx-hide{display:none!important}
-html body .ya-auth .ya-shell{display:grid!important;grid-template-columns:1fr 1.1fr!important;border-radius:14px!important;overflow:hidden;box-shadow:0 8px 30px rgba(3,27,61,.10)!important;border:1px solid #E3E8EF;background:#fff!important;max-width:1180px;margin:10px auto 30px}
-html body .dx-lg-aside{position:relative;overflow:hidden;background:linear-gradient(170deg,#FFF6EC 0%,#FFFFFF 50%,#F2F7FD 100%)!important;padding:44px 40px 0!important;display:flex!important;flex-direction:column;color:#031B3D!important;border-radius:0!important}
-.dx-lg-hi{margin:0;font-size:24px;font-weight:600;color:#031B3D}
-.dx-lg-name{margin:2px 0 12px;font-size:44px;font-weight:800;color:#031B3D;line-height:1.05;letter-spacing:-.02em}
-.dx-lg-name em{font-style:normal;color:#FF6B00}
-.dx-lg-p{margin:0;font-size:19px;line-height:1.35;color:#031B3D;max-width:330px}
-.dx-lg-swoosh{display:block;width:120px;height:26px;margin:10px 0 0 200px;border-radius:50% 0 50% 0;background:linear-gradient(170deg,#FF8A00 0 40%,#fff 40% 55%,#138A36 55%);transform:rotate(-14deg)}
-.dx-lg-art{margin-top:auto;margin-inline:-40px}
-.dx-lg-art img{width:100%;height:auto;display:block}
-html body .ya-panel{padding:40px 44px 28px!important;background:#fff!important}
-html body .ya-panel-h{text-align:center;font-size:30px!important;font-weight:800!important;color:#031B3D!important;margin:0 0 6px!important}
-html body .ya-panel-p{text-align:center;font-size:16px!important;color:#344054!important;margin:0 0 20px!important}
-html body .ya-seg{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;background:none!important;padding:0!important;border:0!important;margin-bottom:18px}
-html body .ya-seg button{height:46px;border:1.5px solid #C9D3DF!important;border-radius:6px!important;background:#fff!important;color:#172033!important;font-weight:700!important;font-size:15px!important;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:none!important}
-html body .ya-seg button.is-on{border-color:#FF6B00!important;color:#E05E00!important;background:#FFF8F2!important}
 html body .ya-lbl{font-size:15px!important;font-weight:700!important;color:#172033!important}
 html body .ya-inp,html body .ya-tel{border:1.5px solid #C9D3DF!important;border-radius:6px!important;min-height:48px;background:#fff!important}
-html body .ya-panel .ya-btn-orange{height:50px!important;border-radius:6px!important;background:#FF6B00!important;font-size:18px!important;font-weight:800!important}
-html body .ya-panel .ya-btn-orange:hover{background:#E05E00!important}
-html body .ya-or{margin:18px 0!important;color:#344054!important}
-html body .ya-google{height:48px!important;border:1.5px solid #C9D3DF!important;border-radius:6px!important;font-weight:700!important;font-size:16px!important;background:#fff!important}
-.dx-lg-new{text-align:center;margin:18px 0 6px}
-.dx-lg-new p{margin:0 0 8px;font-size:16px;font-weight:700;color:#172033}
-.dx-lg-new button{border:0;background:#FF6B00;color:#fff;font-weight:700;font-size:16px;border-radius:6px;padding:10px 26px;cursor:pointer}
-.dx-lg-new button:hover{background:#E05E00}
-.dx-lg-feats{list-style:none;margin:18px 0 6px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
-.dx-lg-feats li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#172033}
-.dx-lg-feats svg{color:#FF6B00}
-html body .ya-panel .ya-hint{display:none}
 html body .ya-secure{justify-content:center;font-size:13px!important}
-@media (max-width:900px){html body .ya-auth .ya-shell{grid-template-columns:1fr!important}html body .dx-lg-aside{padding:24px 20px 0!important}.dx-lg-name{font-size:32px}.dx-lg-art{margin-inline:-20px}html body .ya-panel{padding:24px 18px!important}}
 
 /* ---------- v10 MY ACCOUNT (dashboard mockup) ---------- */
 html body .ya-dash{gap:24px!important}
-html body .ya-side-card{padding:0!important;overflow:hidden;border-radius:12px!important;border:1px solid #E3E8EF!important;box-shadow:0 2px 10px rgba(3,27,61,.05)!important}
 html body .ya-me{background:#062B5C!important;color:#fff!important;padding:18px 18px!important;margin:0!important;border-radius:0!important}
 html body .ya-me-av{background:#fff!important;color:#062B5C!important;width:52px!important;height:52px!important;font-weight:800}
 html body .ya-me-txt b{color:#fff!important;font-size:19px!important}
 html body .ya-me-txt small{color:#DDE4EC!important}
 html body .ya-me-edit{color:#fff!important}
-html body .ya-nav{padding:10px!important;gap:2px!important}
-html body .ya-nav a{border-radius:6px!important;padding:11px 14px!important;font-size:16px!important;font-weight:500!important;color:#172033!important;background:none!important}
-html body .ya-nav a svg{color:#344054!important}
-html body .ya-nav a:hover{background:#F7F9FC!important}
-html body .ya-nav a.is-on{background:#FFE3CC!important;color:#031B3D!important;font-weight:700!important}
-html body .ya-nav a.is-on svg{color:#FF6B00!important}
 html body .ya-main h1,html body .ya-head h1{font-size:32px!important;font-weight:800!important;color:#031B3D!important}
 html body .ya-kpis>*,html body .ya-kpi{background:#fff!important;border:1px solid #E3E8EF!important;border-radius:10px!important;box-shadow:0 2px 8px rgba(3,27,61,.05)!important}
 html body .ya-kpi svg{color:#FF6B00!important}
@@ -1805,11 +1420,6 @@ html body .ya-table th,html body .ya-orders-table th{background:#F2F5F9!importan
 html body .ya-badge.is-done,html body .ya-st.is-done,html body .is-delivered{background:#DCF3E3!important;color:#0F6E2B!important}
 html body .ya-badge.is-ship,html body .ya-st.is-ship{background:#E3EEFB!important;color:#1D4E9E!important}
 .hx-band{display:none!important}
-html body .ya .dx-lg-aside .dx-lg-hi{font-size:26px!important;font-weight:600!important;color:#031B3D!important;margin:0!important}
-html body .ya .dx-lg-aside .dx-lg-name{font-size:46px!important;font-weight:800!important;color:#031B3D!important;line-height:1.05!important;margin:4px 0 14px!important}
-html body .ya .dx-lg-aside .dx-lg-name em{color:#FF6B00!important}
-html body .ya .dx-lg-aside .dx-lg-p{font-size:20px!important;color:#031B3D!important;line-height:1.35!important}
-@media (max-width:900px){html body .ya .dx-lg-aside .dx-lg-name{font-size:32px!important}}
 .dx-faq .yd-sec,.dx-faq section{padding-top:0!important;padding-bottom:0!important}
 .dx-faq .yd-wrap{padding:0!important;max-width:none!important}
 .dx-faq h1,.dx-faq .yd-policy-title,.dx-faq .yd-sechead{display:none!important}

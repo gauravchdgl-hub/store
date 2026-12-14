@@ -102,7 +102,7 @@ export default function App({ initial }) {
       {loading ? <div className="yd-navbar-loading" aria-hidden="true" /> : null}
       <Sections list={st.layout.header} />
       <main id="MainContent" className="content-for-layout" role="main"><Page page={st.page} key={st.path + JSON.stringify(st.query)} /></main>
-      <Sections list={st.layout.footer} />
+      <Sections list={(st.layout.footer || []).filter((x) => x.type !== 'yd-features')} />
       </div>
       <MobileMenu />
       <CartDrawer />

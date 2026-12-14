@@ -2,17 +2,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AddressInput } from './places.jsx';
 import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
-import { Sections, Section, PayIcons } from './sections.jsx';
+import { Sections, Section, PayIcons, DsHero, DsPromos } from './sections.jsx';
 import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
+
+const HL_ICON = [[/wheat|grain|atta|flour|rice/i, 'wheat'], [/preserv|chemical|additive|artificial|paraben/i, 'flask'], [/fib|natural|herbal|organic|ayur|veg|plant/i, 'leaf'], [/trust|brand|genuine|authentic|quality/i, 'checkcircle']];
+const hlIcon = (t, ic, i) => (HL_ICON.find(([r]) => r.test(t || '')) || [0, ''])[1] || ic || ['shield', 'leaf', 'wheat', 'checkcircle'][i % 4];
 
 // ================= home =================
 // home page in the DesiStore Europe layout: hero, promos, categories, today's deals, brands
-const HOME_ORDER = ['yd-hero-banners', 'yd-promo-banners', 'yd-categories', 'yd-products', 'yd-brands'];
+const HOME_ORDER = ['yd-categories', 'yd-products', 'yd-brands'];
 export const Home = ({ page }) => {
   const all = page.sections || [];
   const list = [];
   HOME_ORDER.forEach((t) => { const sec = all.find((x) => x.type === t); if (sec) list.push(t === 'yd-products' ? { ...sec, settings: { ...sec.settings, heading: "Today's Top Deals", hx_deal: true } } : sec); });
-  return <Sections list={list} />;
+  const promos = all.find((x) => x.type === 'yd-promo-banners');
+  const hero = all.find((x) => x.type === 'yd-hero-banners');
+  return <><DsHero link={hero?.blocks?.[0]?.settings?.link} /><DsPromos blocks={promos?.blocks || []} /><Sections list={list} /></>;
 };
 
 // ================= collection / brand / search listing =================
@@ -164,7 +169,7 @@ export function Brand({ page }) {
       <div className="yd-wrap">
         <Crumbs items={[{ title: 'Brands', url: '/pages/brands' }, { title: b.name }]} />
         <section className="dx-bhero">
-          <div className="dx-bhero-logo">{b.logo ? <Img src={b.logo} w={400} alt={b.name} loading="eager" /> : <img src={asset('yd-logo-europe.svg')} alt={b.name} />}</div>
+          <div className="dx-bhero-logo">{b.logo ? <Img src={b.logo} w={400} alt={b.name} loading="eager" /> : <b className="ds-bname">{b.name}</b>}</div>
           <div className="dx-bhero-text">
             <h1>{b.name}</h1>
             {d.hero_text || b.description || b.tagline ? <p>{d.hero_text || (b.description ? b.description.split(' ').slice(0, 42).join(' ') : b.tagline)}</p> : null}
@@ -219,19 +224,86 @@ export function CollectionsList({ page }) {
   );
 }
 
+const LETTERS = ['All', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 export function Brands({ page }) {
+  const { layout } = useApp();
+  const all = page.brands || [];
   const [q, setQ] = useState('');
+  const [letter, setLetter] = useState('All');
+  const [cats, setCats] = useState([]);
+  const [sel, setSel] = useState(() => (all.find((b) => b.logo && b.product_count) || all[0] || {}).handle || '');
+  const [sort, setSort] = useState('best-selling');
+  const [data, setData] = useState(null);
+  const [view, setView] = useState('grid');
+  const railRef = React.useRef(null);
+  const list = all.filter((b) => (!q || b.name.toLowerCase().includes(q.toLowerCase()))
+    && (letter === 'All' || (letter === '#' ? !/^[a-z]/i.test(b.name) : b.name.toUpperCase().startsWith(letter)))
+    && (!cats.length || b.cats?.some((c) => cats.includes(c))));
+  useEffect(() => {
+    if (!sel) return;
+    let live = true; setData(null);
+    api(`/page?path=${encodeURIComponent(`/pages/brand/${sel}`)}&sort=${sort}`).then((r) => { if (live) setData(r); });
+    return () => { live = false; };
+  }, [sel, sort]);
+  const b = data?.brand;
+  const prods = data?.list?.items || [];
+  const total = data?.list?.total ?? prods.length;
+  const scroll = (d) => railRef.current && railRef.current.scrollBy({ left: d * 600, behavior: 'smooth' });
+  const toggleCat = (id) => setCats(cats.includes(id) ? cats.filter((x) => x !== id) : [...cats, id]);
   return (
-    <>
-      <Sections list={page.sections.filter((x) => x.type !== 'yd-brands' || !x.settings.show_grid)} />
-      <section className="yd yd-sec yd-cpage yd-allbrands" id="all-brands" style={{ '--pt': '20px', '--pb': '50px' }}><div className="yd-wrap">
-        <SecHead title="All Brands" align="center" />
-        <label className="yd-fsearch yd-allbrands-search"><Icon name="search" size={18} /><input type="text" placeholder="Search brands..." value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <div className="yd-allbrands-grid">{page.brands.filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase())).map((b) => (
-          <a className="yd-brand yd-allbrands-item" href={`/pages/brand/${b.handle}`} key={b.handle}>{b.logo ? <><Img src={b.logo} w={300} alt={b.name} /><small>{b.name}</small></> : <><img className="yd-brand-fallback" src={asset('yd-logo.png')} alt="" loading="lazy" /><span>{b.name}</span></>}</a>
-        ))}</div>
-      </div></section>
-    </>
+    <div className="ds-brands">
+      <div className="ds-wrap">
+        <div className="ds-bhero"><img src={asset('ds-brands-hero.webp')} alt="Shop by Brand – your favourite Indian & global brands in Europe" width="1503" height="199" /></div>
+        <nav className="ds-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><Icon name="chevron" size={12} /><span>Brands</span></nav>
+        <div className="ds-bgrid">
+          <aside className="ds-bside">
+            <div className="ds-card">
+              <h2 className="ds-side-title">Find Your Brand</h2>
+              <label className="ds-input-ic"><Icon name="search" size={18} /><input type="text" placeholder="Search brands..." value={q} onChange={(e) => setQ(e.target.value)} /></label>
+              <button type="button" className={`ds-bside-all${!cats.length && letter === 'All' && !q ? ' is-on' : ''}`} onClick={() => { setCats([]); setLetter('All'); setQ(''); }}><Icon name="grid" size={20} /> All Brands ({all.length})</button>
+            </div>
+            {page.btops?.length ? (
+              <div className="ds-card">
+                <div className="ds-side-head"><h2 className="ds-side-title">Filter Brands</h2>{cats.length ? <button type="button" onClick={() => setCats([])}>Clear All</button> : null}</div>
+                <p className="ds-side-sub">Category</p>
+                {page.btops.map((t) => <label className="ds-check" key={t.id}><input type="checkbox" checked={cats.includes(t.id)} onChange={() => toggleCat(t.id)} /><span>{t.title} ({t.n})</span></label>)}
+              </div>
+            ) : null}
+          </aside>
+          <section className="ds-bmain">
+            <div className="ds-bmain-head"><h2>Browse Brands</h2><span>{list.length} Brands Available</span></div>
+            <div className="ds-letters">{LETTERS.map((l) => <button type="button" key={l} className={letter === l ? 'is-on' : ''} onClick={() => setLetter(l)}>{l}</button>)}</div>
+            <div className="ds-brail-wrap">
+              <button type="button" className="ds-rail-btn prev" aria-label="Previous brands" onClick={() => scroll(-1)}><Icon name="chevron" size={18} /></button>
+              <div className="ds-brail" ref={railRef}>
+                {list.length ? list.map((x) => <button type="button" key={x.handle} className={`ds-blogo${x.handle === sel ? ' is-on' : ''}`} title={x.name} onClick={() => setSel(x.handle)}>{x.logo ? <Img src={x.logo} w={240} alt={x.name} /> : <span>{x.name}</span>}</button>) : <p className="ds-empty">No brands match your search.</p>}
+              </div>
+              <button type="button" className="ds-rail-btn next" aria-label="More brands" onClick={() => scroll(1)}><Icon name="chevron" size={18} /></button>
+            </div>
+            {sel ? (
+              <>
+                <div className="ds-bstrip">
+                  <a className="ds-bstrip-logo" href={`/pages/brand/${sel}`}>{b?.logo ? <Img src={b.logo} w={300} alt={b.name} /> : <b>{b?.name || ''}</b>}</a>
+                  <div className="ds-bstrip-text"><h3>{b?.name || '…'}</h3><p>{b?.tagline || (b?.description ? String(b.description).replace(/<[^>]+>/g, '').slice(0, 110) : `Genuine ${b?.name || ''} products, delivered across Europe`)}</p></div>
+                  <ul className="ds-bstrip-feats"><li><Icon name="leaf" size={26} />Herbal &amp;<br />Natural</li><li><Icon name="flask" size={26} />No Harmful<br />Additives</li><li><Icon name="award" size={26} />Trusted<br />Indian Brand</li></ul>
+                </div>
+                <div className="ds-plist-head">
+                  <h2>{b?.name || ''} Products <small>({total})</small></h2>
+                  <div className="ds-plist-tools">
+                    <label className="ds-sort"><span>Sort By:</span><select value={sort} onChange={(e) => setSort(e.target.value)}><option value="best-selling">Popularity</option><option value="created-descending">Newest</option><option value="price-ascending">Price: Low to High</option><option value="price-descending">Price: High to Low</option><option value="title-ascending">Name: A–Z</option></select></label>
+                    <div className="ds-views"><button type="button" className={view === 'grid' ? 'is-on' : ''} aria-label="Grid view" onClick={() => setView('grid')}><Icon name="grid" size={18} /></button><button type="button" className={view === 'list' ? 'is-on' : ''} aria-label="List view" onClick={() => setView('list')}><Icon name="menu" size={18} /></button></div>
+                  </div>
+                </div>
+                <div className={`ds-pgrid${view === 'list' ? ' is-list' : ''}`}>
+                  {!data ? <p className="ds-empty">Loading…</p> : prods.length ? prods.slice(0, 12).map((p) => <ProductCard key={p.id} p={p} stock layout={view === 'list' ? 'row' : undefined} />) : <p className="ds-empty">No products from this brand yet.</p>}
+                </div>
+                {total > 12 ? <div className="ds-more"><a href={`/pages/brand/${sel}`}>View all {total} {b?.name} products <Icon name="arrow" size={16} /></a></div> : null}
+              </>
+            ) : null}
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -299,7 +371,7 @@ export function Product({ page }) {
               </div>
               {images.length > 1 ? <div className="yd-gallery-dots">{images.map((_, i) => <button type="button" key={i} className={i === img ? 'is-active' : ''} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)} />)}</div> : null}
             </div>
-            {hl.length ? <div className={`yd-hl ys-hl${info.highlights ? ' has-product-hl' : ''}`}>{hl.map((h, i) => <div className="yd-hl-item" key={i}><Icon name={h[2] || ['shield', 'leaf', 'wheat', 'heart'][(i % 2) + (info.highlights ? 2 : 0)]} size={30} /><div><strong>{h[0]}</strong><span>{h[1]}</span></div></div>)}</div> : null}
+            {hl.length ? <div className={`yd-hl ys-hl${info.highlights ? ' has-product-hl' : ''}`}>{hl.map((h, i) => <div className="yd-hl-item" key={i}><Icon name={hlIcon(h[0], h[2], i)} size={30} /><div><strong>{h[0]}</strong><span>{h[1]}</span></div></div>)}</div> : null}
           </div>
           <div className="yd-info">
             {s.show_vendor !== false && p.brand ? <a className="yd-vendor" href={`/pages/brand/${p.brand.handle}`}>{p.brand.name}</a> : null}
@@ -357,7 +429,7 @@ export function Product({ page }) {
               <h3 className="ys-desc-h">{s.desc_title && !/product description/i.test(s.desc_title) ? s.desc_title : 'About this Product'}</h3>
               <Html className="rte yd-desc-text" html={p.body} />
               {kp.length ? <div className="yd-desc-row"><ul className="yd-checks">{kp.map((k, i) => <li key={i}>{k}</li>)}</ul></div> : null}
-              </div><div className="hx-about-banner"><img src={asset('yd-desc-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" /></div></div>
+              </div><div className="hx-about-banner"><img src={asset('ds-pdp-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" /></div></div>
             </div>
             {info.ingredients ? <div className={`yd-tabs-panel${tab === 'ing' ? ' is-active' : ''}`}><h3>{s.ing_title || 'Ingredients'}</h3><div className="rte yd-desc-text">{nl2br(info.ingredients)}</div></div> : null}
             {info.nutrition_facts ? <div className={`yd-tabs-panel${tab === 'nut' ? ' is-active' : ''}`}><h3>Nutrition Facts</h3><div className="rte yd-desc-text">{nl2br(info.nutrition_facts)}</div></div> : null}
@@ -418,8 +490,13 @@ export function Cart() {
   const money = useMoney();
   const t = cart.data;
   const [code, setCode] = useState('');
+  const [picked, setPicked] = useState(null);
   useEffect(() => { cart.refresh(); }, []);
   if (!t) return <div className="yd yd-cpage"><div className="yd-wrap" style={{ padding: 60 }}>Loading…</div></div>;
+  const ids = t.lines.map((l) => l.variantId);
+  const on = picked || new Set(ids);
+  const flip = (id) => { const n = new Set(on); n.has(id) ? n.delete(id) : n.add(id); setPicked(n); };
+  const allOn = ids.length > 0 && ids.every((id) => on.has(id));
   const later = async (l) => { if (!wishlist.has(l.handle)) wishlist.toggle(l.handle); await cart.update(l.variantId, 0); };
   return (
     <div className="yd yd-cpage yd-cartpage dx-cart"><div className="yd-wrap">
@@ -438,6 +515,7 @@ export function Cart() {
                 return (
                   <div className="dx-crow" key={l.variantId}>
                     <div className="dx-crow-prod">
+                      <input type="checkbox" className="ds-cbox" checked={on.has(l.variantId)} onChange={() => flip(l.variantId)} aria-label={`Select ${l.title}`} />
                       <a className="dx-crow-img" href={`/products/${l.handle}`}><Img src={l.image} w={220} alt={l.title} /></a>
                       <div className="dx-crow-info">
                         <a href={`/products/${l.handle}`} className="dx-crow-title">{l.title}{l.variant ? ` – ${l.variant}` : ''}</a>
@@ -455,7 +533,7 @@ export function Cart() {
                   </div>
                 );
               })}
-              <div className="dx-ctable-foot"><a href="/collections/all"><Icon name="arrowleft" size={16} /> Continue Shopping</a><button type="button" className="is-del" onClick={async () => { for (const l of t.lines) await cart.update(l.variantId, 0); }}><Icon name="trash" size={16} /> Remove All</button></div>
+              <div className="dx-ctable-foot"><label className="ds-selall"><input type="checkbox" className="ds-cbox" checked={allOn} onChange={() => setPicked(allOn ? new Set() : new Set(ids))} /> Select All ({t.lines.length} {t.lines.length === 1 ? 'Item' : 'Items'})</label><button type="button" className="is-del" disabled={!on.size} onClick={async () => { for (const id of ids) if (on.has(id)) await cart.update(id, 0); setPicked(null); }}><Icon name="trash" size={16} /> Remove Selected</button></div>
             </div>
             <CartRecs />
           </div>
@@ -468,7 +546,7 @@ export function Cart() {
               {t.freeOver > 0 && t.freeLeft > 0 ? <p className="dx-freeleft"><Icon name="truck" size={18} /> Add {money(t.freeLeft)} more for FREE Delivery</p> : null}
               {t.tax ? <div><dt>{t.taxIncluded ? `Incl. ${t.taxLabel}` : t.taxLabel} <Icon name="info" size={16} /></dt><dd>{money(t.tax)}</dd></div> : null}
             </dl>
-            <div className="dx-cto"><span>Delivering to</span><span className="dx-cto-sel"><Flag code={layout.ctx.country} size={20} /><select value={layout.ctx.country} aria-label="Country" onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span></div>
+            <div className="dx-cto" hidden><span>Delivering to</span><span className="dx-cto-sel"><Flag code={layout.ctx.country} size={20} /><select value={layout.ctx.country} aria-label="Country" onChange={async (e) => { await api('/country', { code: e.target.value }); location.reload(); }}>{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span></div>
             <div className="dx-total"><span>Total <small>{t.taxIncluded ? `(Incl. ${t.taxLabel})` : ''}</small></span><b>{money(t.total)}</b></div>
             <div className="dx-coupon"><label htmlFor="dx-code"><Icon name="tag" size={20} /> Have a Coupon Code?</label>
               <div className="dx-coupon-row"><input id="dx-code" type="text" placeholder="Enter coupon code" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><button type="button" onClick={() => cart.code(code)}>Apply</button></div>

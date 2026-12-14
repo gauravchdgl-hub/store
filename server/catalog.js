@@ -160,5 +160,11 @@ export async function productByHandle(handle, includeDraft = false) {
 export const brandByHandle = (h) => cached(`b:${h}`, async () => { const b = await db.get('SELECT * FROM brands WHERE handle = ?', [h]); return b ? { ...b, data: parseJSON(b.data, {}) } : null; });
 export const allBrands = () => cached('brands:all', () => db.all('SELECT id, name, handle, logo, product_count FROM brands WHERE product_count > 0 OR logo IS NOT NULL ORDER BY name'));
 export const brandsWithLogo = (limit = 24) => cached(`brands:logo:${limit}`, () => db.all("SELECT name, handle, logo FROM brands WHERE logo IS NOT NULL AND logo <> '' ORDER BY product_count DESC LIMIT " + Number(limit)));
+/** top-level category of every brand (for the brand finder filter on /pages/brands) */
+export const brandTopCats = () => cached('brands:tops', async () => {
+  const rows = await db.all("SELECT DISTINCT p.brand_id AS b, CASE WHEN c.parent_id IS NULL THEN c.id WHEN c2.parent_id IS NULL THEN c2.id ELSE COALESCE(c3.id, c2.id) END AS t FROM products p JOIN categories c ON c.id = p.category_id LEFT JOIN categories c2 ON c2.id = c.parent_id LEFT JOIN categories c3 ON c3.id = c2.parent_id WHERE p.status = 'active' AND p.brand_id IS NOT NULL");
+  const tops = await db.all('SELECT id, title FROM categories WHERE parent_id IS NULL ORDER BY sort, title');
+  return { rows, tops };
+});
 /** categories the brand sells in (for "Popular <Brand> Categories") */
 export const brandCategories = (brandId) => cached(`bc:${brandId}`, () => db.all('SELECT c.title, c.handle, c.image, COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id WHERE p.brand_id = ? AND p.status = ? GROUP BY c.title, c.handle, c.image ORDER BY n DESC LIMIT 8', [brandId, 'active']));

@@ -3654,13 +3654,6 @@ details-disclosure > details {
 .yd-scroll{display:grid;grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:14px}
 .yd-scroll::-webkit-scrollbar{display:none}
 .yd-scroll>*{scroll-snap-align:start}
-
-/* announcement */
-.yd-ann{background:#DDE4EC;font-size:clamp(14px,1vw,16px);font-size:round(nearest,clamp(14px,1vw,16px),2px);font-weight:500}
-.yd-ann-row{display:flex;justify-content:space-around;align-items:center;min-height:46px;flex-wrap:wrap}
-.yd-ann-item{display:flex;align-items:center;gap:12px;padding:6px 20px;flex:1;justify-content:center;white-space:nowrap}
-.yd-ann-item svg{flex:none}
-.yd-ann-item+.yd-ann-item{border-left:1.5px solid #C9D3DF}
 /* header */
 .yd-header{background:#fff;position:relative;z-index:20}
 .yd-header-main{display:flex;align-items:center;gap:clamp(12px,1.8vw,40px);padding-block:14px;min-width:0}
@@ -3671,23 +3664,12 @@ details-disclosure > details {
 .yd-search input{flex:1;min-width:0;border:0;padding:0 20px;font-size:16px;font-family:var(--yd-font);min-height:54px;outline:0;background:transparent}
 .yd-search button{background:var(--yd-navy);color:#fff;border:0;width:84px;display:grid;place-items:center;cursor:pointer}
 .yd-actions{display:flex;align-items:center;gap:clamp(12px,1.6vw,34px);margin-left:auto;flex:none}
-.yd-action{display:flex;align-items:center;gap:10px;font-weight:500;font-size:16px;line-height:1.25;color:var(--yd-text);white-space:nowrap}
 .yd-cart{position:relative;color:var(--yd-navy)}
 .yd-cart-count{position:absolute;top:-10px;right:-8px;background:var(--yd-orange);color:#fff;border-radius:50%;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px;font-weight:700}
-.yd-nav{border-top:1px solid #EEF2F7}
-.yd-nav-row{display:flex;align-items:center;gap:12px;padding-block:8px}
-.yd-allcat{position:relative}
-.yd-allcat>button{display:flex;align-items:center;gap:clamp(7px,0.8vw,12px);font-family:var(--yd-font);font-size:clamp(14px,1.1vw,18px);font-size:round(nearest,clamp(14px,1.1vw,18px),2px);font-weight:600;white-space:nowrap;background:#F7F9FC;border:1px solid #DDE4EC;border-radius:12px;padding:10px clamp(13px,1.3vw,20px);cursor:pointer;color:var(--yd-navy)}
-.yd-menu{display:flex;align-items:center;flex:1;flex-wrap:wrap;justify-content:flex-start;list-style:none;margin:0;padding:0 0 0 clamp(12px,1.6vw,26px);gap:2px clamp(9px,1.75vw,36px);flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
-.yd-menu::-webkit-scrollbar{display:none}
-.yd-menu>li{position:relative}
-.yd-menu>li>a{display:flex;align-items:center;gap:4px;font-weight:600;font-size:clamp(14px,1.02vw,16px);font-size:round(nearest,clamp(14px,1.02vw,16px),2px);padding:12px 1px;white-space:nowrap}
 .yd-drop{position:absolute;top:100%;left:0;min-width:240px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);list-style:none;padding:10px;margin:0;opacity:0;visibility:hidden;transform:translateY(6px);transition:.2s;z-index:30}
 .yd-drop a{display:block;padding:9px 12px;border-radius:8px;font-size:16px}
 .yd-drop a:hover{background:var(--yd-cream);color:var(--yd-orange)}
-.yd-menu>li:hover>.yd-drop,.yd-allcat:hover>.yd-drop,.yd-allcat.is-open>.yd-drop{opacity:1;visibility:visible;transform:none}
 .yd-offers{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:8px;background:#FFF3EA;color:var(--yd-orange)!important;font-weight:600;font-size:clamp(14px,1.02vw,16px);font-size:round(nearest,clamp(14px,1.02vw,16px),2px);padding:9px clamp(14px,1.4vw,22px);border-radius:999px;white-space:nowrap}
-.yd-burger{display:none;background:none;border:0;color:var(--yd-navy);cursor:pointer;padding:4px}
 .yd-mobile{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none}
 .yd-mobile.is-open{display:block}
 .yd-mobile-panel{background:#fff;width:min(86vw,360px);height:100%;overflow:auto;padding:20px}
@@ -3779,12 +3761,6 @@ details-disclosure > details {
 .yd-footer-grid{display:grid;grid-template-columns:1.4fr 4fr;gap:30px;padding-bottom:40px}
 .yd-footer-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
 .yd-footer-logo{display:inline-block;line-height:0}
-.yd-fcol-head{all:unset;display:flex;align-items:center;justify-content:space-between;width:100%;font-family:var(--yd-font);font-size:clamp(16px,1.2vw,20px);font-size:round(nearest,clamp(16px,1.2vw,20px),2px);font-weight:700;color:var(--yd-foot-head,var(--yd-navy));margin:0 0 14px;cursor:default}
-.yd-fcol-head i{display:none}
-.yd-fcol-list{list-style:none;padding:0;margin:0}
-.yd-fcol-list li{font-size:16px;line-height:1.4;margin:0 0 .45em}
-.yd-fcol-list a{font-size:inherit;line-height:inherit;color:inherit}
-.yd-fcol-list a:hover{color:var(--yd-orange)}
 .yd-footer-about{font-size:16px;line-height:1.55;margin:16px 0 18px;max-width:320px}
 .yd-social{display:flex;gap:10px}
 .yd-bottom{background:var(--yd-bar-bg,var(--yd-navy));color:var(--yd-bar-text,#fff);padding:18px 0}
@@ -3821,10 +3797,6 @@ details-disclosure > details {
 .yd-bnav{display:none}
 
 .yd-sec{padding-top:var(--pt,40px);padding-bottom:var(--pb,0px)}
-
-/* ===== Header: search, account, wishlist, drawer ===== */
-.yd-search-wrap{flex:1;min-width:0;max-width:860px;position:relative}
-.yd-search-wrap .yd-search{max-width:none}
 .yd-suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.15);z-index:60;max-height:70vh;overflow:auto;padding:8px}
 .yd-suggest-cats{display:flex;flex-wrap:wrap;gap:8px;padding:6px 6px 10px;border-bottom:1px solid var(--yd-line);margin-bottom:6px}
 .yd-suggest-cats a{background:#FFF3EA;color:var(--yd-orange);font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px}
@@ -3851,8 +3823,6 @@ details-disclosure > details {
 .yd-acc-drop hr{border:0;border-top:1px solid var(--yd-line);margin:8px 0}
 .yd-acc-out{color:var(--yd-red)!important}
 .yd-wishlink{position:relative}
-.yd-wish-count[hidden]{display:none!important}
-.yd-wish-count{position:absolute;top:-8px;left:16px;background:var(--yd-orange);color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:12px;font-style:normal;font-weight:700;display:grid;place-items:center}
 [data-yd-wish]{cursor:pointer;background:none;border:0}
 [data-yd-wish].is-on{color:var(--yd-red)!important}
 [data-yd-wish].is-on svg{fill:currentColor}
@@ -3903,23 +3873,6 @@ details-disclosure > details {
 .yd-wishloading{text-align:center;padding:40px 0;color:var(--yd-muted)}
 .yd-wish-grid .yd-card-wish{width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center;font-size:14px;color:var(--yd-text)!important;line-height:1}
 .yd-wish-grid .yd-card-wish:hover{background:var(--yd-red);color:#fff!important}
-
-/* ===== v14: 3-level mega menu ===== */
-.yd-nav,.yd-nav-row{position:relative}
-.yd-mega{position:absolute;left:0;right:0;top:100%;background:#fff;border-radius:0 0 14px 14px;box-shadow:0 18px 36px rgba(0,0,0,.14);padding:18px 26px 22px;z-index:40;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .18s,transform .18s,visibility .18s;max-height:72vh;overflow:auto;border-top:3px solid var(--yd-orange)}
-.yd-mega-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--yd-line);padding-bottom:10px;margin-bottom:14px}
-.yd-mega-top b{font-size:18px;color:var(--yd-navy)}
-.yd-mega-top a{color:var(--yd-orange);font-weight:600;font-size:14px}
-.yd-mega-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px 24px}
-.yd-mega-col{break-inside:avoid;min-width:0}
-.yd-mega-head{display:block;font-weight:700;color:var(--yd-navy);font-size:16px;padding:4px 0 6px;border-bottom:1px dashed #DDE4EC;margin-bottom:6px}
-.yd-mega-head:hover{color:var(--yd-orange)}
-.yd-mega-col ul{list-style:none;margin:0;padding:0}
-.yd-mega-col li a{display:block;padding:4px 0;font-size:14px;color:#475467}
-.yd-mega-col li a:hover{color:var(--yd-orange);transform:translateX(2px)}
-.yd-menu>li.has-mega{position:static}
-.yd-menu>li.has-mega:hover>.yd-mega,.yd-menu>li.has-mega:focus-within>.yd-mega{opacity:1;visibility:visible;transform:none}
-.yd-menu>li.is-active>a{color:var(--yd-orange)}
 /* All categories with flyout */
 .yd-drop-cats{min-width:260px}
 .yd-drop-cats>li{position:relative}
@@ -3929,10 +3882,7 @@ details-disclosure > details {
 .yd-drop-cats>li.has-sub:hover>.yd-flyout{opacity:1;visibility:visible}
 .yd-drop-cats>li.has-sub:hover>a{background:var(--yd-cream);color:var(--yd-orange)}
 .yd-flyout-all{display:inline-block!important;color:var(--yd-orange);font-weight:600;padding:0 0 10px!important}
-.yd-flyout .yd-mega-col li a,.yd-flyout .yd-mega-head{padding-left:0;padding-right:0;border-radius:0}
-.yd-flyout .yd-mega-col li a:hover,.yd-flyout .yd-mega-head:hover{background:none}
-@media (min-width:1181px){.yd-menu{overflow:visible}}
-@media (max-width:1180px){.yd-mega,.yd-flyout{display:none}}
+@media (max-width:1180px){.yd-flyout{display:none}}
 /* mobile accordion */
 .yd-mm-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .yd-mm-row>a{flex:1}
@@ -4862,7 +4812,6 @@ details-disclosure > details {
 }
 
 @media (min-width:1181px){
-  .yd-ann{font-weight:600}
   .yd-check{font-weight:500;color:var(--yd-text);gap:clamp(6.3px,0.584vw,9.1px)}
   .yd-fl ul .yd-check{padding-left:clamp(10.8px,1.001vw,15.6px)}
   .yd-fl ul li.is-current>.yd-check{padding-left:clamp(16.2px,1.501vw,23.4px)}
@@ -5434,19 +5383,8 @@ details-disclosure > details {
 .yd-pcta>img{width:38%;max-width:150px;height:auto}
 .yd-pcta .yd-btn{border-width:1.5px;padding:10px 22px}
 @media (max-width:767px){.yd-pstrip,.yd-pcharges{grid-template-columns:1fr 1fr;gap:12px 0}.yd-pstrip>div:nth-child(3),.yd-pcharges>div:nth-child(3){border-left:0}.yd-pareas-row>img,.yd-pareas-art{display:none}}
-/* Desi Store – size tweaks: smaller header menu text + smaller section / page titles (loaded last) */
-/* Header menu */
-html body .yd-menu>li>a{font-size:clamp(12px,.9vw,16px);font-size:round(nearest,clamp(12px,.9vw,16px),2px)}
-html body .yd-allcat>button{font-size:clamp(14px,.95vw,16px);font-size:round(nearest,clamp(14px,.95vw,16px),2px)}
 html body .yd-offers{font-size:clamp(12px,.9vw,16px);font-size:round(nearest,clamp(12px,.9vw,16px),2px)}
-html body .yd-action{font-size:14px}
 html body .yd-drop a{font-size:14px}
-@media (max-width:1180px){
-  html body .yd-menu>li>a,html body .yd-allcat>button{font-size:clamp(12px,1.55vw,16px);font-size:round(nearest,clamp(12px,1.55vw,16px),2px)}
-}
-@media (max-width:767px){
-  html body .yd-menu>li>a,html body .yd-allcat>button{font-size:2.8vw;font-size:round(nearest,2.8vw,2px)}
-}
 /* Titles – all site */
 html body .yd-title,html body .yd-sechead-title,html body .yd-head-row h2{font-size:clamp(20px,2vw,30px);font-size:round(nearest,clamp(20px,2vw,30px),2px)}
 html body .yd-info-title,html body .yd-boxhead h1,html body .yd-boxhead h2{font-size:clamp(20px,1.85vw,30px);font-size:round(nearest,clamp(20px,1.85vw,30px),2px)}
@@ -5929,7 +5867,7 @@ html body .yd-cat:hover{background:#FFF3EA}
 html body .yd-footer.is-dark{border-top:0;position:relative;overflow:hidden}
 html body .yd-footer.is-dark a{color:var(--yd-foot-text)}
 html body .yd-footer.is-dark a:hover{color:#FFB366}
-html body .yd-footer.is-dark .yd-fcol-head,html body .yd-footer.is-dark h2,html body .yd-footer.is-dark h3{color:var(--yd-foot-head)}
+html body .yd-footer.is-dark h2,html body .yd-footer.is-dark h3{color:var(--yd-foot-head)}
 html body .yd-footer.is-dark p{color:var(--yd-foot-text)}
 
 /* =====================================================================
@@ -6180,16 +6118,6 @@ html body .yd .yd-arrow-next{right:-20px}
   html body .yd .yd-slider.has-overflow .yd-sdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
 }
 
-/* ==========================================================================
-   HEADER
-   ========================================================================== */
-html body .yd-ann{font-size:14px;font-weight:500;letter-spacing:.1px}
-html body .yd-ann-row{min-height:38px;justify-content:center;flex-wrap:nowrap}
-html body .yd-ann-item{flex:0 1 auto;padding:4px 22px;gap:8px;line-height:1.2}
-html body .yd-ann-item+.yd-ann-item{border-left:1px solid rgba(255,255,255,.55)}
-html body .yd-ann-item svg{width:16px;height:16px}
-html body .yd-ann a{color:inherit;text-decoration:none}
-
 html body .yd-header{background:#fff;border-bottom:1px solid var(--ys-line-2)}
 html body .yd-header-main{padding-block:14px;gap:24px}
 html body .yd-header .yd-logo img{width:min(var(--yd-logo-w,210px),15vw)!important;min-width:150px}
@@ -6211,9 +6139,6 @@ html body .yd-deliver-drop button:hover,html body .yd-deliver-drop button.is-on{
 html body .yd-deliver-drop button.is-on{font-weight:700}
 html body .yd-deliver-drop small{color:var(--ys-muted);font-weight:500}
 html body .yd-deliver-flag{font-size:18px;line-height:1}
-
-/* Search */
-html body .yd-header .yd-search-wrap{max-width:none;flex:1}
 html body .yd-header .yd-search{border:1.5px solid #DDE4EC;border-radius:8px;height:48px}
 html body .yd-header .yd-search input{min-height:45px;font-size:14px;padding-left:18px}
 html body .yd-header .yd-search button{width:58px;border-radius:0 6px 6px 0}
@@ -6221,44 +6146,21 @@ html body .yd-header .yd-search button svg{width:22px;height:22px}
 
 /* Actions */
 html body .yd-header .yd-actions{gap:26px}
-html body .yd-header .yd-action{gap:9px;font-size:14px;font-weight:500;line-height:1.25;color:var(--ys-navy)}
-html body .yd-header .yd-action>svg{width:28px;height:28px}
 html body .yd-header .yd-cart{position:relative;gap:10px}
-html body .yd-cart-ic{position:relative;display:inline-flex;line-height:0}
-html body .yd-cart-ic svg{width:30px;height:30px}
 html body .yd-header .yd-cart-count{background:var(--ys-green);top:-8px;right:-9px;min-width:20px;height:20px;font-size:12px;border:2px solid #fff;box-sizing:content-box;padding:0 2px;border-radius:20px}
 html body .yd-cart-label{font-size:14px;font-weight:500;line-height:1.25}
-html body .yd-wish-count{background:var(--ys-orange)}
-
-/* Nav row */
-html body .yd-nav{border-top:1px solid var(--ys-line-2);background:#fff}
-html body .yd-nav-row{padding-block:8px;gap:22px}
-html body .yd-allcat-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;background:var(--ys-orange)!important;color:#fff!important;border:0!important;font:600 14px var(--ys-font);cursor:pointer;box-shadow:0 4px 12px rgba(255,107,0,.22)}
-html body .yd-allcat-btn svg{color:#fff}
-html body .yd-allcat-btn svg:last-child{width:13px;height:13px}
-html body .yd-menu{flex:1;justify-content:space-around;gap:10px}
-html body .yd-menu>li>a{font-size:14px;font-weight:600;color:var(--ys-navy);padding:10px 2px}
-html body .yd-menu>li>a:hover,html body .yd-menu>li.is-active>a{color:var(--ys-orange)}
 html body .yd-offers{background:var(--ys-red)!important;color:#fff!important;height:40px;padding:0 20px!important;border-radius:8px!important;font-size:14px!important;font-weight:600;box-shadow:0 4px 12px rgba(255,107,0,.22)}
 html body .yd-offers svg{color:#fff}
-html body .yd-nav-navy{background:var(--ys-navy);border-top:0}
-html body .yd-nav-navy .yd-menu>li>a{color:#fff}
-html body .yd-nav-navy .yd-menu>li>a:hover,html body .yd-nav-navy .yd-menu>li.is-active>a{color:#FFB366}
 
 @media (min-width:1181px) and (max-width:1366px){
   html body .yd-header .yd-actions{gap:16px}
   html body .yd-deliver-btn{padding:0 10px}
-  html body .yd-menu>li>a{font-size:14px}
 }
 @media (max-width:1180px){
   html body .yd-deliver{display:none}
   html body .yd-cart-label{display:none}
-  html body .yd-header .yd-action>svg{width:26px;height:26px}
-  html body .yd-cart-ic svg{width:28px;height:28px}
   html body .yd-header .yd-search{height:44px}
   html body .yd-header .yd-search input{min-height:41px}
-  html body .yd-allcat-btn{height:36px;font-size:14px;padding:0 12px}
-  html body .yd-menu{justify-content:flex-start;gap:18px}
 }
 @media (max-width:767px){
   html body .yd-header-main{padding-block:10px 0;row-gap:10px}
@@ -6267,121 +6169,29 @@ html body .yd-nav-navy .yd-menu>li>a:hover,html body .yd-nav-navy .yd-menu>li.is
   html body .yd-header .yd-search button{width:48px}
   html body .yd-header .yd-actions{gap:16px}
   html body .yd-header .yd-logo img{min-width:110px}
-  html body .yd-nav-row{padding-block:8px}
-  html body .yd-allcat-btn{height:34px;font-size:14px}
-  html body .yd-menu>li>a{font-size:14px;padding:6px 0}
 }
-
-/* ==========================================================================
-   PRODUCT CARD (one card everywhere)
-   ========================================================================== */
-html body .yd-pc{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--ys-line);border-radius:var(--ys-radius);padding:12px;min-width:0;height:100%;transition:box-shadow .25s,transform .25s,border-color .25s;text-align:left}
-html body .yd-pc:hover{box-shadow:var(--ys-shadow-hover);border-color:#DDE4EC}
-html body .yd-pc-media{position:relative;margin:0 0 10px}
-html body .yd-pc-img{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#fff}
-html body .yd-pc-img img{width:100%;height:100%;object-fit:contain;transition:transform .35s}
-html body .yd-pc:hover .yd-pc-img img{transform:scale(1.04)}
-html body .yd-pc-ph{width:100%;height:100%;background:#F7F9FC}
-html body .yd-pc-badge{position:absolute;z-index:2;top:0;left:0;background:var(--ys-red);color:#fff;font:700 12px/1 var(--ys-font);padding:5px 8px;border-radius:5px;letter-spacing:.2px;text-transform:uppercase}
-html body .yd-pc-badge.is-best{background:var(--ys-orange);text-transform:none}
-html body .yd-pc-wish{position:absolute;z-index:2;top:0;right:0;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--ys-navy);display:grid;place-items:center;cursor:pointer;padding:0;line-height:0;transition:color .2s,background .2s}
-html body .yd-pc-wish:hover{color:var(--ys-red)}
-html body .yd-pc-wish.is-on{color:var(--ys-red)}
-html body .yd-pc-wish.is-on svg path{fill:currentColor}
-html body .yd-pc-body{display:flex;flex-direction:column;flex:1;min-width:0}
-html body .yd-pc-title{text-decoration:none;color:var(--ys-navy)}
-html body .yd-pc-title h3{margin:0 0 6px;font-size:14px;font-weight:600;line-height:1.38;color:var(--ys-navy);min-height:2.76em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html body .yd-pc-title:hover h3{color:var(--ys-orange)}
-html body .yd-pc-vt{font-weight:500;color:var(--ys-muted)}
-html body .yd-pc-rating{display:flex;align-items:center;gap:6px;min-height:18px;margin-bottom:6px}
 html body .yd-pc-stars{display:inline-flex;gap:1px;color:var(--ys-star);line-height:0}
 html body .yd-pc-stars .off{color:#D0D8E2}
 html body .yd-pc-stars .half{background:linear-gradient(90deg,var(--ys-star) 50%,#D0D8E2 50%);-webkit-background-clip:text;color:#D0D8E2}
 html body .yd-pc-stars .half svg{color:var(--ys-star);clip-path:inset(0 50% 0 0)}
-html body .yd-pc-rating small{font-size:12px;color:var(--ys-muted)}
-html body .yd-pc-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 12px}
-html body .yd-pc-price b{font-size:18px;font-weight:700;color:var(--ys-red);line-height:1.1}
-html body .yd-pc-price s{font-size:14px;color:#98A2B3}
-html body .yd-pc-form{margin-top:auto}
-html body .yd-pc-variant{width:100%;margin-bottom:8px;padding:8px 10px;border:1px solid #DDE4EC;border-radius:8px;font:500 14px var(--ys-font);background:#fff;color:var(--ys-navy)}
-html body .yd-pc-btn{width:100%;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:var(--ys-navy);color:#fff;font:600 14px var(--ys-font);cursor:pointer;transition:background .2s,box-shadow .2s;padding:0 10px}
-html body .yd-pc-btn:hover{background:#000000;box-shadow:0 6px 14px rgba(3,27,61,.22)}
-html body .yd-pc-btn-orange .yd-pc-btn{background:var(--ys-orange)}
-html body .yd-pc-btn-orange .yd-pc-btn:hover{background:var(--ys-orange-dark);box-shadow:0 6px 14px rgba(255,107,0,.28)}
-html body .yd-pc-btn[disabled]{opacity:.5;cursor:not-allowed}
-html body .yd-pc-btn.is-loading{opacity:.7;pointer-events:none}
-
-/* row layout (home bestsellers) */
-html body .yd-pc-row{flex-direction:row;align-items:center;gap:12px;padding:12px}
-html body .yd-pc-row .yd-pc-media{flex:0 0 44%;margin:0}
-html body .yd-pc-row .yd-pc-badge{font-size:10px;padding:4px 6px}
-html body .yd-pc-row .yd-pc-wish{display:none}
-html body .yd-pc-row .yd-pc-title h3{font-size:14px;min-height:0}
-html body .yd-pc-row .yd-pc-stars svg{width:13px;height:13px}
-html body .yd-pc-row .yd-pc-price{margin-bottom:10px}
-html body .yd-pc-row .yd-pc-price b{font-size:16px}
-html body .yd-pc-row .yd-pc-btn{height:34px;font-size:12px;gap:5px;white-space:nowrap;padding:0 6px}
-html body .yd-pc-row .yd-pc-btn svg{width:15px;height:15px}
-
-/* grids that hold cards */
-html body .yd .yd-scroll>.yd-pc{height:auto}
 html body .yd .yd-products-grid{gap:var(--ys-gap)}
-@media (max-width:767px){
-  html body .yd-pc{padding:10px}
-  html body .yd-pc-title h3{font-size:14px}
-  html body .yd-pc-price b{font-size:16px}
-  html body .yd-pc-btn{height:38px;font-size:12px;gap:6px}
-  html body .yd-pc-badge{font-size:10px}
-  html body .yd-pc-row{flex-direction:column;align-items:stretch}
-  html body .yd-pc-row .yd-pc-media{flex:none}
-}
 
 /* ==========================================================================
    NEWSLETTER BAND + FOOTER
    ========================================================================== */
 html body .yd-news{position:relative;overflow:hidden;background:var(--ys-navy);color:#fff;padding:26px 0}
-html body .yd-news-mandala{position:absolute;top:50%;width:230px;height:230px;transform:translateY(-50%);background:#475467;opacity:.55;-webkit-mask:url('yd-mandala.svg') center/contain no-repeat;mask:url('yd-mandala.svg') center/contain no-repeat;pointer-events:none}
-html body .yd-news-mandala.is-left{left:-90px}
-html body .yd-news-mandala.is-right{right:-90px}
-html body .yd-news-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:30px;padding-inline:clamp(70px,8vw,150px)}
-html body .yd-news-text{display:flex;align-items:center;gap:18px}
-html body .yd-news-ic{width:56px;height:56px;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.7);border-radius:10px;flex:none}
 html body .yd-news h2{color:#fff;font-size:22px;font-weight:700;margin:0 0 4px;line-height:1.2}
 html body .yd-news p{margin:0;font-size:14px;color:#DDE4EC}
-html body .yd-news-form{display:flex;flex:0 1 520px;background:#fff;border-radius:8px;overflow:hidden;flex-wrap:wrap}
-html body .yd-news-form input[type=email]{flex:1;min-width:0;border:0;padding:0 18px;height:50px;font:400 14px var(--ys-font);color:var(--ys-text);outline:0}
-html body .yd-news-form button{background:var(--ys-orange);color:#fff;border:0;padding:0 26px;height:50px;font:600 14px var(--ys-font);display:flex;align-items:center;gap:8px;cursor:pointer;border-radius:0 8px 8px 0}
-html body .yd-news-form button:hover{background:var(--ys-orange-dark)}
-html body .yd-news-ok,html body .yd-news-err{flex-basis:100%;margin:0;padding:12px 16px;color:var(--ys-green)!important;font-weight:600;display:flex;align-items:center;gap:8px}
-html body .yd-news-err{color:var(--ys-red)!important;font-size:14px;padding:6px 16px}
 
 html body .yd-footer{padding-top:44px}
 html body .yd-footer .yd-footer-about{font-size:14px;line-height:1.65}
 html body .yd-footer .yd-social{gap:10px}
 html body .yd-footer .yd-social a{width:34px;height:34px}
-html body .yd-footer .yd-fcol-head{font-size:16px;font-weight:700}
-html body .yd-footer .yd-fcol-list a{font-size:14px;line-height:1.9}
-html body .yd-footer .yd-fcol-list a:hover{color:#FFB366}
 html body .yd-footer .yd-bottom{font-size:14px}
-
-@media (max-width:1180px){
-  html body .yd-news-row{padding-inline:40px}
-  html body .yd-news-mandala{width:170px;height:170px}
-}
 @media (max-width:767px){
   html body .yd-news{padding:24px 0}
-  html body .yd-news-row{flex-direction:column;align-items:stretch;padding-inline:16px;gap:16px}
-  html body .yd-news-text{gap:12px}
-  html body .yd-news-ic{width:44px;height:44px}
-  html body .yd-news-ic svg{width:26px;height:26px}
   html body .yd-news h2{font-size:16px}
   html body .yd-news p{font-size:14px}
-  html body .yd-news-form{flex:none}
-  html body .yd-news-form input[type=email]{height:46px;font-size:14px;padding:0 14px}
-  html body .yd-news-form button{height:46px;padding:0 16px;font-size:14px}
-  html body .yd-news-mandala{width:130px;height:130px;opacity:.35}
-  html body .yd-news-mandala.is-left{left:-70px}
-  html body .yd-news-mandala.is-right{right:-70px}
 }
 
 /* ==========================================================================
@@ -6629,11 +6439,6 @@ html body .ys-toolbar .yd-viewtoggle button.is-on{background:var(--ys-orange);bo
 
 html body .ys-plp .yd-plp-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ys-gap)}
 html body .ys-plp .yd-plp-grid.is-list{grid-template-columns:1fr}
-html body .ys-plp .yd-plp-grid.is-list .yd-pc{flex-direction:row;align-items:center;gap:20px;padding:14px}
-html body .ys-plp .yd-plp-grid.is-list .yd-pc-media{flex:0 0 170px;margin:0}
-html body .ys-plp .yd-plp-grid.is-list .yd-pc-body{display:grid;grid-template-columns:minmax(0,1fr) 200px;column-gap:20px;align-items:center}
-html body .ys-plp .yd-plp-grid.is-list .yd-pc-form{grid-column:2;grid-row:1/4;margin:0}
-html body .ys-plp .yd-plp-grid.is-list .yd-pc-title h3{min-height:0;font-size:16px}
 html body .yd .yd-pager{gap:10px;margin:30px 0 10px}
 html body .yd .yd-pager a,html body .yd .yd-pager span{width:40px;height:40px;font-size:14px;color:var(--ys-navy);border-color:#DDE4EC}
 html body .yd .yd-pager a:hover{border-color:var(--ys-orange);color:var(--ys-orange)}
@@ -6665,9 +6470,6 @@ html body .yd .yd-pager .is-off{display:none}
   html body .ys-toolbar .yd-sort select{min-width:0;max-width:46vw}
   html body .ys-toolbar .yd-viewtoggle{display:none}
   html body .ys-plp .yd-plp-grid.is-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  html body .ys-plp .yd-plp-grid.is-list .yd-pc{flex-direction:column;align-items:stretch}
-  html body .ys-plp .yd-plp-grid.is-list .yd-pc-media{flex:none}
-  html body .ys-plp .yd-plp-grid.is-list .yd-pc-body{display:flex}
 }
 
 /* ==========================================================================
@@ -6718,10 +6520,6 @@ html body .ys-bshop-bar .yd-sort span{font-weight:600;color:var(--ys-navy)}
 html body .ys-bshop-bar .yd-sort select{height:38px;padding:0 32px 0 12px;font-size:14px;border-radius:8px}
 html body .ys-bshop-fbtn{display:none}
 html body .ys-bshop-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-html body .ys-bshop-grid .yd-pc{padding:10px}
-html body .ys-bshop-grid .yd-pc-title h3{font-size:14px}
-html body .ys-bshop-grid .yd-pc-price b{font-size:16px}
-html body .ys-bshop-grid .yd-pc-btn{height:36px;font-size:12px}
 html body .ys-bshop.is-loading .ys-bshop-main{opacity:.45;pointer-events:none;transition:opacity .2s}
 html body .ys-bshop-overlay{display:none}
 
@@ -6950,10 +6748,6 @@ html body .yd-cta-icons>div+div{border-left:1px solid #DDE4EC}
   html body .ys-promo-ribbon b{font-size:12px}
   html body .ys-pdp .yd-related .yd-products-grid{grid-auto-columns:46%}
 }
-
-/* ---------- fixes ---------- */
-html body .yd-header .yd-cart .yd-cart-ic{display:inline-flex!important}
-html body .yd-header .yd-cart .yd-cart-ic .yd-cart-count{display:grid!important}
 html body .ys-bshop-layout>*{min-width:0}
 @media (max-width:989px){html body .ys-bshop-layout{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:767px){
@@ -6963,7 +6757,6 @@ html body .ys-bshop-layout>*{min-width:0}
   html body .yd .yd-sechead-center .yd-sechead-title{flex:0 1 auto}
   html body .ys-bshop-bar .yd-sort select{max-width:52vw}
 }
-html body .yd-wish-grid .yd-pc-wish{font-size:14px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 
 /* ==========================================================================
    ALL PAGES – one font, one type scale, one container
@@ -6985,8 +6778,7 @@ html body,html body button,html body input,html body select,html body textarea,h
 html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{font-family:var(--ys-font)}
 
 /* same container width + side padding on every page */
-html body .yd-wrap:not(.yd-news-row),html body .page-width{max-width:var(--ys-container)!important;padding-left:var(--ys-pad)!important;padding-right:var(--ys-pad)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
-html body .yd-news-row{max-width:var(--ys-container)!important;margin-inline:auto}
+html body .page-width{max-width:var(--ys-container)!important;padding-left:var(--ys-pad)!important;padding-right:var(--ys-pad)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
 
 /* page titles */
 html body #MainContent h1{font-size:var(--ys-h-page);font-weight:700;line-height:1.2;letter-spacing:0}
@@ -7000,7 +6792,7 @@ html body #MainContent .yd-bhero h1{font-size:var(--ys-h-display);font-weight:80
 /* section titles */
 html body #MainContent .yd-sechead-title,html body #MainContent .yd-uline,html body #MainContent .yd-h2,
 html body #MainContent .yd-deals-title,html body #MainContent .yd-coupons-intro h2,html body #MainContent .yd-onews-content h2,
-html body #MainContent .yd-blog-featured-body h2,html body #MainContent .ya-aside-h,html body #MainContent .yd-story-title,
+html body #MainContent .yd-blog-featured-body h2,html body #MainContent .yd-story-title,
 html body #MainContent .ys-bstory-title,html body #MainContent .yd-reviews>h3,html body #MainContent .yd-babout-text h2,
 html body #MainContent .yd-bcats h2,html body #MainContent .yd-blog-cta h2{font-size:var(--ys-h-section);font-weight:700;line-height:1.25}
 /* card titles */
@@ -7196,18 +6988,8 @@ html body .yd-footer-tag{display:block;color:#fff;font-size:10px;font-weight:700
 
   /* newsletter */
   html body .yd-news{background:#031B3D;padding:0;height:4.75vw;min-height:58px;display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.18)}
-  html body .yd-news .yd-news-row{max-width:none!important;padding:0 0 0 15.2vw!important;margin:0!important;width:100%;display:grid;grid-template-columns:39.9vw 29.9vw;gap:0;align-items:center}
-  html body .yd-news-text{gap:1.2vw}
-  html body .yd-news-ic{border:0;border-radius:0;width:3.3vw;height:auto}
-  html body .yd-news-ic svg{width:3.3vw;height:2.6vw;stroke-width:1.6}
   html body .yd-news h2{font-size:clamp(14px,1.36vw,22px);font-size:round(nearest,clamp(14px,1.36vw,22px),2px);margin:0 0 .1vw}
   html body .yd-news p{font-size:clamp(12px,.9vw,14px);font-size:round(nearest,clamp(12px,.9vw,14px),2px);color:#DDE4EC}
-  html body .yd-news-form{flex:none;width:29.9vw;border-radius:.7vw}
-  html body .yd-news-form input[type=email]{height:2.75vw;min-height:36px;font-size:clamp(12px,1vw,16px);font-size:round(nearest,clamp(12px,1vw,16px),2px);padding:0 1.3vw}
-  html body .yd-news-form button{height:2.75vw;min-height:36px;width:10.2vw;justify-content:center;font-size:clamp(14px,1.15vw,18px);font-size:round(nearest,clamp(14px,1.15vw,18px),2px);border-radius:0 .7vw .7vw 0}
-  html body .yd-news-mandala{width:10vw;height:10vw;background:#475467;opacity:.75}
-  html body .yd-news-mandala.is-left{left:-3.6vw}
-  html body .yd-news-mandala.is-right{right:-3.6vw}
 
   /* footer */
   html body .yd-footer{padding-top:1.6vw}
@@ -7218,16 +7000,12 @@ html body .yd-footer-tag{display:block;color:#fff;font-size:10px;font-weight:700
   html body .yd-footer .yd-social{gap:.75vw}
   html body .yd-footer .yd-social a,html body .yd-footer .yd-social svg{width:2.3vw;height:2.3vw;min-width:26px;min-height:26px}
   html body .yd-footer .yd-footer-cols{grid-template-columns:18.8vw 17vw 17.6vw 1fr;gap:0}
-  html body .yd-footer .yd-fcol-head{font-size:clamp(12px,1.07vw,18px);font-size:round(nearest,clamp(12px,1.07vw,18px),2px);margin:0 0 .25vw}
-  html body .yd-footer .yd-fcol-list li{margin:0}
-  html body .yd-footer .yd-fcol-list li,html body .yd-footer .yd-fcol-list a{font-size:clamp(12px,.98vw,16px);font-size:round(nearest,clamp(12px,.98vw,16px),2px);line-height:1.13}
   html body .yd-footer .yd-bottom{background:transparent;padding:0}
   html body .yd-footer .yd-bottom-row.yd-wrap{max-width:none!important;margin:0 4vw!important;padding:.7vw 0!important;border-top:1px solid rgba(255,255,255,.22);font-size:clamp(12px,1.02vw,16px);font-size:round(nearest,clamp(12px,1.02vw,16px),2px);font-weight:600}
   html body .yd-footer .yd-pay-desk{gap:.8vw;font-weight:600}
   html body .yd-footer .yd-pay-desk span{margin-right:.6vw}
   html body .yd-footer .yd-pay-icon{width:3.8vw;height:2.1vw;background:#fff;border-radius:.4vw;padding:.15vw .3vw}
 }
-@media (min-width:1181px){html body .yd-news .yd-news-row{justify-content:start}}
 @media (min-width:1181px){
   html body .ys-strip .ys-strip-mon.is-left{-webkit-mask:url('yd-skyline-left.svg') left bottom/contain no-repeat;mask:url('yd-skyline-left.svg') left bottom/contain no-repeat}
   html body .ys-strip .ys-strip-mon.is-right{-webkit-mask:url('yd-skyline-right.svg') right bottom/contain no-repeat;mask:url('yd-skyline-right.svg') right bottom/contain no-repeat}
@@ -7245,12 +7023,8 @@ html body .yd-footer-tag{display:block;color:#fff;font-size:10px;font-weight:700
   html body .ys-strip .ys-strip-mon.is-right{width:12vw}
   html body .ys-strip-swoosh{width:20vw;height:.75vw;margin:.2vw 0 0 4.6vw}
   html body .ys-strip-items{background:rgba(255,255,255,.5)}
-  html body .yd-news-ic svg{width:3.4vw;height:2.7vw;stroke-width:1.3}
-  html body .yd-news-form button{white-space:nowrap;gap:.5vw}
-  html body .yd-news-form button svg{flex:none;width:1.2vw;height:1.2vw}
   html body .yd-footer{padding-top:1.15vw}
   html body .yd-footer .yd-footer-about{font-size:clamp(12px,.86vw,14px);font-size:round(nearest,clamp(12px,.86vw,14px),2px)}
-  html body .yd-footer .yd-fcol-list li,html body .yd-footer .yd-fcol-list a{font-size:clamp(12px,.94vw,14px);font-size:round(nearest,clamp(12px,.94vw,14px),2px)}
   html body .yd-footer .yd-footer-logo img{width:clamp(125px,11.8vw,205px)!important}
 }
 @media (min-width:1181px){html body .ys-story .yd-story-text{max-width:57.5vw;font-size:clamp(14px,1.19vw,20px);font-size:round(nearest,clamp(14px,1.19vw,20px),2px)}}
@@ -7266,13 +7040,11 @@ html body .ys-strip-dunes{position:absolute;left:0;right:0;bottom:0;width:100%;h
 html body .yd-header .yd-cart-count{background:var(--ys-orange)}
 html body .yd-offers{background:var(--ys-orange)!important;box-shadow:0 4px 12px rgba(3,27,61,.22)}
 html body .yd-offers svg{color:var(--ys-orange)}
-html body .yd-pc-badge{background:var(--ys-orange)}
-html body .yd-pc-badge.is-best{background:var(--ys-navy)}
-html body .ys-pdp .yd-info-price b,html body .yd-pc-price b{color:var(--ys-orange)}
-html body .yd-pc-btn,html body .ys-pdp .yd-buy-cart{background:var(--ys-navy)}
-html body .yd-pc-btn:hover,html body .ys-pdp .yd-buy-cart:hover{background:var(--ys-orange)}
+html body .ys-pdp .yd-info-price b{color:var(--ys-orange)}
+html body .ys-pdp .yd-buy-cart{background:var(--ys-navy)}
+html body .ys-pdp .yd-buy-cart:hover{background:var(--ys-orange)}
 html body .ys-trend .ys-trend-tile.is-light h3{color:#fff}
-html body .yd-footer .yd-fcol-list a:hover,html body .yd-footer a:hover{color:var(--ys-orange)}
+html body .yd-footer a:hover{color:var(--ys-orange)}
 html body .ys-mark{display:inline-block;vertical-align:-.15em;margin-right:.4em;object-fit:contain;flex:none}
 html body .ys-eyebrow{display:flex;align-items:center}
 html body .ys-bstory-title .ys-mark{margin-right:.35em}
@@ -7286,7 +7058,6 @@ html body .ys-bhero-brand .ys-watermark{right:-30px;top:-20px;opacity:.06}
 html body .ys-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 16px;text-align:center}
 html body .ys-empty .ys-mark{margin:0;opacity:.9}
 html body .yd-news{background:#031B3D}
-html body .yd-news-mandala{background:#475467}
 @media (max-width:767px){html body .ys-watermark{display:none}}
 html body .yd-header .yd-logo img{width:min(var(--yd-logo-w,230px),16vw)!important}
 
@@ -7326,7 +7097,6 @@ html body .yd-header .yd-logo img{width:min(var(--yd-logo-w,230px),16vw)!importa
   html body .yd-footer .yd-pay-icon{width:50px;height:32px;background:#fff;border-radius:6px;padding:3px 5px}
 }
 @media (min-width:1181px){
-  html body .yd-news .yd-news-row{padding:0 var(--ys-pad)!important}
   html body .yd-footer .yd-bottom-row.yd-wrap{max-width:calc(var(--ys-container) - 2*var(--ys-pad))!important;margin:0 auto!important;padding:18px 0!important}
   html body .yd-footer .yd-bottom{padding:0 var(--ys-pad)}
 }
@@ -7400,16 +7170,6 @@ html body .ys-dlv-notes li::before{content:"";position:absolute;left:0;top:.5em;
   html body .ys-wa-btn{height:2.8vw;font-size:1.3vw;font-size:round(nearest,1.3vw,2px);margin-inline:auto;justify-self:center}
 }
 @media (min-width:1181px){html body .ys-pdp .yd-gallery-main{aspect-ratio:1.24}html body .ys-pdp .yd-gallery-slide img{object-fit:contain;padding:.6vw}html body .ys-pdp .yd-gallery-thumbs{gap:.7vw}}
-
-/* ===== Header menu: "More" dropdown for items that don't fit (v46) ===== */
-html body .yd-menu{min-width:0}
-html body .yd-menu>li.is-overflow{display:none}
-html body .yd-menu-more[hidden]{display:none}
-html body .yd-menu-more>a{cursor:pointer}
-html body .yd-menu-more .yd-drop{left:auto;right:0}
-html body .yd-menu-more.is-open>.yd-drop,html body .yd-menu-more:hover>.yd-drop{opacity:1;visibility:visible;transform:none}
-@media (min-width:1181px){html body .yd-menu{overflow:visible;flex-wrap:nowrap}}
-@media (max-width:1180px){html body .yd-menu-more{display:none!important}}
 /* country flags from Theme settings */
 .yd-cflag{display:inline-block;object-fit:cover;border-radius:50%;vertical-align:middle;flex:none}
 .yd-cflag-emoji{font-size:1.15em;font-size:round(nearest,1.15em,2px);line-height:1}
@@ -7431,7 +7191,7 @@ html body .ys-cdlv-img{position:absolute;right:0;bottom:0;height:100%;width:auto
 /* ===== Fonts (v47): Poppins = headings, prices, badges · Manrope = body, menu, buttons ===== */
 :root{--yd-font-head:"Manrope","Inter",Arial,sans-serif;--yd-font-body:"Manrope","Inter",Arial,sans-serif}
 html body,html body .yd,html body p,html body li,html body input,html body textarea,html body select,html body label,html body td,html body th{font-family:var(--yd-font-body)}
-html body .yd-menu>li>a,html body .yd-drop a,html body .yd-mega a,html body .yd-allcat-btn,html body .yd-offers{font-family:var(--yd-font-body);font-weight:600}
+html body .yd-drop a,html body .yd-offers{font-family:var(--yd-font-body);font-weight:600}
 html body button,html body .yd-btn,html body .ys-btn,html body .ya-btn,html body [class*="-btn"]{font-family:var(--yd-font-body);font-weight:700}
 html body h1,html body h2,html body h3,html body h4,html body h5,html body h6,
 html body [class*="-title"],html body [class*="-heading"],html body .yd-eyebrow,
@@ -7581,10 +7341,8 @@ html body p,html body li,html body td,html body .rte{font-size:16px}
 html body small,html body .yd-muted,html body .yd-crumbs,html body .yd-crumbs a,html body .yd-crumbs b{font-size:14px}
 html body .yd-crumbs{font-weight:500;color:var(--ds-muted)}
 html body label,html body .yd-opt-label{font-size:14px;font-weight:700;color:var(--ds-text)}
-html body .yd-menu>li>a,html body .yd-drop a,html body .yd-mega a{font-size:14px!important;font-weight:600!important}
+html body .yd-drop a{font-size:14px!important;font-weight:600!important}
 html body .yd-info-price b,html body .yd-info-price [data-price]{font-size:28px!important;font-weight:800!important;color:var(--ds-orange)}
-html body .yd-pc-title{font-size:16px;font-weight:700;line-height:1.35;color:var(--ds-text)}
-html body .yd-pc-price{font-size:16px;font-weight:800}
 @media (max-width:989px){
   html body h1,html body .h1{font-size:36px!important}
   html body h2,html body .h2{font-size:28px!important}
@@ -7604,7 +7362,6 @@ html body .yd-pc-price{font-size:16px;font-weight:800}
   html body .yd-info-price b,html body .yd-info-price [data-price]{font-size:20px!important}
   html body p,html body li,html body td,html body .rte{font-size:14px}
   html body small,html body .yd-crumbs,html body .yd-crumbs a,html body .yd-crumbs b{font-size:12px}
-  html body .yd-pc-title{font-size:14px}
 }
 
 /* ---------- container: 1280 max, 24px sides (16px phones) ---------- */
@@ -7618,23 +7375,22 @@ html body .yd-cpage{padding-top:24px;padding-bottom:64px}
 html body .yd-hero+*,html body .ys-hero+*{margin-top:0}
 
 /* ---------- buttons: 48px, radius 10, primary orange / secondary navy + white, clear hover ---------- */
-html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-pc-btn,html body .yd-buy .yd-buy-cart,html body .yd-buy .yd-buy-now,
-html body .yd-news-form button,html body .yd-offers,html body .ys-hero-btn,html body .ydb-wa,html body .yd-track-form button,html body .ys-wa-btn{
+html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-buy .yd-buy-cart,html body .yd-buy .yd-buy-now,html body .yd-offers,html body .ys-hero-btn,html body .ydb-wa,html body .yd-track-form button,html body .ys-wa-btn{
   min-height:var(--ds-btn-h);height:auto;padding:0 24px;border-radius:var(--ds-r-btn)!important;font-size:16px!important;font-weight:700!important;
   display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s,transform .2s;cursor:pointer}
 /* primary = orange */
-html body .ys-btn-orange,html body .ya-btn-orange,html body .yd-btn-orange,html body .yd-buy .yd-buy-now,html body .yd-news-form button,html body .ys-hero-btn,html body .yd-offers{background:var(--ds-orange)!important;color:#fff!important;border:0}
-html body .ys-btn-orange:hover,html body .ya-btn-orange:hover,html body .yd-btn-orange:hover,html body .yd-buy .yd-buy-now:hover,html body .yd-news-form button:hover,html body .ys-hero-btn:hover,html body .yd-offers:hover{background:var(--ds-orange-hover)!important;box-shadow:0 8px 16px rgba(255,107,0,.28);transform:translateY(-2px)}
+html body .ys-btn-orange,html body .ya-btn-orange,html body .yd-btn-orange,html body .yd-buy .yd-buy-now,html body .ys-hero-btn,html body .yd-offers{background:var(--ds-orange)!important;color:#fff!important;border:0}
+html body .ys-btn-orange:hover,html body .ya-btn-orange:hover,html body .yd-btn-orange:hover,html body .yd-buy .yd-buy-now:hover,html body .ys-hero-btn:hover,html body .yd-offers:hover{background:var(--ds-orange-hover)!important;box-shadow:0 8px 16px rgba(255,107,0,.28);transform:translateY(-2px)}
 /* secondary = navy */
-html body .yd-btn:not(.yd-btn-orange):not(.yd-btn-ghost),html body .yd-buy .yd-buy-cart,html body .yd-pc-btn{background:var(--ds-navy)!important;color:#fff!important;border:0}
-html body .yd-btn:not(.yd-btn-orange):not(.yd-btn-ghost):hover,html body .yd-buy .yd-buy-cart:hover,html body .yd-pc-btn:hover{background:var(--ds-orange)!important;color:#fff!important;box-shadow:0 8px 16px rgba(3,27,61,.2);transform:translateY(-2px)}
+html body .yd-btn:not(.yd-btn-orange):not(.yd-btn-ghost),html body .yd-buy .yd-buy-cart{background:var(--ds-navy)!important;color:#fff!important;border:0}
+html body .yd-btn:not(.yd-btn-orange):not(.yd-btn-ghost):hover,html body .yd-buy .yd-buy-cart:hover{background:var(--ds-orange)!important;color:#fff!important;box-shadow:0 8px 16px rgba(3,27,61,.2);transform:translateY(-2px)}
 /* outline / ghost = white */
 html body .yd-btn-ghost,html body .ya-btn-ghost,html body .ya-btn-line,html body .ys-btn-line,html body .ys-btn-white{background:#fff!important;color:var(--ds-navy)!important;border:2px solid var(--ds-border)!important}
 html body .yd-btn-ghost:hover,html body .ya-btn-ghost:hover,html body .ya-btn-line:hover,html body .ys-btn-line:hover,html body .ys-btn-white:hover{border-color:var(--ds-orange)!important;color:var(--ds-orange)!important;background:var(--ds-light)!important}
 html body .yd-btn-sm,html body .ya-btn-ghost{min-height:40px;padding:0 16px;font-size:14px!important}
 html body button:disabled,html body .yd-btn[disabled]{opacity:.5;transform:none!important;box-shadow:none!important;cursor:not-allowed}
 html body a{transition:color .2s}
-html body .yd-menu>li>a:hover,html body .yd-footer a:hover,html body .yd-crumbs a:hover,html body .yd-fcol-list a:hover{color:var(--ds-orange)!important}
+html body .yd-footer a:hover,html body .yd-crumbs a:hover{color:var(--ds-orange)!important}
 
 /* ---------- inputs: 48px, radius 10 ---------- */
 html body input[type=text],html body input[type=email],html body input[type=tel],html body input[type=search],html body input[type=number]:not([name=quantity]),html body select,html body textarea{border-radius:var(--ds-r-input);border:1px solid var(--ds-border);font-size:16px}
@@ -7642,25 +7398,13 @@ html body input[type=text],html body input[type=email],html body input[type=tel]
 html body input:focus,html body select:focus,html body textarea:focus{outline:2px solid rgba(255,107,0,.25);border-color:var(--ds-orange)}
 
 /* ---------- cards: radius 16, border, soft shadow ---------- */
-html body .yd-pc,html body .yd-card,html body .ya-box,html body .yd-ccard,html body .ys-dlv,html body .yd-pcard,html body .ys-cdlv-item,html body .yd-rev,html body .ys-trend-card,html body .yd-promo-card{border-radius:var(--ds-r-card)!important;border-color:var(--ds-border)}
-html body .ya-pill,html body .yd-pc-badge,html body .yd-offpill,html body .ys-badge{border-radius:var(--ds-r-badge)!important}
-
-/* ---------- product card hover ---------- */
-html body .yd-pc{background:#fff;border:1px solid var(--ds-border);transition:border-color .25s,box-shadow .25s,transform .25s}
-html body .yd-pc:hover{border-color:var(--ds-orange);box-shadow:var(--ds-shadow-hover);transform:translateY(-4px)}
-html body .yd-pc .yd-pc-img,html body .yd-pc .yd-pc-media img{transition:transform .35s}
-html body .yd-pc:hover .yd-pc-img,html body .yd-pc:hover .yd-pc-media img{transform:scale(1.05)}
-html body .yd-pc-media{overflow:hidden;border-radius:12px}
-html body .yd-pc:hover .yd-pc-title{color:var(--ds-orange)}
-html body .yd-pc-wish:hover{color:var(--ds-orange)}
+html body .yd-card,html body .ya-box,html body .yd-ccard,html body .ys-dlv,html body .yd-pcard,html body .ys-cdlv-item,html body .yd-rev,html body .ys-trend-card,html body .yd-promo-card{border-radius:var(--ds-r-card)!important;border-color:var(--ds-border)}
+html body .ya-pill,html body .yd-offpill,html body .ys-badge{border-radius:var(--ds-r-badge)!important}
 /* category / trending / brand tiles */
 html body .ys-cat,html body .yd-cat,html body .ys-trend-card,html body .ys-brand,html body .yd-brand{transition:transform .25s,box-shadow .25s,border-color .25s}
 html body .ys-cat:hover,html body .yd-cat:hover,html body .ys-trend-card:hover,html body .ys-brand:hover,html body .yd-brand:hover{transform:translateY(-4px);box-shadow:var(--ds-shadow-hover)}
 html body .ys-cat:hover img,html body .yd-cat:hover img{transform:scale(1.05);transition:transform .35s}
-
-/* ---------- colours ---------- */
-html body .yd-pc-price,html body .yd-pc-price b{color:var(--ds-orange)}
-html body s,html body .yd-pc-price s{color:var(--ds-muted)}
+html body s{color:var(--ds-muted)}
 html body .yd-stock .ok,html body .ys-cdlv-lines svg{color:var(--ds-green)}
 html body .yd-news{background:var(--ds-navy)}
 html body .yd-brand-fallback{width:auto;max-width:100%;max-height:72px;height:auto;object-fit:contain;display:block;margin-inline:auto}
@@ -7715,12 +7459,9 @@ html body .ydr-jdgm .jdgm-form input,html body .ydr-jdgm .jdgm-form textarea{bor
 html body .ydr-jdgm .jdgm-submit-rev,html body .ydr-jdgm .jdgm-btn{background:var(--ds-orange)!important;border-color:var(--ds-orange)!important;color:#fff!important;border-radius:10px!important;min-height:48px;font-weight:700}
 @media (max-width:989px){html body .ydr-row{grid-template-columns:1fr 1fr}html body .ydr-slider{grid-column:1/-1}}
 @media (max-width:575px){html body .ydr-row{grid-template-columns:1fr;padding:16px}html body .ydr-head{flex-wrap:wrap}html body .ydr-write{width:100%;justify-content:center}html body .ydr-card header{grid-template-columns:40px 1fr}html body .ydr-card time{grid-column:2}}
-/* ===== v58: "All Categories" mega panel – every main category at once (design) ===== */
-html body .yd-allcat{position:relative}
 html body .yd-catpanel{position:absolute;left:0;top:calc(100% + 8px);width:min(1280px,96vw);max-height:min(72vh,720px);overflow-y:auto;
   background:#fff;border:1px solid var(--ds-border);border-radius:16px;box-shadow:0 24px 48px rgba(3,27,61,.18);
   padding:24px 20px;opacity:0;visibility:hidden;transform:translateY(8px);transition:.2s;z-index:60}
-html body .yd-allcat:hover>.yd-catpanel,html body .yd-allcat.is-open>.yd-catpanel{opacity:1;visibility:visible;transform:none}
 html body .yd-catpanel-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:16px 20px;align-items:start}
 html body .yd-catpanel-col{min-width:0;break-inside:avoid}
 html body .yd-catpanel-main{display:block;font-size:20px;font-weight:800;color:var(--ds-navy);padding:0 0 8px;margin-bottom:16px;border-bottom:2px solid var(--ds-orange);text-decoration:none}
@@ -7732,23 +7473,6 @@ html body .yd-catpanel-list{list-style:none;margin:0 0 8px;padding:0 0 0 8px;bor
 html body .yd-catpanel-list a{display:block;font-size:14px;font-weight:500;color:var(--ds-text);line-height:1.3;text-decoration:none}
 html body .yd-catpanel-list a:hover{color:var(--ds-orange)}
 @media (max-width:1180px){html body .yd-catpanel{display:none}}
-/* ===== v59: main-menu mega panel – like the design ===== */
-html body .yd-mega{left:0;right:0;top:100%;background:#fff;border:0;border-top:2px solid var(--ds-orange);
-  border-radius:0 0 16px 16px;box-shadow:0 24px 48px rgba(3,27,61,.14);padding:24px 32px 32px;
-  max-height:min(76vh,760px);overflow-y:auto}
-html body .yd-mega-top{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  border-bottom:1px solid var(--ds-border);padding-bottom:16px;margin-bottom:24px}
-html body .yd-mega-top b{font-size:24px;font-weight:800;color:var(--ds-navy);letter-spacing:-.01em}
-html body .yd-mega-top a{font-size:16px;font-weight:600;color:var(--ds-muted)}
-html body .yd-mega-top a:hover{color:var(--ds-orange)}
-html body .yd-mega-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:24px 32px;align-items:start}
-html body .yd-mega-head{display:block;font-size:18px!important;font-weight:800;color:var(--ds-text);
-  padding:0 0 8px;margin-bottom:8px;border-bottom:1px dotted var(--ds-border);line-height:1.3}
-html body .yd-mega-head:hover{color:var(--ds-orange)}
-html body .yd-mega-col ul{display:grid;gap:4px}
-html body .yd-mega-col li a{padding:4px 0;font-size:16px;font-weight:500;color:var(--ds-text);line-height:1.4}
-html body .yd-mega-col li a:hover{color:var(--ds-orange);transform:none}
-@media (max-width:1180px){html body .yd-mega{display:none}}
 /* ===== v61: product page sidebar + small fixes, matched to the design ===== */
 /* Offers button icon white */
 html body .yd-offers,html body .yd-offers svg,html body .yd-offers *{color:#fff!important}
@@ -7867,38 +7591,6 @@ html body .yd-info .yd-qty{height:44px!important;border-radius:999px!important}
   html body .yd-buy .yd-buy-cart,html body .yd-buy .yd-buy-now{min-height:44px!important;font-size:14px!important}
 }
 
-/* ===== v66: product cards everywhere — same buttons/type as the product page ===== */
-/* the site-wide 48px button rule must not blow up a card button */
-html body .yd-pc-btn{
-  min-height:0!important;height:44px!important;width:100%;
-  padding:0 12px!important;font-size:14px!important;font-weight:700!important;
-  border-radius:999px!important;gap:8px;white-space:nowrap;
-}
-html body .yd-pc-btn svg{width:16px;height:16px;flex:none}
-html body .yd-pc-row .yd-pc-btn{height:38px!important;font-size:14px!important;padding:0 10px!important}
-html body .yd-pc-row .yd-pc-btn svg{width:14px;height:14px}
-@media (max-width:767px){html body .yd-pc-btn{height:40px!important;font-size:14px!important}}
-
-/* card type — even sizes, same family as the product page */
-html body .yd-pc-title h3{font-size:14px!important;font-weight:700!important;line-height:1.4!important}
-html body .yd-pc-price b{font-size:18px!important;font-weight:800!important;color:var(--ds-orange)!important}
-html body .yd-pc-price s{font-size:14px!important;color:var(--ds-muted)!important}
-html body .yd-pc-rating small{font-size:12px!important}
-html body .yd-pc-badge{font-size:12px!important;padding:4px 8px!important;border-radius:8px!important}
-html body .yd-pc-variant{font-size:14px!important;border-radius:10px!important;min-height:40px}
-html body .yd-pc-row .yd-pc-title h3{font-size:14px!important}
-html body .yd-pc-row .yd-pc-price b{font-size:18px!important}
-html body .yd-pc-row .yd-pc-badge{font-size:12px!important}
-
-/* row cards: give the picture a sane share so nothing overlaps */
-html body .yd-pc-row{gap:16px}
-html body .yd-pc-row .yd-pc-media{flex:0 0 40%;max-width:160px}
-html body .yd-pc-row .yd-pc-body{min-width:0}
-
-/* badges follow the design system orange, not the old red */
-html body .yd-pc-badge{background:var(--ds-orange)!important;color:#fff!important}
-html body .yd-pc-badge.is-best{background:var(--ds-navy)!important}
-
 /* ===== v67: brand card — picture behind on the left, big logo + name on the right ===== */
 html body .ys-brandcard-row{display:flex;align-items:stretch;gap:16px}
 html body .ys-brandcard-img{
@@ -8001,20 +7693,20 @@ html body .yd-info-title{font-size:32px!important}
 html body h2,html body .h2{font-size:32px!important;font-weight:700!important}
 html body h3,html body .h3{font-size:24px;font-weight:700}
 html body h4,html body .h4{font-size:20px;font-weight:700}
-html body .yd-intro,html body .yd-phero p,html body .ya-banner p,html body .yd-cart-hero p{font-size:18px;font-weight:400}
+html body .yd-intro,html body .yd-phero p,html body .yd-cart-hero p{font-size:18px;font-weight:400}
 html body p,html body li,html body td,html body .rte{font-weight:400}
 html body small,html body time,html body .yd-crow-meta{font-size:14px;font-weight:500}
 html body .yd-crumbs,html body .yd-crumbs a,html body .yd-crumbs b{font-size:14px;font-weight:500}
-html body .yd-menu>li>a,html body .yd-drop a,html body .yd-mega a{font-size:14px!important;font-weight:600!important}
-html body .yd-pc-title,html body .yd-crow-title{font-size:16px;font-weight:700}
-html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-pc-btn{font-size:16px!important;font-weight:700!important}
+html body .yd-drop a{font-size:14px!important;font-weight:600!important}
+html body .yd-crow-title{font-size:16px;font-weight:700}
+html body .yd-btn,html body .ys-btn,html body .ya-btn{font-size:16px!important;font-weight:700!important}
 @media (max-width:989px){
   html body h1,html body .h1{font-size:40px!important}
   html body .yd-info-title{font-size:28px!important}
   html body h2,html body .h2{font-size:28px!important}
   html body h3,html body .h3{font-size:22px}
   html body h4,html body .h4{font-size:18px}
-  html body .yd-intro,html body .yd-phero p,html body .ya-banner p,html body .yd-cart-hero p{font-size:16px}
+  html body .yd-intro,html body .yd-phero p,html body .yd-cart-hero p{font-size:16px}
 }
 @media (max-width:767px){
   html body h1,html body .h1{font-size:32px!important}
@@ -8023,8 +7715,8 @@ html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-pc-btn{font-
   html body h3,html body .h3{font-size:20px}
   html body h4,html body .h4{font-size:18px}
   html body small,html body time,html body .yd-crow-meta,html body .yd-crumbs,html body .yd-crumbs a,html body .yd-crumbs b{font-size:12px}
-  html body .yd-pc-title,html body .yd-crow-title{font-size:14px}
-  html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-pc-btn{font-size:14px!important}
+  html body .yd-crow-title{font-size:14px}
+  html body .yd-btn,html body .ys-btn,html body .ya-btn{font-size:14px!important}
 }
 /* one look for every primary / secondary button */
 html body .ys-btn-orange:hover,html body .ya-btn-orange:hover,html body .yd-btn-orange:hover{box-shadow:0 8px 16px rgba(255,107,0,.28)}
@@ -8034,21 +7726,13 @@ html body .ya-btn-sm{min-height:40px!important;padding:0 16px!important;font-siz
 
 /* =================== ACCOUNT DASHBOARD =================== */
 html body .ya-dash{grid-template-columns:clamp(240px,21vw,320px) minmax(0,1fr);gap:24px}
-html body .ya-side{background:none;border:0;box-shadow:none;padding:0;display:grid;gap:24px}
 html body .ya-card{background:#fff;border:1px solid var(--ds-border);border-radius:16px;box-shadow:0 8px 24px rgba(3,27,61,.06)}
-html body .ya-side-card{padding:16px}
 html body .ya-me{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:0 0 16px;margin:0 0 8px;border-bottom:1px solid var(--ds-border)}
 html body .ya-me-av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--ds-light);color:var(--ds-orange);font-size:20px;font-weight:800}
 html body .ya-me-txt{min-width:0}
 html body .ya-me-txt b{display:block;font-size:18px;color:var(--ds-navy)}
 html body .ya-me-txt small{display:block;color:var(--ds-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .ya-me-edit{color:var(--ds-navy)}
-html body .ya-nav{display:grid;gap:4px}
-html body .ya-nav a{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:10px;font-size:16px;font-weight:600;color:var(--ds-text)}
-html body .ya-nav a span{flex:1}
-html body .ya-nav a.is-on,html body .ya-nav a:hover{background:var(--ds-light);color:var(--ds-orange)}
-html body .ya-nav a.is-on svg{color:var(--ds-orange)}
-html body .ya-nav-badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--ds-orange);color:#fff;font-size:12px;font-style:normal;font-weight:700;display:grid;place-items:center}
 html body .ya-help{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:16px;background:var(--ds-cream)}
 html body .ya-help-ic{color:var(--ds-orange)}
 html body .ya-help b{font-size:18px;color:var(--ds-navy)}
@@ -8056,16 +7740,6 @@ html body .ya-help p{font-size:14px;color:var(--ds-text);margin:4px 0 12px}
 html body .ya-help .ya-btn{width:auto}
 html body .ya-main{display:grid;gap:24px;min-width:0}
 html body .ya-pane[data-dash-pane="dashboard"]:not([hidden]){display:grid;gap:24px}
-html body .ya-banner{position:relative;border-radius:16px;padding:24px 32px;min-height:136px;display:flex;flex-direction:column;justify-content:center;
-  background:var(--ya-banner) right center/auto 100% no-repeat,linear-gradient(90deg,var(--ds-light),var(--ds-cream));border:1px solid #FFE3CC;overflow:hidden}
-html body .ya-banner h1{margin:0 0 8px;color:var(--ds-navy);font-size:40px!important}
-html body .ya-banner p{margin:0;max-width:58%;color:var(--ds-text)}
-html body .ya-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
-html body .ya-stat{border:1px solid var(--ds-border);border-radius:16px;padding:16px 24px;gap:16px;box-shadow:0 8px 24px rgba(3,27,61,.06)}
-html body .ya-stat i{width:56px;height:56px;border-radius:12px;background:var(--ds-light);color:var(--ds-orange);display:grid;place-items:center;flex:none}
-html body .ya-stat b{display:block;font-size:28px;font-weight:800;color:var(--ds-navy);line-height:1.1}
-html body .ya-stat span{font-size:16px;color:var(--ds-text)}
-html body .ya-dgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
 html body .ya-recent{padding:16px 24px}
 html body .ya-bhead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 8px}
 html body .ya-bhead h2{font-size:24px!important;margin:0;color:var(--ds-navy)}
@@ -8084,17 +7758,6 @@ html body .ya-dot.is-ok{background:#EAF6EE;color:#138A36}
 html body .ya-dot.is-ship{background:#EEF3FA;color:#062B5C}
 html body .ya-dot.is-proc{background:#FFF3EA;color:#E05E00}
 html body .ya-dot.is-cancel{background:#F7F9FC;color:#667085}
-html body .ya-live{overflow:hidden}
-html body .ya-live-h{display:flex;align-items:center;gap:10px;margin:0;padding:14px 24px;background:var(--ds-navy);color:#fff;font-size:22px!important}
-html body .ya-live-body{padding:16px 24px 24px}
-html body .ya-live-form{display:flex;border:1px solid var(--ds-border);border-radius:10px;overflow:hidden;margin:0 0 16px}
-html body .ya-live-form input{flex:1;min-width:0;border:0;padding:0 16px;height:44px;font-size:14px}
-html body .ya-live-form .ya-btn{width:auto;min-height:44px;border-radius:0!important;padding:0 24px}
-html body .ya-live-order{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
-html body .ya-live-ic{color:var(--ds-orange)}
-html body .ya-live-order b{display:block;font-size:16px;color:var(--ds-navy)}
-html body .ya-live-order small{color:var(--ds-muted)}
-html body .ya-live-st{font-style:normal;font-size:14px;font-weight:700;color:#062B5C;background:#EEF3FA;padding:4px 12px;border-radius:14px;white-space:nowrap}
 html body .ya-steps{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);position:relative}
 html body .ya-steps::before,html body .ya-steps::after{content:"";position:absolute;top:12px;left:10%;height:3px;background:var(--ds-border);width:80%}
 html body .ya-steps::after{background:#138A36;width:calc(80% * var(--ya-step) / 4)}
@@ -8103,30 +7766,20 @@ html body .ya-steps li i{width:26px;height:26px;border-radius:50%;display:grid;p
 html body .ya-steps li.is-done i{background:#138A36;border-color:#138A36}
 html body .ya-steps li.is-now i{background:#062B5C;border-color:#C3D3EA}
 html body .ya-steps li small{font-size:12px;color:var(--ds-muted);font-weight:500}
-html body .ya-live-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid var(--ds-border)}
-html body .ya-live-foot>span{display:flex;gap:8px;align-items:flex-start;color:var(--ds-orange)}
-html body .ya-live-foot b{display:block;font-size:14px;color:var(--ds-navy)}
-html body .ya-live-foot small{color:var(--ds-muted)}
-html body .ya-live-foot .ya-btn-line{border-color:#062B5C!important;color:#062B5C!important}
 html body .ya-qh{font-size:24px!important;margin:0;color:var(--ds-navy)}
 html body .ya-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 html body .ya-quick>a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px;background:#fff;border:1px solid var(--ds-border);border-radius:16px;text-decoration:none;color:var(--ds-orange);box-shadow:0 8px 24px rgba(3,27,61,.06);transition:border-color .2s,transform .2s}
 html body .ya-quick>a:hover{border-color:var(--ds-orange);transform:translateY(-2px)}
 html body .ya-quick b{display:block;font-size:16px;color:var(--ds-navy)}
 html body .ya-quick small{display:block;font-size:12px;color:var(--ds-muted)}
-@media (max-width:1280px){html body .ya-quick{grid-template-columns:repeat(3,minmax(0,1fr))}html body .ya-dgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1280px){html body .ya-quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:989px){
   html body .ya-dash{grid-template-columns:minmax(0,1fr)}
-  html body .ya-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  html body .ya-banner{background:linear-gradient(90deg,var(--ds-light),var(--ds-cream))}html body .ya-banner p{max-width:none}
-  html body .ya-banner h1{font-size:32px!important}
 }
 @media (max-width:767px){
   html body .ya-r{grid-template-columns:64px minmax(0,1fr) auto;row-gap:8px}
   html body .ya-r .ya-dot{grid-column:2}html body .ya-r .ya-btn{grid-column:3}
   html body .ya-quick{grid-template-columns:minmax(0,1fr)}
-  html body .ya-stat{padding:16px}html body .ya-stat b{font-size:20px}
-  html body .ya-banner h1{font-size:24px!important}html body .ya-banner{padding:16px}
   html body .ya-steps li span{font-size:10px}
 }
 
@@ -8304,7 +7957,7 @@ html body .ya-odh-info small{font-size:14px;color:var(--ds-text)}
 html body .ya-od-sumbtns{display:grid;gap:8px;margin-top:16px}
 html body .ya-od-sumbtns .ya-btn{width:100%}
 @media print{
-  body.ya-printing header,body.ya-printing footer,body.ya-printing .ya-side,body.ya-printing .ya-crumbs,body.ya-printing .ya-pane:not(.ya-print-me),body.ya-printing .ya-od-back,body.ya-printing .ya-od-acts,body.ya-printing .ya-btn,body.ya-printing [class*="announce"],body.ya-printing .shopify-section:not(:has(.ya)){display:none!important}
+  body.ya-printing header,body.ya-printing footer,body.ya-printing .ya-crumbs,body.ya-printing .ya-pane:not(.ya-print-me),body.ya-printing .ya-od-back,body.ya-printing .ya-od-acts,body.ya-printing .ya-btn,body.ya-printing [class*="announce"],body.ya-printing .shopify-section:not(:has(.ya)){display:none!important}
   body.ya-printing .ya-dash{display:block}
 }
 @media (max-width:989px){
@@ -8328,32 +7981,13 @@ html body .ya-crumbs.is-dash>a:nth-of-type(2){color:var(--ds-orange)}
 /* layout */
 html body .ya-dash{grid-template-columns:clamp(240px,17vw,272px) minmax(0,1fr)!important;gap:24px!important}
 html body .ya-main,html body .ya-pane[data-dash-pane="dashboard"]:not([hidden]),html body .ya-pane[data-soft-pane="dashboard"]:not([hidden]){gap:16px!important}
-/* sidebar */
-html body .ya-side{gap:16px}
 html body .ya-me{grid-template-columns:48px minmax(0,1fr) auto}
 html body .ya-me-av{width:48px;height:48px;font-size:18px}
 html body .ya-me-txt b{font-size:16px}
 html body .ya-me-txt small{font-size:12px}
-html body .ya-nav a{font-size:14px;padding:8px 12px;gap:12px}
-html body .ya-nav a svg{width:20px;height:20px}
 html body .ya-help b{font-size:16px}
 html body .ya-help p{font-size:12px}
 html body .ya-help .ya-btn{min-height:36px!important;font-size:14px!important;padding:0 16px!important}
-/* banner: cream panel, picture only on the right half, fading into the cream */
-html body .ya-banner{position:relative;min-height:0;padding:16px 24px!important;background:linear-gradient(90deg,#FFF3EA,#F7F9FC)!important;border:1px solid #FFE3CC;overflow:hidden;isolation:isolate}
-html body .ya-banner::after{content:"";position:absolute;inset:0 0 0 auto;width:52%;z-index:-1;background:var(--ya-banner) right center/cover no-repeat;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 38%);mask-image:linear-gradient(90deg,transparent 0,#000 38%)}
-html body .ya-banner h1{font-size:32px!important;line-height:1.2!important;margin:0 0 4px!important;color:var(--ds-navy)}
-html body .ya-banner p{font-size:14px!important;max-width:52%;margin:0;color:var(--ds-text)}
-/* stat cards */
-html body .ya-stats{gap:16px!important}
-html body .ya-stat{padding:12px 16px!important;gap:12px!important;border-radius:12px!important}
-html body .ya-stat i{width:48px!important;height:48px!important;border-radius:10px}
-html body .ya-stat i svg{width:26px;height:26px}
-html body .ya-stat b{font-size:24px!important}
-html body .ya-stat span{font-size:14px!important}
-/* recent orders + live tracking: same height, like the design */
-html body .ya-dgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important;gap:16px!important;align-items:stretch!important}
 html body .ya-recent{padding:12px 16px!important}
 html body .ya-bhead h2,html body .ya-qh{font-size:20px!important}
 html body .ya-bhead>a{font-size:14px}
@@ -8365,14 +7999,6 @@ html body .ya-r-total{font-size:16px}
 html body .ya-dot{font-size:12px;padding:4px 10px;justify-self:start}
 html body .ya-r .ya-btn-sm,html body .ya-btn-sm{min-height:36px!important;font-size:14px!important;padding:0 12px!important;white-space:nowrap}
 html body .ya-r .ya-btn{width:100%}
-html body .ya-live{display:flex;flex-direction:column}
-html body .ya-live-h{font-size:18px!important;padding:12px 16px}
-html body .ya-live-body{padding:12px 16px 16px;flex:1;display:flex;flex-direction:column}
-html body .ya-live-form input{height:40px}
-html body .ya-live-form .ya-btn{min-height:40px!important;font-size:14px!important}
-html body .ya-live-order b{font-size:14px}
-html body .ya-live-order small{font-size:12px}
-html body .ya-live-st{font-size:12px}
 /* tracker: reset the old rules, line runs through the middle of the circles */
 html body .ya-steps{padding:0!important;border:0!important;gap:0!important;margin:16px 0 12px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
 html body .ya-steps::before,html body .ya-steps::after{top:11px!important;height:3px}
@@ -8381,10 +8007,6 @@ html body .ya-steps.is-all::after{background:#138A36!important}
 html body .ya-steps li{font-size:12px;line-height:1.25;gap:4px;padding:0 2px}
 html body .ya-steps li i{width:24px;height:24px;border-width:2px}
 html body .ya-steps li small{font-size:12px}
-html body .ya-live-foot{margin-top:auto;flex-wrap:wrap}
-html body .ya-live-foot b{font-size:14px}
-html body .ya-live-foot small{font-size:12px}
-html body .ya-live-foot .ya-btn{white-space:nowrap;flex:none}
 /* quick actions */
 html body .ya-quick{gap:12px!important}
 html body .ya-quick>a{padding:12px!important;gap:10px!important;border-radius:12px!important}
@@ -8398,15 +8020,9 @@ html body .ya-phead p{font-size:14px!important}
 @media (max-width:1280px){html body .ya-r{grid-template-columns:64px minmax(0,1fr) auto;row-gap:8px}html body .ya-r .ya-dot{grid-column:2}html body .ya-r .ya-btn{grid-column:3;width:auto}}
 @media (max-width:989px){
   html body .ya-dash{grid-template-columns:minmax(0,1fr)!important}
-  html body .ya-banner::after{width:45%;opacity:.55}
-  html body .ya-banner p{max-width:70%}
-  html body .ya-dgrid{grid-template-columns:minmax(0,1fr)!important}
 }
 @media (max-width:767px){
-  html body .ya-banner h1,html body .ya-phead h1,html body .ya-odh h1{font-size:24px!important}
-  html body .ya-banner::after{display:none}
-  html body .ya-banner p{max-width:none}
-  html body .ya-stat b{font-size:20px!important}
+  html body .ya-phead h1,html body .ya-odh h1{font-size:24px!important}
 }
 
 /* =================== ACCOUNT – order details, profile, addresses, payments, track (v76) =================== */
@@ -8523,7 +8139,6 @@ html body .ya-tform>div{display:flex;gap:12px}
 html body .ya-tform input[name=order]{flex:1;min-width:0;height:48px;border:1px solid var(--ds-border);border-radius:8px;padding:0 16px;font-size:14px}
 html body .ya-tform .ya-btn{width:auto;min-width:180px}
 html body .ya-tpane-live{border:1px solid var(--ds-border);border-radius:12px;padding:16px}
-html body .ya-live-foot2{justify-content:space-between;font-size:14px}
 html body .ya-tid{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ds-text)}
 html body .ya-tpane [data-soft-trackcard] .yd-boxhead,html body .ya-tpane [data-soft-trackcard] [data-track-form]{display:none}
 html body .ya-tpane [data-soft-trackcard] .yd-track{border:0;padding:0;box-shadow:none;margin-top:12px}
@@ -8545,17 +8160,11 @@ html body .ya-tpane [data-soft-trackcard] .yd-track{border:0;padding:0;box-shado
 }
 html body .ya-fld{align-content:start}
 html body .ya-ithead>span:first-child{text-align:left!important}
-html body .ya-live-foot>span.ya-tid{color:var(--ds-text)!important}
 html body .ya-tid b{color:var(--ds-navy)}
 html body .ya-card .yd-dash-info{display:flex;gap:16px;align-items:flex-start;padding:16px;border-radius:12px;background:var(--ds-cream);margin:0}
 html body .ya-card .yd-dash-info svg{color:var(--ds-orange);flex:none}
 html body .ya-card .yd-dash-info b{display:block;font-size:16px;color:var(--ds-navy)}
 html body .ya-card .yd-dash-info p{margin:4px 0 0;font-size:14px}
-
-/* =================== HEADER (v78) =================== */
-/* main-menu mega: bigger, bolder column headings */
-html body .yd-mega .yd-mega-head,html body .yd-mega-head{font-size:18px!important;font-weight:800!important;color:var(--ds-navy)!important;letter-spacing:-.01em}
-html body .yd-mega .yd-mega-head:hover{color:var(--ds-orange)!important}
 /* All Categories: normal dropdown → submenu → sub-submenu (no full-width mega) */
 html body .yd-drop-cats{min-width:260px;overflow:visible!important;max-height:none!important}
 html body .yd-drop-cats li{position:relative}
@@ -8591,50 +8200,11 @@ html body .ya-cta-txt b,html body .ya-cta-txt em{font-size:22px;white-space:nowr
 html body .ya-cta-icons li{min-width:0;padding:8px 10px}
 @media (max-width:1440px){html body .ya-cta-txt b,html body .ya-cta-txt em{font-size:20px}}
 @media (max-width:1280px){html body .ya-cta-txt b,html body .ya-cta-txt em{font-size:18px;white-space:normal}}
-
-/* =================== Live tracking card – exact design (v81) =================== */
-html body .ya-live-st.is-proc{background:#FFF3EA;color:#C24E00}
-html body .ya-live-st.is-ship{background:#EEF3FA;color:#062B5C}
-html body .ya-live-st.is-ok{background:#EAF6EE;color:#0F6E2B}
-html body .ya-live-st.is-cancel{background:#F7F9FC;color:#667085}
 html body .ya-steps li span{font-weight:700;color:var(--ds-navy)}
 html body .ya-steps li:not(.is-done):not(.is-now) span{color:var(--ds-muted);font-weight:600}
 html body .ya-steps li small{color:var(--ds-muted);font-weight:500}
 html body .ya-steps li.is-now i{background:#062B5C!important;border-color:#C3D3EA!important;box-shadow:0 0 0 3px #DCE6F4}
-html body .ya-live-foot>span>svg{color:var(--ds-orange)}
-html body .ya-live-foot b{color:var(--ds-navy)}
-/* View Full Tracking: blue outline, stays blue on hover (no orange) */
-html body .ya-live .ya-live-foot .ya-btn-line,html body .ya-tpane .ya-live-foot .ya-btn-line{border:1.5px solid #062B5C!important;color:#062B5C!important;background:#fff!important;border-radius:8px!important}
-html body .ya-live .ya-live-foot .ya-btn-line:hover,html body .ya-tpane .ya-live-foot .ya-btn-line:hover{background:#EEF3FA!important;color:#062B5C!important;border-color:#062B5C!important;transform:none;box-shadow:none}
-html body .ya-live .ya-live-foot .ya-btn-line svg{color:currentColor}
-html body .ya-live-foot:not(.ya-live-foot2){flex-wrap:nowrap}
-html body .ya-live-foot:not(.ya-live-foot2)>span{min-width:0}
-html body .ya-live-foot:not(.ya-live-foot2) small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
-
-/* =================== FORMS – one clean look across the theme (v83) =================== */
-/* inputs that sit inside a bordered box: the box carries the border, the input none (no box-in-a-box) */
-html body :is(.ya-inp,.yd-inp,.ya-osearch,.ya-live-form,.yd-search,.yd-fsearch,.yd-qty,.yd-qty-cart) :is(input,select,textarea){
-  border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;min-height:0!important;height:auto}
-html body :is(.ya-inp,.yd-inp,.ya-osearch,.ya-live-form,.yd-fsearch):focus-within{border-color:var(--ds-orange)!important;box-shadow:0 0 0 3px rgba(255,107,0,.14)!important}
-html body .ya-live-form:focus-within .ya-btn{box-shadow:none!important}
-/* sign-in boxes */
-html body .ya-auth .ya-inp{min-height:52px!important;border:1px solid var(--ds-border)!important;border-radius:10px!important;padding:0 16px!important;gap:12px;background:#fff}
-html body .ya-auth .ya-inp input{flex:1;font-size:16px!important;padding:14px 0!important}
-html body .ya-auth .ya-inp-tel{padding-left:0!important}
-html body .ya-auth .ya-inp-tel select{flex:0 0 auto;width:auto;min-width:96px;padding:14px 10px 14px 16px!important;border-right:1px solid var(--ds-border)!important;font-weight:700;color:var(--ds-navy);cursor:pointer}
-html body .ya-auth .ya-btn{min-height:52px!important;border-radius:10px!important;width:100%}
-html body .ya-auth .ya-seg button{min-height:48px}
-/* inputs on their own: same height, radius, focus ring everywhere */
-html body :is(input[type=text],input[type=email],input[type=tel],input[type=search],input[type=number],select,textarea):not(:is(.ya-inp,.yd-inp,.ya-osearch,.ya-live-form,.yd-search,.yd-fsearch,.yd-qty,.yd-qty-cart) *):focus{
-  outline:0!important;border-color:var(--ds-orange)!important;box-shadow:0 0 0 3px rgba(255,107,0,.14)!important}
 html body textarea{min-height:96px}
-/* sign-in "how it works" steps (own class – no longer shares the order tracker's styles) */
-html body .ya-auth-steps{list-style:none;margin:8px 0 0;padding:16px 0 0;border-top:1px solid var(--ds-border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
-html body .ya-auth-steps::before{content:"";position:absolute;top:30px;left:16.6%;right:16.6%;height:2px;background:#FFE3CC;z-index:0}
-html body .ya-auth-steps li{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:12px;line-height:1.3;color:var(--ds-muted);font-weight:600}
-html body .ya-auth-steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ds-light);color:var(--ds-orange);font-size:14px;font-weight:800;border:2px solid #fff;box-shadow:0 0 0 1px #FFE3CC}
-/* every button: same 10px corners as the design system (no pills) */
-html body :is(.yd-btn,.ys-btn,.ya-btn,.yd-pc-btn,.yd-track-form button,.yd-cdisc-row button,.yd-news-form button,.ys-hero-btn,.ydb-wa,.ys-wa-btn,.yd-buy-cart,.yd-buy-now,.yd-btn-square){border-radius:10px!important}
 html body .yd-ftabs button,html body .ya-ftabs button{border-radius:20px!important}
 /* form rows: room between a field and the next label */
 html body .yd-form{display:grid;gap:16px}
@@ -9025,7 +8595,6 @@ html body .ywy-cta h2 span{font-size:32px!important}
   html body .ywd-p p,html body .ywd-p strong{font-size:22px!important}
   html body .ywd-bar span{font-size:20px!important}
 }
-html body .yd-allcat-btn{font-size:14px!important}
 @media (min-width:1280px){html body .ywd h2{font-size:40px!important}html body .ywd h2 span{font-size:48px!important}html body .ywd-bar span{font-size:18px!important}}
 @media (min-width:1440px){html body .ywd h2{font-size:48px!important}html body .ywd h2 span{font-size:56px!important}html body .ywd-bar span{font-size:20px!important}}
 @media (min-width:1800px){html body .ywd h2{font-size:56px!important}html body .ywd h2 span{font-size:66px!important}html body .ywd-bar span{font-size:22px!important}}
@@ -9352,95 +8921,28 @@ html body .yow-checks li{font-size:round(nearest,1.2cqw,2px)}
 html body .yow-ribbon{flex:0 0 31cqw;padding:.6cqw 2.4cqw .6cqw 7.4cqw}
 @media (max-width:767px){html body .yow-checks li{font-size:14px}html body .yow-ribbon{flex:auto;padding:12px 16px}html body .yow-wave{top:-18px;height:20px}html body .yow-bar{padding:24px 12px 16px}html body .yow-checks{padding:14px 16px;gap:10px 16px}}
 @media (min-width:768px){html body .yow-script{font-size:round(nearest,1.9cqw,2px)!important;top:37.8cqw}}
-
-/* =================== v101: login page – new design =================== */
-html body .ya-auth{position:relative;background:linear-gradient(180deg,#F7F9FC 0%,#FFF3EA 100%);border-radius:0;margin:0 calc(50% - 50vw);padding:40px calc(50vw - 50%) 0;overflow:hidden}
-html body .ya-auth .ya-shell{max-width:1440px;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible;padding:0 24px}
 html body .ya-aside2{background:none!important;color:#172033;padding:0 0 0!important;gap:0;align-self:stretch;overflow:visible}
 html body .ya-aside2>svg{display:none}
-html body .ya-aside2 .ya-aside-logo{background:none;padding:0;border-radius:0;margin:0}
-html body .ya-aside2 .ya-aside-logo img{width:280px}
-html body .ya-aside-tag{display:flex;align-items:center;gap:10px;margin:6px 0 22px 10px;font-size:14px;font-weight:700;letter-spacing:.24em;color:#031B3D}
-html body .ya-aside-tag::before,html body .ya-aside-tag::after{content:"";width:46px;height:2px;background:#FF6B00}
-html body .ya-aside2 .ya-aside-h{color:#031B3D!important;font-size:48px!important;line-height:1.08!important;font-weight:800!important;letter-spacing:-.02em;margin:0 0 14px}
-html body .ya-aside2 .ya-aside-h span{display:block;color:#FF6B00}
-html body .ya-aside2 .ya-aside-p{color:#172033;font-size:20px;line-height:1.5;max-width:520px;margin:0 0 18px}
 html body .ya-coupon{display:flex;align-items:center;gap:12px;align-self:flex-start;padding:10px 12px 10px 14px;margin:0 0 8px;background:#fff;border:2px dashed #FFB366;border-radius:14px;box-shadow:0 6px 18px rgba(255,107,0,.08)}
 html body .ya-coupon-ic{width:40px;height:40px;border-radius:10px;background:#FFF3EA;color:#FF6B00;display:grid;place-items:center;flex:none}
 html body .ya-coupon-t small{display:block;font-size:12px;color:#667085;font-weight:600}
 html body .ya-coupon-t b{display:block;font-size:20px;font-weight:800;color:#031B3D;letter-spacing:.08em}
 html body .ya-coupon-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:0;background:#FF6B00;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
 html body .ya-coupon-btn:hover{background:#E05E00}
-html body .ya-aside-art{margin:4px -24px 0 -24px}
-html body .ya-aside-art img{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
 html body .ya-feats{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative;z-index:2}
 html body .ya-feats li{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:16px;font-weight:700;color:#031B3D;line-height:1.25;padding:0 8px;border-left:1px solid rgba(255,107,0,.45)}
 html body .ya-feats li:first-child{border-left:0}
 html body .ya-feats svg{color:#FF6B00}
-html body .ya-aside-wave{display:block;width:calc(200% + 80px);max-width:none;height:96px;margin:-8px 0 0 -24px;position:relative;z-index:1;object-fit:fill}
-html body .ya-auth .ya-panel{background:#fff;border-radius:28px;box-shadow:0 24px 60px rgba(3,27,61,.12);padding:44px 48px;margin-bottom:96px;position:relative;z-index:3}
-html body .ya-acct-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#EEF3FA;border-radius:999px;margin:0 0 28px}
-html body .ya-acct-tabs button{height:52px;border:0;border-radius:999px;background:none;font-size:18px;font-weight:700;color:#031B3D;cursor:pointer;transition:background .2s,color .2s}
-html body .ya-acct-tabs button.is-on{background:#031B3D;color:#fff}
-html body .ya-auth .ya-panel-h{font-size:40px!important;line-height:1.15!important;font-weight:800!important;color:#031B3D!important;letter-spacing:-.02em;margin:0 0 10px!important}
-html body .ya-auth .ya-panel-p{font-size:18px!important;color:#667085!important;margin:0 0 24px!important}
-html body .ya-auth .ya-seg{background:#EEF3FA;border-radius:14px;padding:0;gap:0;margin-bottom:24px}
-html body .ya-auth .ya-seg button{height:56px;border-radius:14px;font-size:18px;font-weight:700;color:#031B3D;border:2px solid transparent}
-html body .ya-auth .ya-seg button.is-on{background:#fff;border-color:#FF8A00;color:#FF6B00}
-html body .ya-auth .ya-lbl{font-size:16px;font-weight:600;color:#031B3D}
-html body .ya-auth .ya-inp{height:56px;border-radius:12px}
-html body .ya-auth .ya-form .ya-btn-orange{height:60px;border-radius:12px;font-size:20px;width:100%}
-html body .ya-or{display:flex;align-items:center;gap:16px;margin:24px 0;color:#667085;font-size:16px}
-html body .ya-or::before,html body .ya-or::after{content:"";flex:1;height:1px;background:#DDE4EC}
-html body .ya-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:58px;border:1px solid #DDE4EC;border-radius:12px;background:#fff;font-size:18px;font-weight:700;color:#031B3D;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-html body .ya-google:hover{border-color:#031B3D;box-shadow:0 6px 16px rgba(3,27,61,.08)}
-html body .ya-auth .ya-secure{justify-content:center;margin-top:22px;font-size:16px;color:#172033}
-html body .ya-auth .ya-secure svg{color:#138A36}
-html body .ya-auth .ya-legal{text-align:center;font-size:14px;color:#667085}
-html body .ya-auth .ya-hint{font-size:14px}
-@media (max-width:1279px){
-  html body .ya-aside2 .ya-aside-h{font-size:40px!important}
-  html body .ya-auth .ya-panel{padding:36px 32px}
-  html body .ya-auth .ya-panel-h{font-size:32px!important}
-}
-@media (max-width:1023px){
-  html body .ya-auth .ya-shell{grid-template-columns:1fr;gap:24px}
-  html body .ya-auth .ya-panel{order:-1;margin-bottom:0}
-  html body .ya-aside-wave{width:calc(100% + 48px)}
-}
 @media (max-width:767px){
-  html body .ya-auth{padding-top:20px}
-  html body .ya-auth .ya-shell{padding:0 16px}
-  html body .ya-auth .ya-panel{padding:24px 18px;border-radius:20px}
-  html body .ya-acct-tabs button{height:44px;font-size:16px}
-  html body .ya-auth .ya-panel-h{font-size:26px!important}
-  html body .ya-auth .ya-panel-p{font-size:16px!important}
-  html body .ya-auth .ya-seg button{height:48px;font-size:16px}
-  html body .ya-aside2 .ya-aside-logo img{width:200px}
-  html body .ya-aside-tag{font-size:12px;margin-bottom:14px}
-  html body .ya-aside2 .ya-aside-h{font-size:30px!important}
-  html body .ya-aside2 .ya-aside-p{font-size:16px}
   html body .ya-feats{grid-template-columns:1fr 1fr;gap:14px 0}
   html body .ya-feats li{font-size:14px}
   html body .ya-feats li:nth-child(3){border-left:0}
-  html body .ya-aside-art{margin:0 -16px}
-  html body .ya-aside-wave{height:56px;width:calc(100% + 32px);margin-left:-16px}
 }
-/* v101: design wave (assets/yd-wave.png, transparent) – login page + every page banner */
-html body .ya-auth::after{content:"";display:block;height:110px;margin:-30px calc(50% - 50vw) 0;background:url(yd-wave.png) center bottom/100% 100% no-repeat;position:relative;z-index:1}
-html body .ya-auth .ya-panel{margin-bottom:0}
 html body .ypb-wave{display:none}
 html body .ypb.has-wave::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:clamp(36px,4.2vw,64px);background:url(yd-wave.png) center bottom/100% 100% no-repeat;z-index:1;pointer-events:none}
 html body .ypb.has-wave .ypb-text{padding-bottom:28px}
-@media (max-width:767px){html body .ya-auth::after{height:60px;margin-top:-10px}html body .ypb.has-wave .ypb-text{padding-bottom:18px}}
-/* v101: first-order coupon on the account dashboard */
-html body .ya-welcome{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 16px;background:#F7F9FC;border:2px dashed #FFB366;border-radius:16px}
-html body .ya-welcome-t{flex:1;min-width:0}
-html body .ya-welcome-t b{display:block;font-size:16px;font-weight:700;color:#031B3D}
-html body .ya-welcome-t b em{font-style:normal;color:#FF6B00;letter-spacing:.08em;margin-left:4px}
-html body .ya-welcome-t small{display:block;font-size:12px;color:#667085;margin-top:2px}
-@media (max-width:767px){html body .ya-welcome{flex-wrap:wrap}html body .ya-welcome .ya-coupon-btn{width:100%;justify-content:center}}
-@media (min-width:1280px){html body .ya-auth .ya-panel-h{font-size:44px!important}html body .ya-feats li{font-size:18px}}
+@media (max-width:767px){html body .ypb.has-wave .ypb-text{padding-bottom:18px}}
+@media (min-width:1280px){html body .ya-feats li{font-size:18px}}
 
 /* =================== v102: page banners = reference design, picture always complete (object-fit: contain) =================== */
 html body .ypb{position:relative;height:auto;display:block;overflow:hidden;margin:0 0 24px;background:linear-gradient(100deg,#FFFFFF 0%,#F7F9FC 40%,#FFF3EA 100%)}
@@ -9715,15 +9217,6 @@ html body .ys-flag .yd-cflag-img{margin-right:6px}
 .ya-check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--yd-text);cursor:pointer}
 .ya-check input{width:18px;height:18px;accent-color:var(--yd-orange)}
 @keyframes ya-spin{to{transform:rotate(360deg)}}
-
-/* ---------- sign-in screen ---------- */
-.ya-shell{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);max-width:1040px;margin:0 auto;background:#fff;border:1px solid #DDE4EC;border-radius:24px;box-shadow:0 18px 50px rgba(3,27,61,.08);overflow:hidden}
-.ya-aside{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:clamp(26px,3.4vw,48px);background:radial-gradient(120% 90% at 0 0,#031B3D 0,var(--yd-navy) 60%);color:#DDE4EC}
-.ya-aside>svg{position:absolute;right:-34px;bottom:-30px;color:rgba(255,107,0,.14);pointer-events:none}
-.ya-aside-logo{display:inline-flex;align-self:flex-start;background:#fff;border-radius:14px;padding:10px 16px;margin-bottom:8px}
-.ya-aside-logo img{width:clamp(130px,12vw,170px);height:auto;display:block}
-.ya-aside-h{margin:0;color:#fff!important;font-size:clamp(22px,2.1vw,30px);font-size:round(nearest,clamp(22px,2.1vw,30px),2px);line-height:1.2;font-weight:700}
-.ya-aside-p{margin:0;font-size:16px;line-height:1.55;color:#D0D8E2}
 .ya-perks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
 .ya-perks li{display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.4}
 .ya-perks svg{flex:none;color:var(--yd-orange);margin-top:1px}
@@ -9731,16 +9224,6 @@ html body .ys-flag .yd-cflag-img{margin-right:6px}
 .ya-offer svg{color:var(--yd-orange);flex:none}
 .ya-offer small{display:block;font-size:12px;color:#D0D8E2}
 .ya-offer b{font-size:18px;letter-spacing:.08em;color:#fff}
-
-.ya-aside,.ya-panel{min-width:0}
-.ya-panel{display:flex;flex-direction:column;gap:16px;padding:clamp(24px,3.4vw,52px)}
-.ya-panel-h{margin:0;font-size:clamp(24px,2.3vw,32px);font-size:round(nearest,clamp(24px,2.3vw,32px),2px);font-weight:700;line-height:1.15}
-.ya-panel-p{margin:-8px 0 4px;font-size:16px;color:var(--yd-muted)}
-.ya-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#F7F9FC;border-radius:12px}
-.ya-seg button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;background:none;padding:11px 8px;font-family:var(--yd-font);font-weight:600;font-size:16px;color:var(--yd-navy);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
-.ya-seg button.is-on{background:#fff;color:var(--yd-orange);box-shadow:0 2px 8px rgba(3,27,61,.1)}
-.ya-form{display:none;flex-direction:column;gap:12px}
-.ya-form.is-on{display:flex;animation:ya-in .25s ease}
 @keyframes ya-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .ya-steps{list-style:none;margin:6px 0 0;padding:16px 0 0;border-top:1px solid #EEF2F7;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ya-steps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:12px;line-height:1.3;color:var(--yd-muted)}
@@ -9790,20 +9273,10 @@ html.ya-lock{overflow:hidden}
 
 /* ---------- dashboard ---------- */
 .ya-dash{display:grid;grid-template-columns:clamp(230px,20vw,300px) minmax(0,1fr);gap:clamp(16px,2vw,30px);align-items:start}
-.ya-side{background:#fff;border:1px solid #EEF2F7;border-radius:14px;box-shadow:0 4px 18px rgba(3,27,61,.05);padding:20px 14px;position:sticky;top:20px}
-.ya-side-logo{display:block;text-align:center;padding:16px 0 18px;border-bottom:1px solid #EEF2F7;margin-bottom:14px;text-decoration:none}
-.ya-side-logo img{width:min(190px,80%);height:auto}
 .ya-wordmark{position:relative;display:inline-flex;flex-direction:column;align-items:center;line-height:.95;font-family:Georgia,"Times New Roman",serif;font-weight:800;letter-spacing:-.01em}
 .ya-wordmark b{font-size:clamp(30px,2.6vw,40px);font-size:round(nearest,clamp(30px,2.6vw,40px),2px);color:var(--yd-navy)}
 .ya-wordmark em{font-style:normal;font-size:clamp(22px,1.9vw,30px);font-size:round(nearest,clamp(22px,1.9vw,30px),2px);color:var(--yd-orange)}
 .ya-wordmark-leaf{position:absolute;top:-14px;left:50%;transform:translateX(-10%);color:var(--yd-orange)}
-.ya-nav{display:flex;flex-direction:column;gap:4px}
-.ya-nav a{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:8px;font-size:16px;font-weight:500;color:var(--yd-text);text-decoration:none}
-.ya-nav a svg{color:var(--yd-navy);flex:none}
-.ya-nav a:hover{background:var(--ya-soft)}
-.ya-nav a.is-on{background:var(--yd-orange);color:#fff;font-weight:600}
-.ya-nav a.is-on svg{color:#fff}
-.ya-nav-out{margin-top:8px;border-top:1px solid #EEF2F7;border-radius:0!important;padding-top:18px!important}
 .ya-main{min-width:0}
 .ya-pane{display:grid;gap:20px}
 .ya-complete{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#F7F9FC;border:1px dashed #FFB366;border-radius:14px;padding:14px 18px}
@@ -9815,12 +9288,6 @@ html.ya-lock{overflow:hidden}
 .ya-hello p{margin:0;font-size:clamp(14px,1.15vw,18px);font-size:round(nearest,clamp(14px,1.15vw,18px),2px)}
 .ya-hello-img{position:absolute;right:0;top:0;height:100%;width:42%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
 .ya-hello>div{position:relative;z-index:1}
-.ya-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,1.6vw,26px)}
-.ya-stat{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #EEF2F7;border-radius:12px;box-shadow:0 3px 14px rgba(3,27,61,.05);padding:clamp(14px,1.4vw,22px);text-decoration:none;transition:border-color .2s}
-.ya-stat:hover{border-color:var(--yd-orange)}
-.ya-stat i{display:grid;place-items:center;width:clamp(48px,4.4vw,66px);height:clamp(48px,4.4vw,66px);border-radius:50%;background:#FFF3EA;color:var(--yd-orange);flex:none}
-.ya-stat b{display:block;font-size:clamp(22px,2.2vw,34px);font-size:round(nearest,clamp(22px,2.2vw,34px),2px);color:var(--yd-navy);line-height:1.1}
-.ya-stat span{font-size:clamp(14px,1.05vw,16px);font-size:round(nearest,clamp(14px,1.05vw,16px),2px);color:var(--yd-text)}
 .ya-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
 .ya-box{background:#fff;border:1px solid #EEF2F7;border-radius:14px;box-shadow:0 3px 14px rgba(3,27,61,.05);padding:clamp(16px,1.6vw,24px)}
 .ya-box h2{margin:0;font-size:clamp(20px,1.6vw,24px);font-size:round(nearest,clamp(20px,1.6vw,24px),2px);font-weight:700}
@@ -9864,21 +9331,11 @@ html.ya-lock{overflow:hidden}
 @media (max-width:1199px){ .ya-grid{grid-template-columns:1fr 1fr} .ya-box-orders{grid-column:1/-1} }
 @media (max-width:989px){
   .ya-dash{grid-template-columns:1fr}
-  .ya-side{position:static;padding:12px}
-  .ya-side-logo{padding:6px 0 12px;margin-bottom:10px}
-  .ya-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-  .ya-nav a{font-size:14px;padding:10px 12px}
-  .ya-nav-out{grid-column:1/-1;margin-top:4px}
-  .ya-stats{grid-template-columns:1fr 1fr}
   .ya-grid{grid-template-columns:1fr}
 }
 @media (max-width:767px){
-  .ya-shell{grid-template-columns:minmax(0,1fr);border-radius:18px}
-  .ya-aside{padding:22px 20px;gap:10px}
-  .ya-aside-p,.ya-perks,.ya-aside>svg{display:none}
-  .ya-aside-logo{margin:0}
+  .ya-perks{display:none}
   .ya-offer{margin-top:4px}
-  .ya-panel{padding:22px 18px 24px}
 }
 @media (max-width:575px){
   .ya-two{grid-template-columns:1fr}
@@ -9889,8 +9346,6 @@ html.ya-lock{overflow:hidden}
   .ya-hello{flex-direction:column;align-items:flex-start}
   .ya-hello h1{font-size:22px}
   .ya-hello-img{width:55%;opacity:.55}
-  .ya-stat{flex-direction:column;align-items:flex-start;gap:8px}
-  .ya-stat b{font-size:22px}
   .ya-bhead h2{font-size:18px}
   .ya-table thead{display:none}
   .ya-table,.ya-table tbody,.ya-table tr,.ya-table td{display:block;width:100%}
@@ -9899,7 +9354,6 @@ html.ya-lock{overflow:hidden}
   .ya-table td:before{content:attr(data-l);color:var(--yd-muted);font-size:14px}
   .ya-dl>div{grid-template-columns:90px 1fr}
 }
-@media (max-width:380px){ .ya-nav,.ya-stats{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ .ya *{animation:none!important;transition:none!important} }
 
 /* "check the pop-up" overlay while Shopify's code window is open */
@@ -10310,8 +9764,8 @@ html body h1,html body .h1{font-size:var(--fit-page)!important;line-height:1.2!i
 html body h2,html body .h2{font-size:var(--fit-sec)!important;line-height:1.25!important}
 html body h3,html body .h3{font-size:var(--fit-card);line-height:1.3}
 html body h4,html body .h4{font-size:16px;line-height:1.35}
-html body .yd-intro,html body .yd-phero p,html body .ya-banner p,html body .yd-cart-hero p{font-size:var(--fit-body)!important;line-height:1.6}
-html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .yd-pc-btn,html body .button,html body button.btn{font-size:var(--fit-btn)!important}
+html body .yd-intro,html body .yd-phero p,html body .yd-cart-hero p{font-size:var(--fit-body)!important;line-height:1.6}
+html body .yd-btn,html body .ys-btn,html body .ya-btn,html body .button,html body button.btn{font-size:var(--fit-btn)!important}
 html body small,html body time,html body .yd-crow-meta{font-size:var(--fit-small)}
 
 /* ---------- page banner (every inner page) ----------
@@ -10381,9 +9835,7 @@ html body .yd-crumbs,html body .yd-crumbs a,html body .yd-crumbs b,html body .yd
 /* ---------- headings that repeat the page title inside the content ---------- */
 html body #MainContent h1.title,html body #MainContent .title--primary,html body #MainContent .yd-srch-head h1,
 html body #MainContent .yd-srch-head h1 span,html body #MainContent .yd-pmain-head h1,html body #MainContent .yd-title,
-html body #MainContent .shopify-policy__title h1,html body .shopify-policy__title h1,html body #MainContent .yd-cart-title,
-html body #MainContent .ya-panel-h{font-size:var(--fit-page)!important;line-height:1.2!important}
-html body #MainContent .ya-aside-h,html body #MainContent .ya-aside-h span{font-size:var(--fit-sec)!important;line-height:1.2!important}
+html body #MainContent .shopify-policy__title h1,html body .shopify-policy__title h1,html body #MainContent .yd-cart-title{font-size:var(--fit-page)!important;line-height:1.2!important}
 
 /* ---------- section headings ---------- */
 html body .yd .yd-sechead-title,html body #MainContent .yd-sechead-title,html body .yd-sechead-title a,
@@ -10409,12 +9861,6 @@ html body #MainContent .yd-astory-text h3,html body #MainContent .yd-about h3,ht
 html body #MainContent .yd-pcard-head,html body #MainContent .ys-trend-text h3,html body #MainContent .yd-side-brandname,
 html body #MainContent .ywy-feat-top b,html body #MainContent .ywy-feat b{font-size:var(--fit-card)!important;line-height:1.3!important}
 html body #MainContent .card__heading,html body #MainContent .card__heading a{font-size:16px!important;line-height:1.35!important}
-
-/* ---------- product cards ---------- */
-html body .yd-pc-title,html body .yd-pc-title h3,html body .yd-pc-row .yd-pc-title h3{font-size:var(--fit-pc-title)!important;line-height:1.4!important}
-html body .yd-pc-price{font-size:var(--fit-pc-price)!important}
-html body .yd-pc-price b{font-size:var(--fit-pc-price)!important}
-html body .yd-pc-price s{font-size:12px!important}
 html body .yd-price b{font-size:var(--fit-pc-price)!important}
 
 /* ---------- product page ---------- */
@@ -10507,11 +9953,7 @@ html body .ywy-cta-r .yd-btn{min-height:46px!important;font-size:var(--fit-btn)!
 /* ---------- contact page hero (when no picture banner) ---------- */
 html body .yd-contact .yd-phero h1{font-size:var(--fit-page)!important}
 html body .yd-contact .yd-phero p{font-size:var(--fit-body)!important}
-
-/* ---------- header mega menu + footer ---------- */
-html body .yd-mega b{font-size:18px!important}
-html body .yd-mega-head{font-size:15px!important}
-html body .yd-news h2,html body .yd-news-row h2{font-size:min(var(--fit-sec),24px)!important;line-height:1.2!important}
+html body .yd-news h2{font-size:min(var(--fit-sec),24px)!important;line-height:1.2!important}
 
 /* ---------- forms ---------- */
 html body #MainContent input:not([type=checkbox]):not([type=radio]),html body #MainContent select,html body #MainContent textarea{font-size:max(14px,var(--fit-body))}
@@ -10529,7 +9971,6 @@ html body #MainContent h1,html body #MainContent h2,html body #MainContent h3{ov
 html body #MainContent .yd-cinfo b{font-size:16px!important}
 html body #MainContent .yd-form .yd-btn,html body #MainContent .yd-form button[type=submit]{font-size:var(--fit-btn)!important}
 html body #MainContent .yd-wishpage .yd-empty p,html body #MainContent .yd-empty p{font-size:var(--fit-body)!important}
-html body #MainContent .ya-aside2 .ya-aside-p{font-size:16px!important}
 html body #MainContent .ya-coupon-t b{font-size:17px!important}
 html body #MainContent .yd-pmain h3,html body #MainContent .yd-ccard h3{font-size:var(--fit-card)!important}
 /* product title a little calmer than other page titles */

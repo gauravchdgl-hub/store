@@ -167,60 +167,53 @@ function SignIn({ page }) {
   };
   const resend = () => (modal.kind === 'email' ? sendEmail() : sendSms());
   const store = layout.store;
+  const GoogleG = <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>;
   return (
-    <div className="yd ya">
-      <div className="yd-wrap">
-        <div className="ya-auth">
-          <div className="ya-shell">
-            <aside className="ya-aside ya-aside2 dx-lg-aside">
-              <p className="dx-lg-hi">Welcome to</p>
-              <h2 className="dx-lg-name">{String(store.name || 'DesiStore').replace(/\s*europe$/i, '').replace(/store$/i, '')}<em>Store Europe</em></h2>
-              <p className="dx-lg-p">Your One-Stop Shop for Authentic Indian Products Across Europe</p>
-              <i className="dx-lg-swoosh" aria-hidden="true" />
-              <div className="dx-lg-art"><img src={asset('yd-login-art.jpg')} alt="" width="808" height="385" /></div>
-            </aside>
-            <div className="ya-panel">
-              <div className="ya-acct-tabs dx-hide" role="tablist" aria-label="Account">
-                <button type="button" className={mode === 'in' ? 'is-on' : ''} aria-selected={mode === 'in'} onClick={() => setMode('in')}>Sign In</button>
-                <button type="button" className={mode === 'up' ? 'is-on' : ''} aria-selected={mode === 'up'} onClick={() => setMode('up')}>Create Account</button>
-              </div>
-              <h1 className="ya-panel-h">{mode === 'in' ? 'Sign In to Your Account' : 'Create Your Account'}</h1>
-              <p className="ya-panel-p">{mode === 'in' ? 'Access your orders, wishlist, addresses and more.' : 'Enter your email or mobile – we’ll send a one-time code and create your account.'}</p>
-              {mode === 'up' ? <div className="ya-namerow"><div className="ya-inp"><Icon name="user" size={20} /><input placeholder="First name" value={names.first_name} onChange={(e) => setNames({ ...names, first_name: e.target.value })} autoComplete="given-name" /></div><div className="ya-inp"><input placeholder="Last name" value={names.last_name} onChange={(e) => setNames({ ...names, last_name: e.target.value })} autoComplete="family-name" /></div></div> : null}
-              {a.email && a.phone ? (
-                <div className="ya-seg" role="tablist" aria-label="Sign-in method">
-                  <button type="button" role="tab" aria-selected={tab === 'email'} className={tab === 'email' ? 'is-on' : ''} onClick={() => { setTab('email'); setErr(''); }}><Icon name="mail" size={20} /><span>Login with Email</span></button>
-                  <button type="button" role="tab" aria-selected={tab === 'phone'} className={tab === 'phone' ? 'is-on' : ''} onClick={() => { setTab('phone'); setErr(''); }}><Icon name="phone" size={20} /><span>Login with OTP</span></button>
-                </div>
-              ) : null}
-              {a.email ? (
-                <form className={`ya-form${tab === 'email' ? ' is-on' : ''}`} onSubmit={sendEmail} noValidate>
-                  <label className="ya-lbl" htmlFor="ya-email">Email address</label>
-                  <div className="ya-inp"><Icon name="mail" size={20} /><input id="ya-email" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-                  {err && tab === 'email' ? <p className="ya-err" role="alert">{err}</p> : null}
-                  <button type="submit" className="ya-btn ya-btn-orange">Send OTP <Icon name="arrow" size={18} /></button>
-                  <p className="ya-hint"><Icon name="info" size={16} /> New here? Your account is created automatically.</p>
-                </form>
-              ) : null}
-              {a.phone ? (
-                <form className={`ya-form${tab === 'phone' || !a.email ? ' is-on' : ''}`} onSubmit={sendSms} noValidate>
-                  <label className="ya-lbl" htmlFor="ya-phone">Mobile number</label>
-                  <Tel codes={codes} cc={cc} setCc={setCc} phone={phone} setPhone={setPhone} id="ya-phone" />
-                  {err && tab === 'phone' ? <p className="ya-err" role="alert">{err}</p> : null}
-                  <button type="submit" className="ya-btn ya-btn-orange">Send OTP <Icon name="arrow" size={18} /></button>
-                  <p className="ya-hint"><Icon name="info" size={16} /> We'll text you a 6-digit code to verify your number.</p>
-                </form>
-              ) : null}
-              {a.google ? <><div className="ya-or"><span>or continue with</span></div>
-                <button type="button" className="ya-google" onClick={google}><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>Continue with Google</button>
-                {err && tab !== 'email' && tab !== 'phone' ? <p className="ya-err">{err}</p> : null}</> : null}
-              {!a.email && !a.phone ? <p className="ya-err">Sign-in is not set up yet.</p> : null}
-              <div className="dx-lg-new">{mode === 'in' ? <><p>New to {store.name}?</p><button type="button" onClick={() => setMode('up')}>Create an Account</button></> : <><p>Already have an account?</p><button type="button" onClick={() => setMode('in')}>Sign In</button></>}</div>
-              <ul className="dx-lg-feats">{[['truck', 'Track Orders'], ['pin', 'Save Addresses'], ['heart', 'My Wishlist'], ['gift', 'Exclusive Offers']].map(([i, t]) => <li key={t}><Icon name={i} size={30} /><span>{t}</span></li>)}</ul>
-              <p className="ya-secure"><Icon name="lock" size={16} /> Secure &amp; OTP-based login. No password to remember.</p>
-              <div className="ya-legal"><p>By continuing you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p></div>
-              <div id="ya-recaptcha" />
+    <div className="ds-auth">
+      <div className="ds-wrap">
+        <nav className="ds-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><Icon name="chevron" size={12} /><span>{mode === 'in' ? 'Login' : 'Create Account'}</span></nav>
+        <div className="ds-auth-card">
+          <aside className="ds-auth-aside">
+            <img className="ds-auth-art" src={asset('ds-login-art.webp')} alt="" width="495" height="849" />
+            <div className="ds-auth-hi">
+              <p>Welcome to</p>
+              <h2><span>Desi</span>Store Europe</h2>
+              <p className="ds-auth-tag">Your One-Stop Shop for<br />Authentic Indian Products<br />Across Europe</p>
+              <i className="ds-flagwave" aria-hidden="true" />
             </div>
+          </aside>
+          <div className="ds-auth-panel">
+            <h1>{mode === 'in' ? 'Sign In to Your Account' : 'Create Your Account'}</h1>
+            <p className="ds-auth-sub">{mode === 'in' ? 'Access your orders, wishlist, addresses and more.' : 'Enter your email or mobile – we’ll send a one-time code and create your account.'}</p>
+            {mode === 'up' ? <div className="ds-auth-names"><label className="ds-field"><Icon name="user" size={20} /><input placeholder="First name" value={names.first_name} onChange={(e) => setNames({ ...names, first_name: e.target.value })} autoComplete="given-name" /></label><label className="ds-field"><input placeholder="Last name" value={names.last_name} onChange={(e) => setNames({ ...names, last_name: e.target.value })} autoComplete="family-name" /></label></div> : null}
+            {a.email && a.phone ? (
+              <div className="ds-auth-tabs" role="tablist" aria-label="Sign-in method">
+                <button type="button" role="tab" aria-selected={tab === 'phone'} className={tab === 'phone' ? 'is-on' : ''} onClick={() => { setTab('phone'); setErr(''); }}><Icon name="phone" size={20} />Login with OTP</button>
+                <button type="button" role="tab" aria-selected={tab === 'email'} className={tab === 'email' ? 'is-on' : ''} onClick={() => { setTab('email'); setErr(''); }}><Icon name="mail" size={20} />Login with Email</button>
+              </div>
+            ) : null}
+            {a.email && (tab === 'email' || !a.phone) ? (
+              <form className="ds-auth-form" onSubmit={sendEmail} noValidate>
+                <label className="ds-lbl" htmlFor="ya-email">Email Address</label>
+                <label className="ds-field"><Icon name="mail" size={20} /><input id="ya-email" type="email" placeholder="Enter your email address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+                {err ? <p className="ds-err" role="alert">{err}</p> : null}
+                <button type="submit" className="ds-btn-orange">Send OTP</button>
+              </form>
+            ) : null}
+            {a.phone && (tab === 'phone' || !a.email) ? (
+              <form className="ds-auth-form" onSubmit={sendSms} noValidate>
+                <label className="ds-lbl" htmlFor="ya-phone">Mobile Number</label>
+                <Tel codes={codes} cc={cc} setCc={setCc} phone={phone} setPhone={setPhone} id="ya-phone" />
+                {err ? <p className="ds-err" role="alert">{err}</p> : null}
+                <button type="submit" className="ds-btn-orange">Send OTP</button>
+              </form>
+            ) : null}
+            {!a.email && !a.phone ? <p className="ds-err">Sign-in is not set up yet.</p> : null}
+            {a.google ? <><div className="ds-or"><span>or continue with</span></div><button type="button" className="ds-google" onClick={google}>{GoogleG} Google</button></> : null}
+            <div className="ds-auth-new">{mode === 'in' ? <><p>New to DesiStore Europe?</p><button type="button" onClick={() => setMode('up')}>Create an Account</button></> : <><p>Already have an account?</p><button type="button" onClick={() => setMode('in')}>Sign In</button></>}</div>
+            <ul className="ds-auth-feats">{[['truck', 'Track Orders'], ['pin', 'Save Addresses'], ['heart', 'My Wishlist'], ['gift', 'Exclusive Offers']].map(([i, t]) => <li key={t}><Icon name={i} size={30} /><span>{t}</span></li>)}</ul>
+            <p className="ds-auth-legal"><Icon name="lock" size={14} /> Secure OTP login · By continuing you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
+            <div id="ya-recaptcha" />
           </div>
         </div>
       </div>
@@ -481,7 +474,7 @@ function Dashboard({ page }) {
   const ini = ((c.first_name || '')[0] || '') + ((c.last_name || '')[0] || '') || (c.email || 'Y')[0].toUpperCase();
   const transit = page.orders.filter((o) => [...TO_SHIP, ...IN_TRANSIT].includes(o.status)).length;
   const openReturns = (page.returns || []).filter((r) => ['requested', 'approved'].includes(r.status)).length;
-  const tabs = [['dashboard', 'Dashboard', 'homefill'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['addresses', 'Addresses', 'pin'], ['returns', 'Returns', 'returns'], ['wishlist', 'My Wishlist', 'heart'], ['reviews', 'My Reviews', 'star'], ['payments', 'Payments', 'wallet'], ['profile', 'My Profile', 'user'], ['settings', 'Notifications & Security', 'lock'], ['help', 'Help Center', 'support']];
+  const tabs = [['dashboard', 'Dashboard', 'dashboard'], ['orders', 'My Orders', 'box'], ['track', 'Track Order', 'truck'], ['wishlist', 'My Wishlist', 'heart'], ['reviews', 'My Reviews', 'star'], ['addresses', 'Addresses', 'pin'], ['payments', 'Payment Methods', 'card'], ['returns', 'Returns & Refunds', 'returns'], ['help', 'Support / Help Center', 'support'], ['profile', 'My Profile', 'user'], ['settings', 'Change Password', 'lock']];
   const saveProf = async (e) => { e.preventDefault(); const r = await api('/account/profile', prof); setMsg(r.error || 'Saved ✓'); if (!r.error) setTimeout(() => location.reload(), 600); };
   const list = page.orders.filter((o) => (!q || o.number.toLowerCase().includes(q.toLowerCase()) || (o.items || []).some((i) => i.title.toLowerCase().includes(q.toLowerCase()))) && inFilter(o, tab === 'orders' ? filter : 'all'));
   const orderNo = tab.startsWith('order/') || tab.startsWith('return/') ? tab.split('/')[1] : '';
@@ -490,43 +483,50 @@ function Dashboard({ page }) {
   const crumb = current ? `Order ${current.number}` : TAB_NAMES[tab] || 'Dashboard';
   const defAddr = (page.addresses || []).find((a) => a.default);
   return (
-    <div className="yd ya"><div className="yd-wrap">
-      <nav className="yd-crumbs ya-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={16} /> Home</a><span>›</span><a href="#dashboard" onClick={(e) => { e.preventDefault(); go('dashboard'); }}>My Account</a><span>›</span><b className="is-current">{crumb}</b></nav>
-      <div className="ya-dash">
-        <aside className="ya-side">
-          <div className="ya-card ya-side-card">
-            <div className="ya-me"><span className="ya-me-av">{ini.toUpperCase()}</span><div className="ya-me-txt"><b>Hi, {c.first_name || 'there'}</b><small>{c.email || c.phone}</small></div><a className="ya-me-edit" href="#profile" onClick={(e) => { e.preventDefault(); go('profile'); }} aria-label="Edit profile"><Icon name="edit" size={18} /></a></div>
-            <nav className="ya-nav">
-              {tabs.map(([k, l, i]) => <a key={k} href={`#${k}`} className={navTab === k ? 'is-on' : ''} onClick={(e) => { e.preventDefault(); go(k); }}><Icon name={i} size={22} /><span>{l}</span>{k === 'wishlist' ? <em className="ya-nav-badge">{wishlist.count}</em> : k === 'returns' && openReturns ? <em className="ya-nav-badge">{openReturns}</em> : null}</a>)}
-              <a href="#logout" className="ya-nav-out" onClick={(e) => { e.preventDefault(); go('logout'); }}><Icon name="logout" size={22} /><span>Logout</span></a>
+    <div className="yd ya ds-acct"><div className="ds-wrap">
+      <nav className="ds-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><Icon name="chevron" size={12} />{tab === 'dashboard' ? <span>My Account</span> : <><a href="#dashboard" onClick={(e) => { e.preventDefault(); go('dashboard'); }}>My Account</a><Icon name="chevron" size={12} /><span>{crumb}</span></>}</nav>
+      <div className="ds-acct-grid">
+        <aside className="ds-aside">
+          <div className="ds-aside-card">
+            <div className="ds-me"><span className="ds-me-av"><Icon name="user" size={30} /></span><div><b>Hello, {c.first_name || 'there'}!</b><small>{page.since ? `Member since ${new Date(String(page.since).replace(' ', 'T')).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : c.email || c.phone}</small></div></div>
+            <nav className="ds-anav">
+              {tabs.map(([k, l, i]) => <a key={k} href={`#${k}`} className={navTab === k ? 'is-on' : ''} onClick={(e) => { e.preventDefault(); go(k); }}><Icon name={i} size={21} /><span>{l}</span>{k === 'wishlist' && wishlist.count ? <em>{wishlist.count}</em> : k === 'returns' && openReturns ? <em>{openReturns}</em> : null}</a>)}
+              <a href="#logout" className="ds-anav-out" onClick={(e) => { e.preventDefault(); go('logout'); }}><Icon name="logout" size={21} /><span>Logout</span></a>
             </nav>
           </div>
-          <div className="ya-card ya-help"><span className="ya-help-ic"><Icon name="support" size={28} /></span><div><b>Need Help?</b><p>Get quick support for your orders, returns or any query.</p><a className="ya-btn ya-btn-line" href="/pages/contact">Contact Support <Icon name="arrow" size={16} /></a></div></div>
         </aside>
-        <div className="ya-main">
+        <div className="ds-amain ya-main">
           {notice ? <div className="yac-notice"><Icon name="checkcircle" size={20} /> {notice}</div> : null}
           {orderNo && !current ? <section className="ya-pane"><div className="ya-card yd-dash-empty"><Icon name="box" size={36} /><p>We couldn't find that order in your account.</p><button type="button" className="ya-btn ya-btn-orange" onClick={() => go('orders')}>My Orders</button></div></section> : null}
           {current && tab.startsWith('order/') ? <OrderDetail o={current} page={page} back={() => go('orders')} reorder={reorder} startReturn={(o) => go(`return/${o.number}`)} /> : null}
           {current && tab.startsWith('return/') ? (current.ret?.ok && !(page.returns || []).some((r) => r.number === current.number && ['requested', 'approved'].includes(r.status)) ? <ReturnForm o={current} page={page} cancel={() => go(`order/${current.number}`)} done={() => { location.hash = 'returns'; location.reload(); }} /> : <section className="ya-pane"><div className="ya-card yd-dash-empty"><Icon name="returns" size={36} /><p>{current.ret?.ok ? 'There is already an open return for this order – see its status on the order page.' : current.ret?.why || 'This order cannot be returned online.'}</p><button type="button" className="ya-btn ya-btn-line" onClick={() => go(`order/${current.number}`)}>Back to order</button></div></section>) : null}
           {tab === 'dashboard' ? (
-            <section className="ya-pane">
-              {!c.first_name || !c.phone ? <div className="ya-complete"><Icon name="user" size={26} /><div><b>Complete your profile</b><p>{!c.first_name ? 'Add your name so we can greet you. ' : ''}{!c.phone ? 'Add your mobile number for delivery updates.' : ''}</p></div><button type="button" className="ya-btn ya-btn-line" onClick={() => go('profile')}>Update profile</button></div> : null}
-              <div className="ya-banner" style={{ '--ya-banner': `url('${asset('yd-account-banner.png')}')` }}><h1>My Account Dashboard</h1><p>Manage your orders, track deliveries, update your details and more — all in one place.</p></div>
-              {!page.orders.length ? <div className="ya-welcome"><span className="ya-coupon-ic"><Icon name="gift" size={24} /></span><div className="ya-welcome-t"><b>10% OFF your first order – use code <em>WELCOME10</em></b><small>Valid on your first order only · applied at checkout</small></div><button type="button" className="ya-coupon-btn" onClick={() => navigator.clipboard && navigator.clipboard.writeText('WELCOME10')}><Icon name="copy" size={16} /> Copy code</button></div> : null}
-              <div className="ya-stats">
-                <a href="#orders" className="ya-stat" onClick={(e) => { e.preventDefault(); go('orders'); }}><i><Icon name="box" size={32} /></i><div><b>{page.orders.length}</b><span>Total Orders</span></div></a>
-                <a href="#track" className="ya-stat" onClick={(e) => { e.preventDefault(); go('track'); }}><i><Icon name="truck" size={32} /></i><div><b>{transit}</b><span>In Transit</span></div></a>
-                <a href="#wishlist" className="ya-stat" onClick={(e) => { e.preventDefault(); go('wishlist'); }}><i><Icon name="heart" size={32} /></i><div><b>{wishlist.count}</b><span>Wishlist Items</span></div></a>
-                <a href="/collections/all" className="ya-stat"><i><Icon name="percent" size={32} /></i><div><b>WELCOME10</b><span>Your Offer</span></div></a>
+            <section className="ds-dash">
+              <h1>My Account</h1>
+              <p className="ds-dash-sub">Manage your account, orders, and preferences.</p>
+              {!c.first_name || !c.phone ? <div className="ds-dash-note"><Icon name="user" size={22} /><span><b>Complete your profile.</b> {!c.first_name ? 'Add your name so we can greet you. ' : ''}{!c.phone ? 'Add your mobile number for delivery updates.' : ''}</span><button type="button" onClick={() => go('profile')}>Update</button></div> : null}
+              <div className="ds-kpis">
+                {[['orders', 'box', page.orders.length, 'Total Orders'], ['wishlist', 'heart', wishlist.count, 'Wishlist Items'], ['addresses', 'pin', (page.addresses || []).length, 'Saved Addresses'], ['track', 'truck', transit, 'In Transit']].map(([k, ic, n, l]) => (
+                  <a key={k} href={`#${k}`} className="ds-kpi" onClick={(e) => { e.preventDefault(); go(k); }}><Icon name={ic} size={34} /><b>{n}</b><span>{l}</span></a>
+                ))}
               </div>
-              <div className="ya-dgrid">
-                <div className="ya-card ya-recent"><div className="ya-bhead"><h2>Recent Orders</h2>{page.orders.length ? <a href="#orders" onClick={(e) => { e.preventDefault(); go('orders'); }}>View All Orders <Icon name="arrow" size={16} /></a> : null}</div>
-                  {page.orders.length ? <ul className="ya-rlist">{page.orders.slice(0, 3).map((o) => <OrderRow key={o.number} o={o} open={openOrder} />)}</ul> : <div className="yd-dash-empty"><Icon name="box" size={36} /><p>You haven't placed any orders yet.</p><a className="ya-btn ya-btn-orange" href="/collections/all">Start Shopping</a></div>}</div>
-                <div className="yac-dcol">
-                  <div className="ya-card ya-live"><h2 className="ya-live-h"><Icon name="truck" size={24} /> Live Order Tracking</h2>
-                    <div className="ya-live-body"><form className="ya-live-form" onSubmit={(e) => { e.preventDefault(); const o = page.orders.find((x) => x.number.toUpperCase() === track.trim().toUpperCase().replace('#', '')); if (o) openOrder(o.number); else go('track'); }}><input type="text" placeholder={`Enter Order Number (e.g. ${page.orders[0]?.number || 'DS1234'})`} aria-label="Order number" value={track} onChange={(e) => setTrack(e.target.value)} required /><button className="ya-btn ya-btn-orange">Track</button></form></div></div>
-                  <div className="ya-card yac-defaddr"><div className="ya-bhead"><h2><Icon name="pin" size={20} /> Default address</h2><a href="#addresses" onClick={(e) => { e.preventDefault(); go('addresses'); }}>{defAddr ? 'Manage' : 'Add'} <Icon name="arrow" size={16} /></a></div>{defAddr ? <AddressText a={defAddr} /> : <p className="yac-muted">No address saved yet.</p>}</div>
-                </div>
+              <a className="ds-offer" href="/pages/offers">
+                <img src={asset('ds-acct-offer.webp')} alt="" loading="lazy" />
+                <span className="ds-offer-text"><b>Exclusive <em>Offers for You!</em></b><span>Special deals on Indian Groceries,<br />Beauty, Home &amp; More</span><i>Shop Now <Icon name="arrow" size={16} /></i></span>
+              </a>
+              <div className="ds-recent">
+                <div className="ds-recent-head"><h2>Recent Orders</h2>{page.orders.length ? <a href="#orders" onClick={(e) => { e.preventDefault(); go('orders'); }}>View All Orders <Icon name="arrow" size={16} /></a> : null}</div>
+                {page.orders.length ? (
+                  <div className="ds-otable">
+                    <div className="ds-orow ds-orow-head"><span>Order #</span><span>Date</span><span>Items</span><span>Total</span><span>Status</span><span>Action</span></div>
+                    {page.orders.slice(0, 5).map((o) => {
+                      const [label, cls] = ST[o.status] || [o.statusLabel, 'is-proc'];
+                      const n = (o.items || []).reduce((x, i) => x + i.qty, 0);
+                      const done = cls === 'is-ok' || cls === 'is-cancel';
+                      return <div className="ds-orow" key={o.number}><b>#{o.number}</b><span>{fmtDate(o.created_at)}</span><span>{n} Item{n !== 1 ? 's' : ''}</span><b>{cur(o, o.total)}</b><span><em className={`ds-pill ${cls}`}>{label}</em></span><span><a className="ds-obtn" href={`#order/${o.number}`} onClick={(e) => { e.preventDefault(); openOrder(o.number); }}>{done ? 'View Details' : 'Track Order'}</a></span></div>;
+                    })}
+                  </div>
+                ) : <div className="ds-noorders"><Icon name="box" size={36} /><p>You haven't placed any orders yet.</p><a href="/collections/all">Start Shopping <Icon name="arrow" size={16} /></a></div>}
               </div>
             </section>
           ) : null}

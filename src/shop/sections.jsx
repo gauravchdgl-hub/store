@@ -1,25 +1,39 @@
 // Every section of the Desi Store theme as a React component. Settings + blocks come from Admin → Theme.
 import React, { useEffect, useRef, useState } from 'react';
+import { convert } from '../shared/price.js';
 import { Icon, StripIcon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, asset, pic, useApp, useMoney, api } from './ui.jsx';
 
 const pad = (s) => ({ '--pt': `${s.pt ?? 36}px`, '--pb': `${s.pb ?? 36}px` });
 
 // ---------- top bar ----------
-function Announcement({ s, blocks }) {
+function Announcement() {
   const { layout } = useApp();
+  const st = layout.store, ctx = layout.ctx;
+  const free = ctx.freeOver > 0 ? fmtShort(convert(ctx.freeOver, ctx), ctx) : '';
+  const items = [
+    free ? ['truck', `Free Delivery over ${free}`] : ['truck', 'Fast Delivery Across Europe'],
+    ['shield', '100% Genuine Indian Products'],
+    ['returns', 'Easy Returns (14 Days)'],
+    ['lock', 'Secure Payments'],
+    ['eu', 'Delivery Across Europe'],
+  ];
   return (
-    <div className="yd yd-ann dx-ann">
-      <div className="yd-wrap yd-ann-row">
-        {blocks.map((b, i) => (
-          <div className="yd-ann-item" key={i}>
-            {b.settings.icon === 'flag' ? <Flag code={layout.ctx.country} size={18} /> : b.settings.icon !== 'none' ? <Icon name={b.settings.icon} size={18} /> : null}
-            {b.settings.link ? <a href={b.settings.link}>{b.settings.text}</a> : <span>{b.settings.text}</span>}
-          </div>
-        ))}
+    <div className="ds-top">
+      <div className="ds-wrap ds-top-row">
+        <ul className="ds-top-list">
+          {items.map(([ic, t], i) => <li key={i}>{ic === 'eu' ? <img src={asset('yd-eu-stars.svg')} alt="" width="18" height="18" /> : <Icon name={ic} size={17} />}<span>{t}</span></li>)}
+        </ul>
+        <div className="ds-top-contact">
+          {st.phone ? <a href={`tel:${st.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" size={15} />{st.phone}</a> : null}
+          {st.email ? <a href={`mailto:${st.email}`}><Icon name="mail" size={15} />{st.email}</a> : null}
+        </div>
       </div>
     </div>
   );
 }
+const fmtShort = (v, ctx) => `${ctx.symbol}${Number(v) % 1 ? Number(v).toFixed(2) : Number(v)}`;
+const NAV_ICON = [[/grocer|food|atta|rice/i, 'basket'], [/beauty|personal|care\b/i, 'sparkle'], [/baby|kid/i, 'baby'], [/kitchen|home/i, 'pot'], [/pet/i, 'paw'], [/household|clean/i, 'spray'], [/fashion|cloth|wear/i, 'shirt'], [/health|well|ayur/i, 'heartpulse'], [/brand/i, 'tagbrand'], [/pooja|puja/i, 'flame'], [/snack|namkeen|sweet/i, 'gift']];
+const navIcon = (t) => (NAV_ICON.find(([r]) => r.test(t)) || [0, 'grid'])[1];
 
 // ---------- header (logo, deliver-to, search with suggestions, account, cart, mega menu) ----------
 function Header({ s }) {
@@ -28,10 +42,9 @@ function Header({ s }) {
   const [deliver, setDeliver] = useState(false);
   const [allcat, setAllcat] = useState(false);
   const menu = layout.menu || [];
-  const logo = pic(s.logo) || pic(st.logo);
-  const cn = layout.ctx.country === 'US' && s.deliver_short !== false ? 'USA' : layout.ctx.countryName;
+  const cn = layout.ctx.countryName;
   useEffect(() => {
-    const close = (e) => { if (!e.target.closest('[data-yd-deliver]')) setDeliver(false); if (!e.target.closest('.yd-allcat')) setAllcat(false); };
+    const close = (e) => { if (!e.target.closest('[data-yd-deliver]')) setDeliver(false); if (!e.target.closest('.ds-allcat')) setAllcat(false); };
     document.addEventListener('click', close);
     return () => document.removeEventListener('click', close);
   }, []);
@@ -47,24 +60,23 @@ function Header({ s }) {
       location.reload();
     } catch (e) { setLocating(e.message); }
   };
+  const many = layout.countries.length > 1 || layout.regions?.length > 0;
   return (
-    <header className="yd yd-header dx-header">
-      <div className="yd-wrap yd-header-main">
-        <button className="yd-burger" type="button" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={28} /></button>
-        <a href="/" className="yd-logo" aria-label={st.name} style={{ '--yd-logo-w': `${s.logo_width || 230}px` }}>
-          <img src={asset('yd-logo-europe.svg')} alt={st.name} width={s.logo_width || 230} height={Math.round((s.logo_width || 230) * 0.25)} style={{ width: s.logo_width || 230, height: 'auto' }} />
-        </a>
-        <span className="hx-tagline" aria-hidden="true">Indian Products<br />Across Europe</span>
-        <SearchBox s={s} />
-        {s.show_deliver !== false && (
-          <div className={`yd-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
-            <button type="button" className="yd-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={layout.countries.length < 2 && !layout.regions?.length} onClick={() => setDeliver(!deliver)}>
-              <span className="yd-deliver-cur"><Icon name="pin" size={24} /></span>
-              <span><small>{s.deliver_label || 'Deliver to'}</small><b>{cn}{layout.ctx.region ? `, ${layout.ctx.region}` : ''}</b></span>
-              {layout.countries.length > 1 && <Icon name="chevron" size={14} />}
+    <header className="ds-header">
+      <div className="ds-head">
+        <div className="ds-wrap ds-head-row">
+          <button className="ds-burger" type="button" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={26} /></button>
+          <a href="/" className="ds-logo" aria-label={st.name}>
+            <img src={asset('ds-logo-circle.svg')} alt={st.name} width="232" height="78" />
+          </a>
+          <SearchBox s={s} />
+          <div className={`ds-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
+            <button type="button" className="ds-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={!many} onClick={() => setDeliver(!deliver)}>
+              <Icon name="pin" size={24} />
+              <span><small>{s.deliver_label || 'Deliver to'}</small><b>{cn}{layout.ctx.region ? `, ${layout.ctx.region}` : ''} {many ? <Icon name="chevron" size={12} /> : null}</b></span>
             </button>
-            {(layout.countries.length > 1 || layout.regions?.length > 0) && (
-              <div className="yd-deliver-drop">
+            {many && (
+              <div className="ds-deliver-drop">
                 {layout.regions?.length ? <label className="yd-deliver-state"><span>{layout.ctx.country === 'CA' ? 'Province' : 'State'}</span>
                   <select value={layout.ctx.region || ''} onChange={async (e) => { await api('/country', { code: layout.ctx.country, region: e.target.value }); location.reload(); }}>
                     <option value="">Choose…</option>{layout.regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
@@ -80,45 +92,39 @@ function Header({ s }) {
               </div>
             )}
           </div>
-        )}
-        <button type="button" className="hx-lang" title="Prices are shown in the currency of your delivery country" onClick={(e) => { e.stopPropagation(); setDeliver(true); }} data-yd-deliver><span>EN <Icon name="chevron" size={12} /></span><b>{layout.ctx.currency} {layout.ctx.symbol && layout.ctx.symbol !== layout.ctx.currency ? layout.ctx.symbol : ''} <Icon name="chevron" size={12} /></b></button>
-        <div className="yd-actions">
-          <div className="yd-acc">
-            <a className="yd-action" href={layout.customer ? '/account' : '/account/login'}>
-              <Icon name="user" size={30} />
-              <span>{layout.customer ? <><b className="yd-acc-name">{layout.customer.name.slice(0, 14)}</b><br />My Account</> : <>Sign In<br />Account <Icon name="chevron" size={12} /></>}</span>
-            </a>
-            <div className="yd-acc-drop">
-              {layout.customer ? (
-                <><p className="yd-acc-hi">Hello, <b>{layout.customer.name}</b></p><a href="/account">My Account</a><a href="/account#orders">My Orders</a><a href="/pages/wishlist">My Wishlist</a><a href="#" className="yd-acc-out" onClick={async (e) => { e.preventDefault(); await api('/account/logout', {}); location.href = '/'; }}>Logout</a></>
-              ) : (
-                <><p className="yd-acc-hi">Welcome to <b>{st.name}</b></p><a className="yd-btn yd-acc-btn" href="/account/login">Sign In</a><p className="yd-acc-new">New customer? <a href="/account/register">Create account</a></p><hr /><a href="/pages/track-order">Track Your Order</a><a href="/pages/wishlist">My Wishlist</a></>
-              )}
+          <button type="button" className="ds-lang" data-yd-deliver onClick={(e) => { e.stopPropagation(); if (many) setDeliver(true); }}>EN <Icon name="chevron" size={12} /></button>
+          <button type="button" className="ds-cur" data-yd-deliver title="Prices are shown in the currency of your delivery country" onClick={(e) => { e.stopPropagation(); if (many) setDeliver(true); }}>{layout.ctx.currency} {layout.ctx.symbol && layout.ctx.symbol !== layout.ctx.currency ? layout.ctx.symbol : ''} <Icon name="chevron" size={12} /></button>
+          <div className="ds-acts">
+            <div className="ds-acc">
+              <a className="ds-act" href={layout.customer ? '/account' : '/account/login'}>
+                <Icon name="user" size={28} /><span>{layout.customer ? 'My Account' : 'Account'}</span>
+              </a>
+              <div className="ds-acc-drop">
+                {layout.customer ? (
+                  <><p className="ds-acc-hi">Hello, <b>{layout.customer.name}</b></p><a href="/account">My Account</a><a href="/account#orders">My Orders</a><a href="/pages/wishlist">My Wishlist</a><a href="#" className="ds-acc-out" onClick={async (e) => { e.preventDefault(); await api('/account/logout', {}); location.href = '/'; }}>Logout</a></>
+                ) : (
+                  <><p className="ds-acc-hi">Welcome to <b>DesiStore Europe</b></p><a className="ds-acc-btn" href="/account/login">Sign In</a><p className="ds-acc-new">New customer? <a href="/account/register">Create account</a></p><hr /><a href="/pages/track-order">Track Your Order</a><a href="/pages/wishlist">My Wishlist</a></>
+                )}
+              </div>
             </div>
+            <a className="ds-act" href="/pages/wishlist"><span className="ds-ic"><Icon name="heart" size={28} /><i className="ds-badge">{wishlist.count || 0}</i></span><span>Wishlist</span></a>
+            <a className="ds-act" href="/cart" aria-label="Cart" onClick={(e) => { e.preventDefault(); cart.open(); }}>
+              <span className="ds-ic"><Icon name="cart" size={28} /><i className="ds-badge">{cart.count}</i></span><span>Cart</span>
+            </a>
           </div>
-          {s.show_wishlist !== false && <a className="yd-action yd-wishlink" href="/pages/wishlist"><Icon name="heart" size={28} />{wishlist.count > 0 && <i className="yd-wish-count">{wishlist.count}</i>}<span>Wishlist</span></a>}
-          <a className="yd-action yd-cart" href="/cart" aria-label="Cart" onClick={(e) => { e.preventDefault(); cart.open(); }}>
-            <span className="yd-cart-ic"><Icon name="cart" size={30} /><span className="yd-cart-count">{cart.count}</span></span>
-            <span className="yd-cart-label">Cart</span>
-          </a>
         </div>
       </div>
-      <nav className={`yd-nav yd-nav-${s.nav_style || 'navy'}`}>
-        <div className="yd-wrap yd-nav-row">
-          <button type="button" className="hx-burger" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={22} /></button>
-          <div className={`yd-allcat${allcat ? ' is-open' : ''}`}>
-            <button type="button" className="yd-allcat-btn" onClick={() => (window.innerWidth <= 1180 ? ui.setMobile(true) : setAllcat(!allcat))}><Icon name="menu" size={20} /> <span>{s.all_label || 'All Categories'}</span> <Icon name="chevron" size={14} /></button>
-            <ul className="yd-drop yd-drop-cats">
+      <nav className="ds-nav">
+        <div className="ds-wrap ds-nav-row">
+          <div className={`ds-allcat${allcat ? ' is-open' : ''}`}>
+            <button type="button" className="ds-allcat-btn" onClick={() => (window.innerWidth <= 1180 ? ui.setMobile(true) : setAllcat(!allcat))}><Icon name="menu" size={22} /> <span>{s.all_label || 'All Categories'}</span></button>
+            <ul className="ds-drop ds-drop-cats">
               {menu.map((l, i) => (
-                <li key={i} className={l.items?.length ? 'has-sub' : ''}><a href={l.url}>{l.title}{l.items?.length ? <Icon name="chevron" size={14} /> : null}</a>
+                <li key={i} className={l.items?.length ? 'has-sub' : ''}><a href={l.url}><Icon name={navIcon(l.title)} size={18} />{l.title}{l.items?.length ? <Icon name="chevron" size={14} /> : null}</a>
                   {l.items?.length ? (
-                    <ul className="yd-sub">
-                      {l.items.map((c, j) => (
-                        <li key={j} className={c.items?.length ? 'has-sub' : ''}><a href={c.url}>{c.title}{c.items?.length ? <Icon name="chevron" size={14} /> : null}</a>
-                          {c.items?.length ? <ul className="yd-sub">{c.items.map((g, k) => <li key={k}><a href={g.url}>{g.title}</a></li>)}</ul> : null}
-                        </li>
-                      ))}
-                      <li className="yd-sub-all"><a href={l.url}>View all {l.title} →</a></li>
+                    <ul className="ds-sub">
+                      {l.items.map((c, j) => <li key={j}><a href={c.url}>{c.title}</a></li>)}
+                      <li className="ds-sub-all"><a href={l.url}>View all {l.title} →</a></li>
                     </ul>
                   ) : null}
                 </li>
@@ -126,7 +132,7 @@ function Header({ s }) {
             </ul>
           </div>
           <MenuRow menu={menu} />
-          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}>{/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label} <b className="dx-pct">%</b></a> : null}
+          <a className="ds-deals" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}><Icon name="flame" size={18} /> Deals</a>
         </div>
       </nav>
     </header>
@@ -146,7 +152,7 @@ function MenuRow({ menu }) {
       items.forEach((x) => x.classList.remove('is-overflow'));
       const edge = ul.getBoundingClientRect().right - 2;
       let n = 0;
-      for (let i = items.length - 1; i > 0; i--) { if (items[i - 1].getBoundingClientRect().right + 90 > edge || items[i].getBoundingClientRect().right > edge) { items[i].classList.add('is-overflow'); n++; } else break; }
+      for (let i = items.length - 1; i > 0; i--) { if (items[i - 1].getBoundingClientRect().right + 125 > edge || items[i].getBoundingClientRect().right > edge) { items[i].classList.add('is-overflow'); n++; } else break; }
       setHide(n);
     };
     fit();
@@ -157,24 +163,24 @@ function MenuRow({ menu }) {
   }, [menu]);
   const over = hide ? menu.slice(menu.length - hide) : [];
   return (
-    <ul className="yd-menu" ref={ref}>
+    <ul className="ds-menu" ref={ref}>
       {menu.map((l, i) => {
         const mega = (l.items || []).some((c) => c.items?.length);
         return (
           <li key={i} className={mega ? 'has-mega' : ''}>
-            <a href={l.url}>{l.title}{l.items?.length ? <Icon name="chevron" size={14} /> : null}</a>
+            <a href={l.url}><Icon name={navIcon(l.title)} size={20} />{l.title}{l.items?.length ? <Icon name="chevron" size={14} /> : null}</a>
             {mega ? (
-              <div className="yd-mega">
-                <div className="yd-mega-top"><b>{l.title}</b><a href={l.url}>View all →</a></div>
-                <div className="yd-mega-cols">{l.items.map((c, j) => <div className="yd-mega-col" key={j}><a className="yd-mega-head" href={c.url}>{c.title}</a>{c.items?.length ? <ul>{c.items.map((g, k) => <li key={k}><a href={g.url}>{g.title}</a></li>)}</ul> : null}</div>)}</div>
+              <div className="ds-mega">
+                <div className="ds-mega-top"><b>{l.title}</b><a href={l.url}>View all →</a></div>
+                <div className="ds-mega-cols">{l.items.map((c, j) => <div className="ds-mega-col" key={j}><a className="ds-mega-head" href={c.url}>{c.title}</a>{c.items?.length ? <ul>{c.items.map((g, k) => <li key={k}><a href={g.url}>{g.title}</a></li>)}</ul> : null}</div>)}</div>
               </div>
-            ) : l.items?.length ? <ul className="yd-drop">{l.items.map((c, j) => <li key={j}><a href={c.url}>{c.title}</a></li>)}</ul> : null}
+            ) : l.items?.length ? <ul className="ds-drop">{l.items.map((c, j) => <li key={j}><a href={c.url}>{c.title}</a></li>)}</ul> : null}
           </li>
         );
       })}
-      <li className={`yd-menu-more${moreOpen ? ' is-open' : ''}`} data-more="1" hidden={!hide}>
+      <li className={`ds-menu-more${moreOpen ? ' is-open' : ''}`} data-more="1" hidden={!hide}>
         <a href="#" aria-haspopup="true" onClick={(e) => { e.preventDefault(); setMoreOpen(!moreOpen); }}>More<Icon name="chevron" size={14} /></a>
-        <ul className="yd-drop">{over.map((l, i) => <li key={i}><a href={l.url}>{l.title}</a></li>)}</ul>
+        <ul className="ds-drop">{over.map((l, i) => <li key={i}><a href={l.url}>{l.title}</a></li>)}</ul>
       </li>
     </ul>
   );
@@ -196,11 +202,11 @@ function SearchBox({ s }) {
   const submit = (e) => { e.preventDefault(); setOpen(false); if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}${cat ? `&cat=${encodeURIComponent(cat)}` : ''}`); };
   const pops = String(s.popular_searches || '').split(',').map((x) => x.trim()).filter(Boolean);
   return (
-    <div className="yd-search-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => setOpen(false), 150); }}>
-      <form action="/search" method="get" role="search" className="yd-search" autoComplete="off" onSubmit={submit}>
-        {cats.length ? <label className="yd-search-cat"><span className="sr-only">Category</span><select name="cat" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Search in category"><option value="">All Categories</option>{cats.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}</select><Icon name="chevron" size={14} /></label> : null}
-        <input type="search" name="q" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={s.search_placeholder || 'Search for products, brands and more…'} aria-label="Search" />
-        <button type="submit" aria-label="Search"><Icon name="search" size={26} /></button>
+    <div className="ds-search-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => setOpen(false), 150); }}>
+      <form action="/search" method="get" role="search" className="ds-search" autoComplete="off" onSubmit={submit}>
+        {cats.length ? <label className="ds-search-cat"><span className="sr-only">Category</span><select name="cat" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Search in category"><option value="">All Categories</option>{cats.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}</select><Icon name="chevron" size={14} /></label> : null}
+        <input type="search" name="q" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search products, brands and categories..." aria-label="Search" />
+        <button type="submit" aria-label="Search"><Icon name="search" size={24} /></button>
       </form>
       {open && (res || pops.length || (layout.menu || []).length) ? (
         <div className="yd-suggest" role="listbox">
@@ -223,6 +229,44 @@ function SearchBox({ s }) {
   );
 }
 
+
+// ---------- v11 home hero + promo cards (DesiStore Europe mockup) ----------
+export function DsHero({ link }) {
+  return (
+    <section className="ds-hero-sec"><div className="ds-wrap">
+      <div className="ds-hero">
+        <img className="ds-hero-art" src={asset('ds-hero-europe.webp')} alt="Indian groceries delivered across Europe" width="1603" height="413" fetchpriority="high" />
+        <div className="ds-hero-text">
+          <p className="ds-hero-eyebrow">Authentic Indian Products<br />Now in Europe</p>
+          <h1><span>Desi<em>Store</em></span><span>Europe <i className="ds-flagwave" aria-hidden="true" /></span></h1>
+          <p className="ds-hero-sub">Your One-Stop Shop for<br />Indian Groceries, Daily Essentials<br />&amp; More</p>
+          <a className="ds-hero-btn" href={link || '/collections/all'}>Shop Now <Icon name="arrow" size={18} /></a>
+        </div>
+      </div>
+    </div></section>
+  );
+}
+const PROMO_COPY = [
+  { h: ['Indian', 'Groceries'], p: 'Essentials for\nYour Everyday Life', b: 'Shop Groceries', cls: 'is-gold', fb: '/collections/all' },
+  { h: ['Beauty &', 'Personal Care'], p: 'Trusted Indian Brands\nfor Your Care', b: 'Shop Now', cls: 'is-pink', fb: '/collections/all' },
+  { h: ['Healthy', '& Natural'], p: 'Ayurveda, Wellness\n& Daily Care', b: 'Shop Now', cls: 'is-green', fb: '/collections/all' },
+];
+export function DsPromos({ blocks = [] }) {
+  return (
+    <section className="ds-promos-sec"><div className="ds-wrap ds-promos">
+      {PROMO_COPY.map((c, i) => {
+        const l = blocks[i]?.settings?.link;
+        return (
+          <a key={i} className={`ds-promo ${c.cls}`} href={l && l !== '#' ? l : c.fb}>
+            <img src={asset(`ds-promo-${i + 1}.webp`)} alt="" loading="lazy" />
+            <div className="ds-promo-text"><h3>{c.h[0]}<br />{c.h[1]}</h3><p>{nl2br(c.p)}</p><span className="ds-promo-btn">{c.b} <Icon name="arrow" size={15} /></span></div>
+          </a>
+        );
+      })}
+    </div></section>
+  );
+}
+
 // ---------- mobile menu + cart drawer live outside the header ----------
 export function MobileMenu() {
   const { layout, ui } = useApp();
@@ -233,7 +277,7 @@ export function MobileMenu() {
     <div className={`yd yd-mobile${ui.mobile ? ' is-open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) ui.setMobile(false); }}>
       <div className="yd-mobile-panel">
         <div className="yd-mobile-head">
-          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={asset('yd-logo-europe.svg')} alt={st.name} /></a>
+          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={asset('ds-logo-circle.svg')} alt={st.name} /></a>
           <button className="yd-mobile-close" type="button" aria-label="Close menu" onClick={() => ui.setMobile(false)}><Icon name="close" size={24} /></button>
         </div>
         <ul className="yd-mobile-menu">
@@ -328,7 +372,7 @@ function HeroBanners({ s, blocks }) {
                   <>
                     <div className="yd-wrap yhb-in">
                       <div className="yhb-text">
-                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
+                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={asset('ds-logo-circle.svg')} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
                         <H className="yhb-h">{t.title_1}<span>{t.title_2}</span></H>
                         <Html className="yhb-p" html={t.text} />
                         {t.button_label ? <a className="yhb-btn" href={link} tabIndex={k === i ? 0 : -1}>{t.button_label} <Icon name="arrow" size={18} /></a> : null}
@@ -621,13 +665,14 @@ function CtaBanner({ s, blocks }) {
 
 // ---------- footer ----------
 export function WhyEurope({ name }) {
-  const items = [['cart', 'Wide Range', 'Indian & Global Products'], ['award', 'Authentic', '& Trusted Brands'], ['leaf', 'Quality', 'Assured'], ['globe', 'Made for Europe', 'Fast & Reliable Delivery']];
+  const items = [['cart', 'Wide Range', 'Indian & Global Products'], ['award', 'Authentic', '& Trusted Brands'], ['leaf', 'Quality', 'Assured'], ['euro', 'Made for Europe', 'Fast & Reliable Delivery']];
   return (
-    <section className="yd hx-why">
-      <span className="hx-why-in" aria-hidden="true" /><span className="hx-why-eu" aria-hidden="true" /><span className="hx-why-stars" aria-hidden="true" />
-      <div className="yd-wrap hx-why-inner">
-        <h2>Why Shop from {String(name || 'DesiStore').replace(/\s*europe$/i, '')} Europe?</h2>
-        <ul>{items.map(([ic, t, d], i) => <li key={i}><Icon name={ic} size={34} /><b>{t}</b><span>{d}</span></li>)}</ul>
+    <section className="ds-why">
+      <img className="ds-why-l" src={asset('ds-why-left.webp')} alt="" loading="lazy" />
+      <img className="ds-why-r" src={asset('ds-why-right.webp')} alt="" loading="lazy" />
+      <div className="ds-why-in">
+        <h2>Why Shop from DesiStore Europe?</h2>
+        <ul>{items.map(([ic, t, d], i) => <li key={i}><Icon name={ic} size={30} /><b>{t}</b><span>{d}</span></li>)}</ul>
       </div>
     </section>
   );
@@ -642,69 +687,78 @@ export function DealTimer() {
   return <span className="hx-timer"><Icon name="clock" size={16} /> Ends in <b>{t || '-- : -- : --'}</b></span>;
 }
 
-function Footer({ s, blocks }) {
+const SOCIAL = {
+  facebook: 'M20 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8.6v-7.7H10v-3h2.6V9.1c0-2.6 1.6-4 3.9-4l2.3.1v2.7h-1.6c-1.3 0-1.5.6-1.5 1.5v1.9h3l-.4 3h-2.6V22H20a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z',
+  instagram: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 2c-2.7 0-3 0-4.1.1C4.3 2.2 2.2 4.3 2.1 7.9 2 9 2 9.3 2 12s0 3 .1 4.1c.1 3.6 2.2 5.7 5.8 5.8 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c3.6-.1 5.7-2.2 5.8-5.8.1-1.1.1-1.4.1-4.1s0-3-.1-4.1c-.1-3.6-2.2-5.7-5.8-5.8C15 2 14.7 2 12 2zm0 1.8c2.7 0 3 0 4 .1 2.6.1 3.9 1.4 4 4 .1 1 .1 1.4.1 4.1s0 3-.1 4c-.1 2.6-1.4 3.9-4 4-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.6-.1-3.9-1.4-4-4-.1-1-.1-1.3-.1-4s0-3 .1-4c.1-2.6 1.4-3.9 4-4 1-.1 1.3-.1 4-.1z',
+  youtube: 'M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z',
+  x: 'M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z',
+  pinterest: 'M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.4 1.8-2.4.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.1-1.9 3.1-4.6 0-2.4-1.7-4.1-4.2-4.1a4.3 4.3 0 0 0-4.5 4.3c0 .9.3 1.8.7 2.3l.1.4-.3 1.1c0 .2-.2.3-.4.2-1.3-.6-2.1-2.5-2.1-4 0-3.2 2.4-6.2 6.8-6.2 3.6 0 6.3 2.5 6.3 5.9 0 3.5-2.2 6.4-5.3 6.4-1 0-2-.5-2.3-1.2l-.6 2.4c-.2.9-.9 2-1.3 2.7A10 10 0 1 0 12 2z',
+  whatsapp: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.2-.2-1.2-1.6-1.2-3.1s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.4z',
+};
+export const TRUST = [['truck', 'Fast & Reliable Delivery', 'Across Europe'], ['checkcircle', '100% Authentic Products', 'Trusted Indian & Global Brands'], ['repeat', 'Easy Returns', '14 Days Hassle-Free'], ['lock', 'Secure Payments', 'Card, PayPal & More']];
+export function TrustRow() {
+  return <div className="ds-wrap"><ul className="ds-trust">{TRUST.map(([ic, t, d], i) => <li key={i}><Icon name={ic} size={34} /><div><b>{t}</b><span>{d}</span></div></li>)}</ul></div>;
+}
+function Footer({ s }) {
   const { layout, page } = useApp();
   const [open, setOpen] = useState({});
   const [news, setNews] = useState({ email: '', done: false, err: '' });
   const wa = String(s.whatsapp || layout.store.whatsapp || '').replace(/[^\d]/g, '');
   const yr = new Date().getFullYear();
-  const lines = (txt) => String(txt || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0]);
   const sub = async (e) => { e.preventDefault(); const r = await api('/newsletter', { email: news.email }); setNews(r.error ? { ...news, err: r.error } : { email: '', done: true, err: '' }); };
+  const cats = (layout.menu || []).slice(0, 7).map((l) => [l.title, l.url]);
+  const cols = [
+    ['Quick Links', [['About Us', '/pages/about-us'], ['Contact Us', '/pages/contact'], ['Track Your Order', '/pages/track-order'], ['FAQs', '/pages/faqs'], ['Offers & Deals', '/pages/offers'], ['Our Brands', '/pages/brands']]],
+    ['Customer Support', [['My Account', '/account'], ['Orders & Returns', '/account#orders'], ['Shipping Policy', '/pages/shipping-policy'], ['Refund Policy', '/pages/refund-policy'], ['Terms & Conditions', '/pages/terms-of-service'], ['Privacy Policy', '/pages/privacy-policy']]],
+    ['Categories', [...cats, ['All Categories', '/collections']]],
+  ];
+  const socials = [['facebook', s.facebook], ['instagram', s.instagram], ['youtube', s.youtube], ['x', s.twitter || s.x], ['pinterest', s.pinterest], ['whatsapp', wa ? `https://wa.me/${wa}` : '']].filter((x) => x[1]);
+  const android = s.app_android || layout.store.appAndroid || '#';
+  const ios = s.app_ios || layout.store.appIos || '#';
   return (
     <>
-      {page?.type === 'home' ? <WhyEurope name={layout.store.name} /> : null}
+      {page?.type !== 'checkout' ? <TrustRow /> : null}
+      {page?.type === 'home' ? <WhyEurope /> : null}
       {s.show_news !== false ? (
-        <div className="yd yd-news hx-news">
-          <div className="yd-wrap yd-news-row hx-news-card">
-            <div className="yd-news-text"><span className="yd-news-ic"><Icon name="mail" size={34} /></span><div><h2>{s.news_heading}</h2>{s.news_text ? <p>{s.news_text}</p> : null}</div></div>
-            <form className="yd-news-form" onSubmit={sub}>
-              {news.done ? <p className="yd-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>
-                <label className="visually-hidden" htmlFor="YdNewsEmail">Email</label>
-                <input id="YdNewsEmail" type="email" required autoComplete="email" placeholder={s.news_placeholder} value={news.email} onChange={(e) => setNews({ ...news, email: e.target.value })} />
-                <button type="submit">{s.news_button} <Icon name="arrow" size={18} /></button>{news.err ? <p className="yd-news-err">{news.err}</p> : null}</>}
-            </form>
-          </div>
-        </div>
+        <div className="ds-wrap"><div className="ds-news">
+          <div className="ds-news-text"><Icon name="mail" size={44} /><h2>Stay Updated with<br /><span>Exclusive Offers &amp; New Arrivals</span></h2></div>
+          <form className="ds-news-form" onSubmit={sub}>
+            {news.done ? <p className="ds-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>
+              <input type="email" required autoComplete="email" aria-label="Email address" placeholder="Enter your email address" value={news.email} onChange={(e) => setNews({ ...news, email: e.target.value })} />
+              <button type="submit">Subscribe</button></>}
+            {news.err ? <p className="ds-news-err">{news.err}</p> : null}
+          </form>
+          <img className="ds-news-eu" src={asset('yd-eu-stars.svg')} alt="" width="74" height="74" />
+        </div></div>
       ) : null}
-      <footer className={`yd yd-footer hx-footer dx-footer${s.dark ? ' is-dark' : ''}`} style={{ '--yd-foot-bg': s.bg, '--yd-foot-text': s.text_color, '--yd-foot-head': s.heading_color, '--yd-bar-bg': s.bar_bg, '--yd-bar-text': s.bar_text }}>
-        <span className="hx-sky hx-footer-sky" aria-hidden="true" />
-        <div className="yd-wrap yd-footer-grid">
-          <div className="yd-footer-brand">
-            <div className="dx-flogo"><a href="/" className="yd-footer-logo"><img src={asset('yd-logo-europe-white.svg')} alt={layout.store.name} width="200" height="58" /></a><span className="dx-ftag">Indian Products<br />Across Europe</span></div>
-            <p className="yd-footer-about">{s.about}</p>
-            <div className="yd-social dx-social">
-              {s.facebook ? <a href={s.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8.6v-7.7H10v-3h2.6V9.1c0-2.6 1.6-4 3.9-4l2.3.1v2.7h-1.6c-1.3 0-1.5.6-1.5 1.5v1.9h3l-.4 3h-2.6V22H20a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" /></svg></a> : null}
-              {s.instagram ? <a href={s.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 2c-2.7 0-3 0-4.1.1C4.3 2.2 2.2 4.3 2.1 7.9 2 9 2 9.3 2 12s0 3 .1 4.1c.1 3.6 2.2 5.7 5.8 5.8 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c3.6-.1 5.7-2.2 5.8-5.8.1-1.1.1-1.4.1-4.1s0-3-.1-4.1c-.1-3.6-2.2-5.7-5.8-5.8C15 2 14.7 2 12 2zm0 1.8c2.7 0 3 0 4 .1 2.6.1 3.9 1.4 4 4 .1 1 .1 1.4.1 4.1s0 3-.1 4c-.1 2.6-1.4 3.9-4 4-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.6-.1-3.9-1.4-4-4-.1-1-.1-1.3-.1-4s0-3 .1-4c.1-2.6 1.4-3.9 4-4 1-.1 1.3-.1 4-.1z" /></svg></a> : null}
-              {s.youtube ? <a href={s.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z" /></svg></a> : null}
-              {s.pinterest ? <a href={s.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.4 1.8-2.4.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.1-1.9 3.1-4.6 0-2.4-1.7-4.1-4.2-4.1a4.3 4.3 0 0 0-4.5 4.3c0 .9.3 1.8.7 2.3l.1.4-.3 1.1c0 .2-.2.3-.4.2-1.3-.6-2.1-2.5-2.1-4 0-3.2 2.4-6.2 6.8-6.2 3.6 0 6.3 2.5 6.3 5.9 0 3.5-2.2 6.4-5.3 6.4-1 0-2-.5-2.3-1.2l-.6 2.4c-.2.9-.9 2-1.3 2.7A10 10 0 1 0 12 2z" /></svg></a> : null}
-              {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-5-4.3-5.1-4.5-.2-.2-1.2-1.6-1.2-3.1s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.1 1.4z" /></svg></a> : null}
+      <footer className="ds-footer">
+        <div className="ds-wrap ds-foot-grid">
+          <div className="ds-foot-brand">
+            <a href="/" className="ds-foot-logo"><img src={asset('ds-logo-circle-white.svg')} alt={layout.store.name} width="230" height="78" /></a>
+            <p>DesiStore Europe brings you a wide range of authentic Indian groceries, daily essentials, beauty, wellness and more — delivered across Europe.</p>
+            <div className="ds-social">{socials.map(([k, u]) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" aria-label={k}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={SOCIAL[k]} /></svg></a>)}</div>
+          </div>
+          {cols.map(([h, links], i) => (
+            <div className={`ds-fcol${open[i] ? ' is-open' : ''}`} key={h}>
+              <button type="button" className="ds-fcol-head" aria-expanded={!!open[i]} onClick={() => setOpen({ ...open, [i]: !open[i] })}>{h}<Icon name="chevron" size={14} /></button>
+              <ul>{links.map(([t, u]) => <li key={t}><a href={u}>{t}</a></li>)}</ul>
+            </div>
+          ))}
+          <div className="ds-fapp">
+            <b className="ds-fcol-title">Download Our App</b>
+            <p>Shop anytime, anywhere!</p>
+            <div className="ds-fapp-row">
+              <img className="ds-qr" src={asset('ds-qr.svg')} alt="QR code to open DesiStore Europe" width="96" height="96" loading="lazy" />
+              <div className="ds-stores">
+                <a className="ds-store" href={android} target={android === '#' ? undefined : '_blank'} rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#34A853" d="M3.6 2.2 13.4 12l-9.8 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1z" /><path fill="#FBBC04" d="m16.7 15.3-3.3-3.3 3.3-3.3 3.8 2.2c.9.5.9 1.8 0 2.3z" /><path fill="#EA4335" d="m13.4 12 3.3 3.3-11.6 6.7c-.5.3-1 .2-1.5-.2z" /><path fill="#4285F4" d="M3.6 2.2c.5-.4 1-.5 1.5-.2l11.6 6.7-3.3 3.3z" /></svg><span><small>GET IT ON</small>Google Play</span></a>
+                <a className="ds-store" href={ios} target={ios === '#' ? undefined : '_blank'} rel="noopener noreferrer"><svg viewBox="0 0 14 17" width="20" height="22" aria-hidden="true"><path fill="currentColor" d="M11.6 9c0-2 1.7-3 1.8-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.7-2.7-.7C3.1 4.5 1.8 5.3 1 6.6c-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.1-.8-2.1-3.7zM9.6 3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z" /></svg><span><small>Download on the</small>App Store</span></a>
+              </div>
             </div>
           </div>
-          <div className="yd-footer-cols">
-            {blocks.map((b, i) => (
-              <div className={`yd-fcol${open[i] ? ' is-open' : ''}`} key={i}>
-                <button type="button" className="yd-fcol-head" aria-expanded={!!open[i]} onClick={() => window.innerWidth <= 767 && setOpen({ ...open, [i]: !open[i] })}><span>{b.settings.heading}</span><i aria-hidden="true" /></button>
-                <ul className="yd-fcol-list">{(b.settings.links?.length ? b.settings.links.map((x) => [x.title, x.url]) : lines(b.settings.fallback)).map(([t, u], j) => <li key={j}><a href={u || `/search?q=${encodeURIComponent(t)}`}>{t}</a></li>)}</ul>
-              </div>
-            ))}
-            {false ? (
-              <div className="yd-fcol dx-fnews">
-                <div className="yd-fcol-head"><span>Stay Updated</span></div>
-                <p>Subscribe to get latest offers, new arrivals and exclusive deals.</p>
-                <form className="dx-fnews-form" onSubmit={sub}>
-                  {news.done ? <p className="yd-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>
-                    <input type="email" required autoComplete="email" aria-label="Email" placeholder="Enter your email address" value={news.email} onChange={(e) => setNews({ ...news, email: e.target.value })} />
-                    <button type="submit" aria-label="Subscribe"><Icon name="arrow" size={18} /></button></>}
-                </form>
-                {news.err ? <p className="yd-news-err">{news.err}</p> : null}
-              </div>
-            ) : null}
-          </div>
         </div>
-        <span className="hx-wave" aria-hidden="true" />
-        <div className="yd-bottom"><div className="yd-wrap yd-bottom-row"><span>{String(s.copyright || `© [year] ${layout.store.name}. All rights reserved.`).replace('[year]', yr)}</span>
-          {s.show_payment !== false ? <div className="yd-pay yd-pay-desk"><span>{s.accept_label || 'We Accept'}</span><PayIcons list={s.payment_list} /></div> : null}
-          <span className="hx-eu"><span className="hx-eu-stars" aria-hidden="true" />Delivering Across Europe</span>
+        <div className="ds-foot-bar"><div className="ds-wrap ds-foot-bar-row">
+          <span>© {yr} DesiStore Europe. All Rights Reserved.</span>
+          {s.show_payment !== false ? <div className="ds-pay"><span>We Accept</span><PayIcons list="visa,master,paypal,apple_pay,google_pay,klarna" /></div> : null}
         </div></div>
       </footer>
     </>
@@ -926,7 +980,7 @@ function World({ s, blocks }) {
           <div className="ywd-top">
             <div className="ywd-bg"><img src={pic(s.image) || asset(s.art === 'offer' ? 'yd-offer-world.jpg' : 'yd-world-bg.jpg')} alt="" width="2172" height="592" /></div>
             <div className="ywd-text">
-              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
+              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={asset('ds-logo-circle.svg')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
               <h2>{fillC(s.title_1, names)}<span>{fillC(s.title_2, names)}</span>{s.title_3 ? <span className="ywd-h3">{fillC(s.title_3, names)}</span> : null}</h2>
               {s.text ? <Html className="ywd-p" html={fillC(s.text, names)} /> : null}
               {s.button ? <a className="yd-btn yd-btn-orange" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={18} /></a> : null}
@@ -997,7 +1051,7 @@ function OfferShowcase({ s, blocks }) {
         <div className="yow-top">
           <picture className="yow-bg">{s.image_mobile ? <source media="(max-width: 767px)" srcSet={pic(s.image_mobile)} /> : null}<img src={pic(s.image) || asset('yd-offer-hero.jpg')} alt="" width="1672" height="736" fetchpriority="high" /></picture>
           <div className="yow-text">
-            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
+            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={asset('ds-logo-circle.svg')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
             <h2 className="yow-h"><span className="yow-l1">{fillC(s.line_1, names)}</span><span className="yow-l2">{fillC(s.line_2, names)}</span><span className="yow-l3">{fillC(s.line_3, names)}</span></h2>
             {s.sub ? <p className="yow-sub">{nl2br(s.sub)}</p> : null}
             {s.button ? <a className="yow-btn" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={22} /></a> : null}

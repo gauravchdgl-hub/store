@@ -212,7 +212,11 @@ export async function loadPage(path, query, ctx, user) {
   if (path === '/pages/brands') {
     const page = await db.get('SELECT * FROM pages WHERE handle = ?', ['brands']);
     const list = page && page.template === 'sections' ? await sections(parseJSON(page.sections, []), ctx) : [];
-    return { type: 'brands', brands: await cat.allBrands(), sections: list, seo: seo({ title: page?.seo_title || `All Brands – ${s.store_name}`, description: page?.seo_description || 'Shop every Indian brand we carry.', path }) };
+    const bt = await cat.brandTopCats();
+    const map = {}; for (const r of bt.rows) (map[r.b] = map[r.b] || []).push(r.t);
+    const brands = (await cat.allBrands()).map((b) => ({ ...b, cats: map[b.id] || [] }));
+    const btops = bt.tops.map((t) => ({ id: t.id, title: t.title, n: brands.filter((b) => b.cats.includes(t.id)).length })).filter((t) => t.n);
+    return { type: 'brands', brands, btops, sections: list, seo: seo({ title: page?.seo_title || `All Brands – ${s.store_name}`, description: page?.seo_description || 'Shop every Indian brand we carry.', path }) };
   }
   if ((m = path.match(/^\/pages\/brand\/([^/]+)$/)) || (m = path.match(/^\/brands\/([^/]+)$/))) {
     const b = overlay('brand', await cat.brandByHandle(decodeURIComponent(m[1])));
