@@ -54,6 +54,7 @@ function Header({ s }) {
         <a href="/" className="yd-logo" aria-label={st.name} style={{ '--yd-logo-w': `${s.logo_width || 230}px` }}>
           <img src={asset('yd-logo-europe.svg')} alt={st.name} width={s.logo_width || 230} height={Math.round((s.logo_width || 230) * 0.25)} style={{ width: s.logo_width || 230, height: 'auto' }} />
         </a>
+        <span className="hx-tagline" aria-hidden="true">Indian Products<br />Across Europe</span>
         {s.show_deliver !== false && (
           <div className={`yd-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
             <button type="button" className="yd-deliver-btn" aria-expanded={deliver} aria-haspopup="true" disabled={layout.countries.length < 2 && !layout.regions?.length} onClick={() => setDeliver(!deliver)}>
@@ -80,6 +81,7 @@ function Header({ s }) {
           </div>
         )}
         <SearchBox s={s} />
+        <div className="hx-lang" title="Prices are shown in the currency of your delivery country"><span>EN</span><b>{layout.ctx.currency} {layout.ctx.symbol && layout.ctx.symbol !== layout.ctx.currency ? layout.ctx.symbol : ''}</b></div>
         <div className="yd-actions">
           <div className="yd-acc">
             <a className="yd-action" href={layout.customer ? '/account' : '/account/login'}>
@@ -103,6 +105,7 @@ function Header({ s }) {
       </div>
       <nav className={`yd-nav yd-nav-${s.nav_style || 'navy'}`}>
         <div className="yd-wrap yd-nav-row">
+          <button type="button" className="hx-burger" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={22} /></button>
           <div className={`yd-allcat${allcat ? ' is-open' : ''}`}>
             <button type="button" className="yd-allcat-btn" onClick={() => (window.innerWidth <= 1180 ? ui.setMobile(true) : setAllcat(!allcat))}><Icon name="menu" size={20} /> <span>{s.all_label || 'All Categories'}</span> <Icon name="chevron" size={14} /></button>
             <ul className="yd-drop yd-drop-cats">
@@ -123,7 +126,7 @@ function Header({ s }) {
             </ul>
           </div>
           <MenuRow menu={menu} />
-          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}><Icon name="flame" size={18} /> {/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label}</a> : null}
+          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}>{/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label} <Icon name="percent" size={16} /></a> : null}
         </div>
       </nav>
     </header>
@@ -433,9 +436,9 @@ function Promos({ s, blocks }) {
 function Products({ s, data }) {
   const va = s.view_all_link || data?.url;
   return (
-    <section className={`yd yd-sec yd-products-home ys-prow ys-prow-${s.card_layout}`} style={pad(s)}>
+    <section className={`yd yd-sec yd-products-home ys-prow ys-prow-${s.card_layout}${s.hx_deal ? ' hx-deals' : ''}`} style={pad(s)}>
       <div className="yd-wrap">
-        <SecHead title={s.heading} align="left" link={va} label={s.view_all_label} titleLink={s.title_link ? va : ''} />
+        {s.hx_deal ? <div className="yd-sechead hx-deal-head"><h2 className="yd-sechead-title"><Icon name="bolt" size={28} /> {s.heading}</h2><DealTimer />{va ? <a className="yd-viewall" href={va}>View All Deals <Icon name="arrow" size={16} /></a> : null}</div> : <SecHead title={s.heading} align="left" link={va} label={s.view_all_label} titleLink={s.title_link ? va : ''} />}
         <Slider trackClass="yd-products-grid">{(data?.products || []).map((p) => <ProductCard key={p.id} p={p} layout={s.card_layout} atc={s.atc_label} />)}</Slider>
       </div>
     </section>
@@ -617,8 +620,30 @@ function CtaBanner({ s, blocks }) {
 }
 
 // ---------- footer ----------
+export function WhyEurope({ name }) {
+  const items = [['cart', 'Wide Range', 'Indian & Global Products'], ['award', 'Authentic', '& Trusted Brands'], ['leaf', 'Quality', 'Assured'], ['globe', 'Made for Europe', 'Fast & Reliable Delivery']];
+  return (
+    <section className="yd hx-why">
+      <span className="hx-why-in" aria-hidden="true" /><span className="hx-why-eu" aria-hidden="true" /><span className="hx-why-stars" aria-hidden="true" />
+      <div className="yd-wrap hx-why-inner">
+        <h2>Why Shop from {String(name || 'DesiStore').replace(/\s*europe$/i, '')} Europe?</h2>
+        <ul>{items.map(([ic, t, d], i) => <li key={i}><Icon name={ic} size={34} /><b>{t}</b><span>{d}</span></li>)}</ul>
+      </div>
+    </section>
+  );
+}
+
+export function DealTimer() {
+  const [t, setT] = useState('');
+  useEffect(() => {
+    const tick = () => { const n = new Date(); const e = new Date(n); e.setHours(24, 0, 0, 0); const d = Math.max(0, Math.floor((e - n) / 1000)); const p = (x) => String(x).padStart(2, '0'); setT(`${p(Math.floor(d / 3600))} : ${p(Math.floor((d % 3600) / 60))} : ${p(d % 60)}`); };
+    tick(); const i = setInterval(tick, 1000); return () => clearInterval(i);
+  }, []);
+  return <span className="hx-timer"><Icon name="clock" size={16} /> Ends in <b>{t || '-- : -- : --'}</b></span>;
+}
+
 function Footer({ s, blocks }) {
-  const { layout } = useApp();
+  const { layout, page } = useApp();
   const [open, setOpen] = useState({});
   const [news, setNews] = useState({ email: '', done: false, err: '' });
   const wa = String(s.whatsapp || layout.store.whatsapp || '').replace(/[^\d]/g, '');
@@ -627,10 +652,10 @@ function Footer({ s, blocks }) {
   const sub = async (e) => { e.preventDefault(); const r = await api('/newsletter', { email: news.email }); setNews(r.error ? { ...news, err: r.error } : { email: '', done: true, err: '' }); };
   return (
     <>
+      {page?.type === 'home' ? <WhyEurope name={layout.store.name} /> : null}
       {s.show_news !== false ? (
         <div className="yd yd-news hx-news">
           <div className="yd-wrap yd-news-row hx-news-card">
-            <span className="hx-news-stamp" aria-hidden="true"><Icon name="plane" size={18} /> India → Europe</span>
             <div className="yd-news-text"><span className="yd-news-ic"><Icon name="mail" size={34} /></span><div><h2>{s.news_heading}</h2>{s.news_text ? <p>{s.news_text}</p> : null}</div></div>
             <form className="yd-news-form" onSubmit={sub}>
               {news.done ? <p className="yd-news-ok"><Icon name="checkcircle" size={18} /> {s.news_success || 'Thanks for subscribing!'}</p> : <>

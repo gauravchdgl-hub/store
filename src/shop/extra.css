@@ -1143,3 +1143,128 @@ html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:24px 28px 24px 112px!im
 html body .hx-footer .yd-footer-logo{background:none!important;box-shadow:none!important;padding:0!important}
 html body .hx-footer .yd-footer-logo img{max-width:240px}
 html body .yd .yd-logo img{max-height:72px}
+
+/* =====================================================================
+   v8 – exact "DesiStore Europe E-Commerce Homepage" layout
+   ===================================================================== */
+/* top bar: items spread, last one right */
+html body .yd-ann .yd-ann-row,html body .yd-ann .yd-wrap{justify-content:space-between!important}
+html body .yd-ann{font-weight:600}
+html body .yd-ann svg{color:#fff!important}
+
+/* header row */
+html body .yd .yd-header-row,html body .yd .yd-header .yd-wrap:first-child{gap:18px}
+.hx-tagline{display:block;padding-left:14px;margin-left:-4px;border-left:1px solid #DDE4EC;font-size:12px;line-height:1.25;font-weight:700;color:#031B3D;white-space:nowrap;position:relative}
+.hx-tagline:after{content:"";display:block;width:70px;height:6px;margin-top:4px;border-radius:6px;background:linear-gradient(90deg,#FF6B00 0 45%,#138A36 55%)}
+.hx-lang{display:flex;flex-direction:column;line-height:1.2;font-size:13px;color:#031B3D;white-space:nowrap}
+.hx-lang span{font-weight:700}.hx-lang b{font-weight:700}
+@media (max-width:1280px){.hx-tagline{display:none}}
+@media (max-width:1100px){.hx-lang{display:none}}
+html body .yd .yd-search-cat{display:none}
+html body .yd .yd-deliver-btn,html body .yd .yd-deliver>button{border:0!important;background:none!important;padding:0!important}
+
+/* nav rail */
+.hx-burger{display:grid;place-items:center;width:46px;height:44px;border:0;background:transparent;color:#fff;cursor:pointer;flex:none}
+@media (max-width:1180px){.hx-burger{display:none}}
+html body .yd .yd-nav-row{gap:0!important;align-items:stretch}
+html body .yd .yd-allcat>button{border-radius:0!important;height:100%;min-height:44px;padding-inline:18px!important}
+html body .yd .yd-menu>li>a{font-weight:700}
+html body .yd .yd-offers{background:#D92D20!important;border-radius:999px!important;align-self:center;padding:6px 14px!important;font-size:14px}
+html body .yd .yd-offers:hover{background:#B42318!important}
+
+/* hero: rounded card with side arrows */
+html body .hx-pt-home .yhb,html body .hx-pt-home .yd-hero{padding:12px 12px 0}
+html body .hx-pt-home .yhb-slide,html body .hx-pt-home .yhb-track,html body .hx-pt-home .yhb-viewport{border-radius:14px!important;overflow:hidden}
+html body .yhb-arrow,html body .yhb-nav button{background:#fff!important;color:#031B3D!important;border-radius:50%!important;box-shadow:0 4px 12px rgba(3,27,61,.18)!important}
+
+/* promo cards: orange / pink / green like the mockup */
+html body .yd .yd-promo{min-height:128px}
+html body .yd .yd-promo:nth-child(3n+1){background:linear-gradient(100deg,#FFD9A8 0%,#FFE9C7 45%,#FFF3E0 100%)!important}
+html body .yd .yd-promo:nth-child(3n+2){background:linear-gradient(100deg,#FFD5DF 0%,#FFE6EC 50%,#FFF2F5 100%)!important}
+html body .yd .yd-promo:nth-child(3n+3){background:linear-gradient(100deg,#CDEBD6 0%,#E2F3D9 50%,#F1F9EC 100%)!important}
+html body .yd .yd-promo:nth-child(3n+1) h3{color:#C24E00!important}
+html body .yd .yd-promo:nth-child(3n+2) h3{color:#C0264D!important}
+html body .yd .yd-promo:nth-child(3n+3) h3{color:#0F6E2B!important}
+html body .yd .yd-promo:nth-child(3n+1) .ys-btn{background:#E05E00!important}
+html body .yd .yd-promo:nth-child(3n+2) .ys-btn{background:#C0264D!important}
+html body .yd .yd-promo:nth-child(3n+3) .ys-btn{background:#138A36!important}
+html body .yd .yd-promo .ys-btn{border-radius:6px!important}
+
+/* section headings: plain left title, no underline bar */
+html body .yd .yd-sechead-title{background:none!important;padding-bottom:0!important;font-size:24px;color:#031B3D}
+html body .yd .yd-viewall{font-weight:700;color:#062B5C!important}
+html body .yd .yd-viewall:hover{color:#FF6B00!important}
+
+/* shop by category: compact tiles */
+html body .hx-pt-home .yd .yd-cat-img{aspect-ratio:1/0.92;padding:8px}
+html body .hx-pt-home .yd .yd-cat h3{font-size:14px;margin-top:8px}
+
+/* today's top deals */
+.hx-deal-head{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.hx-deal-head .yd-sechead-title{display:flex;align-items:center;gap:6px}
+.hx-deal-head .yd-sechead-title svg{color:#FF6B00;fill:#FF6B00}
+.hx-deal-head .yd-viewall{margin-left:auto}
+.hx-timer{display:inline-flex;align-items:center;gap:6px;background:#D92D20;color:#fff;border-radius:6px;padding:5px 12px;font-size:14px;font-weight:600}
+.hx-timer b{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html body .hx-deals .yd-pc-btn{background:#138A36!important}
+html body .hx-deals .yd-pc-btn:hover{background:#0F6E2B!important}
+html body .hx-deals .yd-pc-badge{background:#D92D20!important}
+html body .hx-deals .yd-pc-price{color:#D92D20!important}
+
+/* shop by brand: logo cards in a row */
+html body .ys-brands .yd-brand{border:1px solid #DDE4EC!important;border-radius:8px!important;background:#fff!important;height:72px;min-height:0!important;padding:8px 14px!important}
+html body .ys-brands .yd-brand:hover{transform:none;border-color:#FF6B00!important}
+
+/* trust strip on home: no heading, one bordered row */
+html body .hx-pt-home .yd-features .yd-sechead{display:none}
+html body .hx-pt-home .yd-features{padding-top:8px!important;padding-bottom:0!important}
+
+/* "Why Shop from DesiStore Europe?" band */
+.hx-why{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFF7EE 0%,#FFFFFF 55%,#EEF3FA 100%);padding:26px 0 30px;margin-top:20px;border-top:1px solid #DDE4EC}
+.hx-why-in,.hx-why-eu{position:absolute;bottom:0;width:34%;height:120px;background:currentColor;-webkit-mask:var(--hx-sky) left bottom/auto 100% no-repeat;mask:var(--hx-sky) left bottom/auto 100% no-repeat;pointer-events:none}
+.hx-why-in{left:0;color:rgba(255,107,0,.28)}
+.hx-why-eu{right:0;color:rgba(6,43,92,.22);-webkit-mask-position:right bottom;mask-position:right bottom}
+.hx-why:before{content:"";position:absolute;left:-40px;top:-30px;width:300px;height:90px;transform:rotate(-12deg);background:linear-gradient(180deg,#FF8A00 0 33%,#fff 33% 66%,#138A36 66%);opacity:.55;border-radius:50%}
+.hx-why-stars{position:absolute;right:40px;top:12px;width:80px;height:80px;background:url(/t/yd-eu-stars.svg) center/contain no-repeat;opacity:.9}
+.hx-why-inner{position:relative;z-index:1;text-align:center}
+.hx-why h2{margin:0 0 18px;font-size:26px;color:#031B3D;font-weight:800}
+.hx-why ul{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(4,1fr);max-width:620px;gap:10px}
+.hx-why li{display:flex;flex-direction:column;align-items:center;gap:3px;color:#031B3D;font-size:13px}
+.hx-why li svg{color:#FF6B00}.hx-why li:nth-child(3) svg{color:#138A36}
+.hx-why li b{font-size:15px}
+@media (max-width:767px){.hx-why ul{grid-template-columns:repeat(2,1fr)}.hx-why-stars{width:48px;height:48px;right:10px}.hx-why-in,.hx-why-eu{width:50%;height:70px}}
+
+/* newsletter: navy pill band, swoosh left, EU stars right */
+html body .yd-news.hx-news{background:#fff!important;padding:14px 0 26px!important}
+html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:20px 130px 20px 34px!important;border-radius:12px!important;background:radial-gradient(120px 90px at 0% 60%,rgba(255,138,0,.75),transparent 70%),radial-gradient(130px 80px at 3% 115%,rgba(19,138,54,.8),transparent 70%),linear-gradient(100deg,#062B5C,#031B3D)!important}
+html body .hx-news-card:after{left:auto!important;right:34px!important;width:70px!important;height:70px!important;background:url(/t/yd-eu-stars.svg) center/contain no-repeat!important;box-shadow:none!important}
+html body .hx-news .yd-news-ic{display:grid!important;background:transparent!important;width:auto!important;height:auto!important;color:#fff!important}
+html body .hx-news .yd-news-text{display:flex;align-items:center;gap:16px}
+html body .hx-news .yd-news-text h2{font-size:20px}
+html body .hx-news .yd-news-form{border-radius:6px!important;max-width:520px}
+html body .hx-news .yd-news-form button{border-radius:0 6px 6px 0!important;margin:0!important}
+@media (max-width:767px){html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:22px 18px 90px!important}html body .hx-news-card:after{right:50%!important;transform:translateX(50%)!important;top:auto!important;bottom:12px!important;width:56px!important;height:56px!important}}
+
+/* footer like the mockup */
+html body .hx-footer{background:#031B3D!important}
+html body .hx-footer:before,html body .hx-footer .hx-footer-sky,.hx-wave,.hx-eu{display:none!important}
+html body .hx-footer .yd-fcol-head span:after{display:none}
+html body .hx-footer .yd-fcol-head span{font-size:15px}
+html body .hx-footer .yd-fcol-list a{font-size:14px;color:#DDE4EC!important}
+html body .hx-footer .yd-fcol-list a:hover{color:#FF8A00!important}
+html body .hx-footer .yd-bottom{background:#021530!important}
+html body .hx-footer .yd-paytxt{background:#fff;color:#031B3D;border-radius:4px;font-weight:800}
+html body .yd .yd-promo h3{font-size:clamp(20px,2.2vw,30px)!important}
+@media (max-width:767px){.hx-deal-head{flex-wrap:wrap;gap:8px}.hx-deal-head .yd-viewall{margin-left:0}}
+@media (max-width:767px){
+  .hx-deal-head .yd-sechead-title{flex:1 1 100%;font-size:20px!important;white-space:nowrap}
+  html body .yd .yd-promo h3{font-size:18px!important}
+  .hx-why-stars{display:none}
+  .hx-why h2{font-size:20px}
+}
+html body .yd .hx-deal-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;grid-template-columns:none!important}
+html body .yd .hx-deal-head>*{position:static!important;margin-top:0!important;transform:none!important}
+@media (max-width:767px){html body .yd .hx-deal-head .yd-viewall{margin-left:auto!important}}
+@media (max-width:767px){html body .yd .hx-deal-head .yd-sechead-title{flex:1 1 100%!important;width:100%!important;max-width:none!important}}
+html body .yd .hx-deal-head .yd-sechead-title{flex:0 0 auto!important;width:auto!important}
+@media (max-width:767px){html body .yd .hx-deal-head .yd-sechead-title{flex-basis:100%!important;width:100%!important}}

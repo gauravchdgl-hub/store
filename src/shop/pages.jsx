@@ -6,7 +6,14 @@ import { Sections, Section } from './sections.jsx';
 import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
 
 // ================= home =================
-export const Home = ({ page }) => <Sections list={page.sections} />;
+// home page in the DesiStore Europe layout: hero, promos, categories, today's deals, brands
+const HOME_ORDER = ['yd-hero-banners', 'yd-promo-banners', 'yd-categories', 'yd-products', 'yd-brands'];
+export const Home = ({ page }) => {
+  const all = page.sections || [];
+  const list = [];
+  HOME_ORDER.forEach((t) => { const sec = all.find((x) => x.type === t); if (sec) list.push(t === 'yd-products' ? { ...sec, settings: { ...sec.settings, heading: "Today's Top Deals", hx_deal: true } } : sec); });
+  return <Sections list={list} />;
+};
 
 // ================= collection / brand / search listing =================
 function Listing({ list, base, title, s, extraCats, hideBrands }) {
