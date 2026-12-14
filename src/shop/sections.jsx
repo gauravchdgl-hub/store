@@ -52,7 +52,7 @@ function Header({ s }) {
       <div className="yd-wrap yd-header-main">
         <button className="yd-burger" type="button" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={28} /></button>
         <a href="/" className="yd-logo" aria-label={st.name} style={{ '--yd-logo-w': `${s.logo_width || 230}px` }}>
-          {logo ? <img src={logo} alt={st.name} width={s.logo_width || 230} style={{ width: s.logo_width || 230, height: 'auto' }} /> : <img src={asset('yd-logo.png')} alt={st.name} width={s.logo_width || 230} style={{ width: s.logo_width || 230 }} />}
+          <img src={asset('yd-logo-europe.svg')} alt={st.name} width={s.logo_width || 230} height={Math.round((s.logo_width || 230) * 0.25)} style={{ width: s.logo_width || 230, height: 'auto' }} />
         </a>
         {s.show_deliver !== false && (
           <div className={`yd-deliver${deliver ? ' is-open' : ''}`} data-yd-deliver>
@@ -230,7 +230,7 @@ export function MobileMenu() {
     <div className={`yd yd-mobile${ui.mobile ? ' is-open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) ui.setMobile(false); }}>
       <div className="yd-mobile-panel">
         <div className="yd-mobile-head">
-          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={pic(st.logo) || asset('yd-logo.png')} alt={st.name} /></a>
+          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={asset('yd-logo-europe.svg')} alt={st.name} /></a>
           <button className="yd-mobile-close" type="button" aria-label="Close menu" onClick={() => ui.setMobile(false)}><Icon name="close" size={24} /></button>
         </div>
         <ul className="yd-mobile-menu">
@@ -325,7 +325,7 @@ function HeroBanners({ s, blocks }) {
                   <>
                     <div className="yd-wrap yhb-in">
                       <div className="yhb-text">
-                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={pic(s.logo) || asset('yd-logo.png')} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
+                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
                         <H className="yhb-h">{t.title_1}<span>{t.title_2}</span></H>
                         <Html className="yhb-p" html={t.text} />
                         {t.button_label ? <a className="yhb-btn" href={link} tabIndex={k === i ? 0 : -1}>{t.button_label} <Icon name="arrow" size={18} /></a> : null}
@@ -645,7 +645,7 @@ function Footer({ s, blocks }) {
         <span className="hx-sky hx-footer-sky" aria-hidden="true" />
         <div className="yd-wrap yd-footer-grid">
           <div className="yd-footer-brand">
-            <a href="/" className="yd-footer-logo"><img src={pic(s.logo) || pic(layout.store.logoWhite) || asset('yd-logo.png')} alt={layout.store.name} width={s.logo_width || 200} style={{ width: s.logo_width || 200, height: 'auto' }} /></a>
+            <a href="/" className="yd-footer-logo"><img src={asset('yd-logo-europe-white.svg')} alt={layout.store.name} width={s.logo_width || 200} style={{ width: s.logo_width || 200, height: 'auto' }} /></a>
             {s.tagline ? <span className="yd-footer-tag">{s.tagline}</span> : null}
             <p className="yd-footer-about">{s.about}</p>
             <div className="yd-social">
@@ -881,7 +881,7 @@ function World({ s, blocks }) {
           <div className="ywd-top">
             <div className="ywd-bg"><img src={pic(s.image) || asset(s.art === 'offer' ? 'yd-offer-world.jpg' : 'yd-world-bg.jpg')} alt="" width="2172" height="592" /></div>
             <div className="ywd-text">
-              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={pic(s.logo) || asset('yd-logo.png')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
+              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
               <h2>{fillC(s.title_1, names)}<span>{fillC(s.title_2, names)}</span>{s.title_3 ? <span className="ywd-h3">{fillC(s.title_3, names)}</span> : null}</h2>
               {s.text ? <Html className="ywd-p" html={fillC(s.text, names)} /> : null}
               {s.button ? <a className="yd-btn yd-btn-orange" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={18} /></a> : null}
@@ -952,7 +952,7 @@ function OfferShowcase({ s, blocks }) {
         <div className="yow-top">
           <picture className="yow-bg">{s.image_mobile ? <source media="(max-width: 767px)" srcSet={pic(s.image_mobile)} /> : null}<img src={pic(s.image) || asset('yd-offer-hero.jpg')} alt="" width="1672" height="736" fetchpriority="high" /></picture>
           <div className="yow-text">
-            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={pic(s.logo) || asset('yd-logo.png')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
+            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
             <h2 className="yow-h"><span className="yow-l1">{fillC(s.line_1, names)}</span><span className="yow-l2">{fillC(s.line_2, names)}</span><span className="yow-l3">{fillC(s.line_3, names)}</span></h2>
             {s.sub ? <p className="yow-sub">{nl2br(s.sub)}</p> : null}
             {s.button ? <a className="yow-btn" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={22} /></a> : null}

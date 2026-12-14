@@ -173,7 +173,7 @@ function SignIn({ page }) {
         <div className="ya-auth">
           <div className="ya-shell">
             <aside className="ya-aside ya-aside2">
-              <a href="/" className="ya-aside-logo"><img src={pic(store.logo) || asset('yd-logo.png')} alt={store.name} width="757" height="254" /></a>
+              <a href="/" className="ya-aside-logo"><img src={asset('yd-logo-europe.svg')} alt={store.name} width="757" height="254" /></a>
               <span className="ya-aside-tag">A TASTE OF HOME</span>
               <h2 className="ya-aside-h">Welcome to<span>{store.name}</span></h2>
               <p className="ya-aside-p">Your trusted store for authentic Indian groceries, brands and daily essentials – delivered worldwide.</p>

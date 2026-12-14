@@ -1139,3 +1139,7 @@ html body .hx-news-card{box-sizing:border-box!important}
 html body .hx-cbanner .ys-cbanner-inner{padding-top:30px!important;padding-bottom:70px!important;padding-left:var(--yd-gutter,20px)!important;padding-right:var(--yd-gutter,20px)!important}
 html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:24px 28px 24px 112px!important}
 @media (max-width:767px){html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:86px 18px 22px!important}}
+/* v7: Europe logo */
+html body .hx-footer .yd-footer-logo{background:none!important;box-shadow:none!important;padding:0!important}
+html body .hx-footer .yd-footer-logo img{max-width:240px}
+html body .yd .yd-logo img{max-height:72px}
