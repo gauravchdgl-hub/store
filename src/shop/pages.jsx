@@ -319,16 +319,56 @@ function deliveryWhen(ctx) {
 }
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
+function WriteReview({ p, startOpen }) {
+  const { layout } = useApp();
+  const [open, setOpen] = useState(!!startOpen);
+  const [f, setF] = useState({ rating: 0, hover: 0, title: '', body: '' });
+  const [st, setSt] = useState({ busy: false, err: '', done: false });
+  const back = `/products/${p.handle}?review=1#ds-tabs`;
+  if (!layout.customer) {
+    return <div className="ds-wrev-cta"><div><b>Share your experience</b><span>Sign in to write a review for this product.</span></div><a className="ds-wrev-btn" href={`/account/login?return=${encodeURIComponent(back)}`}><Icon name="edit" size={18} /> Write a Review</a></div>;
+  }
+  if (st.done) return <div className="ds-wrev-ok"><Icon name="checkcircle" size={22} /><div><b>Thank you for your review!</b><span>It will appear here after our team checks it.</span></div></div>;
+  if (!open) return <div className="ds-wrev-cta"><div><b>Share your experience</b><span>Help other customers by reviewing this product.</span></div><button type="button" className="ds-wrev-btn" onClick={() => setOpen(true)}><Icon name="edit" size={18} /> Write a Review</button></div>;
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!f.rating) return setSt({ ...st, err: 'Please choose a star rating.' });
+    if (f.body.trim().length < 5) return setSt({ ...st, err: 'Please write a few words about the product.' });
+    setSt({ busy: true, err: '', done: false });
+    const r = await api('/account/review', { product_id: p.id, rating: f.rating, title: f.title, body: f.body });
+    setSt(r.error ? { busy: false, err: r.error, done: false } : { busy: false, err: '', done: true });
+  };
+  const show = f.hover || f.rating;
+  return (
+    <form className="ds-wrev" onSubmit={submit}>
+      <div className="ds-wrev-head"><h3>Write a Review</h3><button type="button" aria-label="Close" onClick={() => setOpen(false)}><Icon name="close" size={20} /></button></div>
+      <p className="ds-wrev-as">Reviewing as <b>{layout.customer.name || layout.customer.email}</b></p>
+      <label className="ds-lbl">Your Rating *</label>
+      <div className="ds-wrev-stars" onMouseLeave={() => setF({ ...f, hover: 0 })} role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} role="radio" aria-checked={f.rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= show ? 'is-on' : ''} onMouseEnter={() => setF({ ...f, hover: n })} onClick={() => setF({ ...f, rating: n })}><Icon name="star" size={30} /></button>)}
+        <span>{['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'][show]}</span>
+      </div>
+      <label className="ds-lbl" htmlFor="ds-wrev-title">Review Title</label>
+      <input id="ds-wrev-title" className="ds-input" maxLength={150} placeholder="e.g. Tastes just like home" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <label className="ds-lbl" htmlFor="ds-wrev-body">Your Review *</label>
+      <textarea id="ds-wrev-body" className="ds-input" rows={4} maxLength={3000} placeholder="What did you like or dislike? How did you use it?" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+      {st.err ? <p className="ds-err">{st.err}</p> : null}
+      <div className="ds-wrev-foot"><button type="submit" className="ds-btn-orange" disabled={st.busy}>{st.busy ? 'Sending…' : 'Submit Review'}</button><button type="button" className="ds-wrev-cancel" onClick={() => setOpen(false)}>Cancel</button></div>
+    </form>
+  );
+}
+
 export function Product({ page }) {
-  const { cart, layout, wishlist } = useApp();
+  const { cart, layout, wishlist, query } = useApp();
   const money = useMoney();
   const p = page.product;
+  const wantReview = query?.review === '1';
   const main = page.sections.find((x) => x.type === 'yd-main-product') || { settings: {}, blocks: [] };
   const s = main.settings, blocks = main.blocks;
   const [vid, setVid] = useState(page.selected);
   const [qty, setQty] = useState(1);
   const [img, setImg] = useState(0);
-  const [tab, setTab] = useState('desc');
+  const [tab, setTab] = useState(wantReview ? 'rev' : 'desc');
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [alertBox, setAlertBox] = useState({ open: false, email: layout.customer?.email || '', done: false, err: '' });
@@ -454,8 +494,8 @@ export function Product({ page }) {
           {tab === 'spec' ? <div className="ds-ppanel"><h2>Specifications</h2><table className="ds-spec"><tbody>{kv(info.specifications).map(([a, b], i) => <tr key={i}><th>{a}</th><td>{b}</td></tr>)}</tbody></table></div> : null}
           {tab === 'rev' ? (
             <div className="ds-ppanel"><h2>Customer Reviews</h2>
-              {p.rating ? <div className="ds-revsum"><b>{Number(p.rating).toFixed(1)}</b><div><Stars value={p.rating} size={20} cls="ds-stars" /><span>Based on {Number(p.ratingCount || reviews.length).toLocaleString('en')} reviews</span></div></div> : null}
-              {reviews.length ? <ul className="ds-revs">{reviews.map((r, i) => <li key={i}><div className="ds-rev-head"><span className="ds-rev-av">{r[0].split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span><div><b>{r[0]}</b><Stars value={Number(r[1]) || 5} size={14} cls="ds-stars" /></div><time>{r[2]}</time></div><p>{r[3]}</p>{String(r[4] || '').toLowerCase() !== 'no' ? <small><Icon name="checkcircle" size={14} /> Verified Purchase</small> : null}</li>)}</ul> : <p className="ds-muted">{s.no_reviews || 'No reviews yet.'}</p>}
+              <div className="ds-revtop">{p.rating ? <div className="ds-revsum"><b>{Number(p.rating).toFixed(1)}</b><div><Stars value={p.rating} size={20} cls="ds-stars" /><small>Based on {Number(p.ratingCount || reviews.length).toLocaleString('en')} reviews</small></div></div> : <p className="ds-muted">No reviews yet – be the first!</p>}<WriteReview p={p} startOpen={wantReview} /></div>
+              {reviews.length ? <ul className="ds-revs">{reviews.map((r, i) => <li key={i}><div className="ds-rev-head"><span className="ds-rev-av">{r[0].split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span><div><b>{r[0]}</b><Stars value={Number(r[1]) || 5} size={14} cls="ds-stars" /></div><time>{r[2]}</time></div><p>{r[3]}</p>{String(r[4] || '').toLowerCase() !== 'no' ? <small><Icon name="checkcircle" size={14} /> Verified Purchase</small> : null}</li>)}</ul> : null}
             </div>
           ) : null}
           {tab === 'qa' ? <div className="ds-ppanel"><h2>Questions &amp; Answers</h2><ul className="ds-qa">{qa.map(([q, a], i) => <li key={i}><b><em>Q</em>{q}</b><p><em>A</em>{a}</p></li>)}</ul></div> : null}

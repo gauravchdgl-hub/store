@@ -18,8 +18,8 @@ export async function reviewData(customerId) {
 }
 export async function addReview(user, body) {
   const pid = Number(body.product_id);
-  const ok = await db.val(`SELECT COUNT(*) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.customer_id = ? AND i.product_id = ? AND o.status IN ('delivered','shipped','out_for_delivery')`, [user.id, pid]);
-  if (!Number(ok)) fail(400, 'You can review products from your delivered orders.');
+  // any signed-in customer may review; buyers get the "Verified Purchase" badge (see syncProductReviews)
+  if (!pid || !(await db.get("SELECT id FROM products WHERE id = ? AND status = 'active'", [pid]))) fail(404, 'Product not found.');
   if (await db.val('SELECT COUNT(*) FROM reviews WHERE customer_id = ? AND product_id = ?', [user.id, pid])) fail(400, 'You already reviewed this product.');
   const rating = Math.max(1, Math.min(5, Math.round(Number(body.rating) || 0)));
   const text = String(body.body || '').trim();
@@ -42,7 +42,13 @@ export async function syncProductReviews(productId) {
   const info = parseJSON(p.info, {});
   const manual = String(info.reviews || '').split('\n').filter((l) => l.trim() && !l.includes('| verified-buyer#'));
   const rows = await db.all("SELECT * FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC", [productId]);
-  const auto = rows.map((r) => [r.name, r.rating, String(r.created_at).slice(0, 10), `${r.title_text ? `${r.title_text} – ` : ''}${r.body}`.replace(/[|\n]/g, ' '), `yes | verified-buyer#${r.id}`].join(' | '));
+  const auto = [];
+  for (const r of rows) {
+    const bought = r.customer_id ? Number(await db.val("SELECT COUNT(*) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.customer_id = ? AND i.product_id = ? AND o.status IN ('delivered','shipped','out_for_delivery')", [r.customer_id, productId])) > 0 : false;
+    const d = new Date(String(r.created_at).replace(' ', 'T') + 'Z');
+    const when = isNaN(d) ? String(r.created_at).slice(0, 10) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    auto.push([r.name, r.rating, when, `${r.title_text ? `${r.title_text} – ` : ''}${r.body}`.replace(/[|\n]/g, ' '), `${bought ? 'yes' : 'no'} | verified-buyer#${r.id}`].join(' | '));
+  }
   info.reviews = [...auto, ...manual].join('\n');
   // stars from all lines that have a number in the 2nd column
   const stars = [...auto, ...manual].map((l) => Number(l.split('|')[1])).filter((n) => n >= 1 && n <= 5);
