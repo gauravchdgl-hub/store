@@ -98,10 +98,12 @@ export default function App({ initial }) {
   const Page = PAGES[st.page.type] || P.NotFound;
   return (
     <Ctx.Provider value={ctx}>
+      <div className={`hx-root hx-pt-${st.page.type}`} style={{ display: 'contents' }}>
       {loading ? <div className="yd-navbar-loading" aria-hidden="true" /> : null}
       <Sections list={st.layout.header} />
       <main id="MainContent" className="content-for-layout" role="main"><Page page={st.page} key={st.path + JSON.stringify(st.query)} /></main>
       <Sections list={st.layout.footer} />
+      </div>
       <MobileMenu />
       <CartDrawer />
       <ChatWidget />

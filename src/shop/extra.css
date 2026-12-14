@@ -929,3 +929,213 @@ html body .ys-plp .yd-pc-media{aspect-ratio:1/1}
 html body .ys-pdp .yd-info-price b{font-size:34px;letter-spacing:-.02em}
 html body .ys-pdp .yd-hl{gap:10px!important}
 html body .ys-pdp .yd-related .yd-sechead-title{font-size:26px}
+
+/* =====================================================================
+   v5 – DesiStore Europe marketplace design (matches the approved mockups)
+   ===================================================================== */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Header ---------- */
+html body .yd .yd-search{border-radius:8px!important;background:#fff!important;border:1.5px solid #DDE4EC!important;padding-left:0!important;display:flex;align-items:stretch}
+html body .yd .yd-search button{border-radius:0 6px 6px 0!important;margin:0!important;padding:0 20px!important}
+html body .yd .yd-search:focus-within{border-color:#FF6B00!important;box-shadow:0 0 0 3px rgba(255,107,0,.12)!important}
+.yd-search-cat{position:relative;display:flex;align-items:center;border-right:1.5px solid #DDE4EC;background:#F7F9FC;border-radius:6px 0 0 6px;flex:none}
+.yd-search-cat select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font-weight:700;color:#031B3D;padding:0 30px 0 14px;height:100%;font-size:14px;cursor:pointer;max-width:170px}
+.yd-search-cat svg{position:absolute;right:10px;pointer-events:none;color:#031B3D}
+@media (max-width:1100px){.yd-search-cat{display:none}}
+html body .yd .yd-nav{background:#031B3D!important}
+html body .yd .yd-allcat>button{border-radius:6px!important;padding-inline:16px!important}
+html body .yd .yd-menu>li>a{border-radius:6px}
+html body .yd .yd-offers{background:#FF6B00!important;color:#fff!important;border-radius:6px!important;font-weight:800}
+html body .yd .yd-offers svg{color:#fff!important}
+html body .yd .yd-offers:hover{background:#E05E00!important}
+html body .yd-header:after{height:0}
+
+/* ---------- Section headings: left title + orange "View All →" ---------- */
+html body .yd-viewall{border:0!important;padding:0!important;color:#FF6B00!important;background:none!important}
+html body .yd-viewall:hover{color:#E05E00!important;background:none!important;text-decoration:underline}
+
+/* ---------- Trust strip (Why Shop) ---------- */
+html body .yd .yd-features-grid{background:#fff!important;border:1px solid #DDE4EC!important;border-radius:14px!important;gap:0!important;padding:6px!important}
+html body .yd .yd-feature{border:0!important;border-radius:0!important;background:transparent!important}
+html body .yd .yd-feature+.yd-feature{border-left:1px solid #DDE4EC!important}
+html body .yd .yd-feature:hover{transform:none}
+html body .yd .yd-feature-icon{background:transparent!important;width:46px;height:46px;flex-basis:46px}
+html body .yd .yd-feature-icon svg{width:34px;height:34px}
+
+/* ---------- Categories: rounded square tiles ---------- */
+html body .yd .yd-cat-img{aspect-ratio:1/1;border-radius:14px!important;border:1px solid #DDE4EC!important}
+html body .yd .yd-cat-img:before{display:none}
+html body .yd .yd-cat:nth-child(4n+1) .yd-cat-img{background:linear-gradient(180deg,#FFF3EA,#fff)}
+html body .yd .yd-cat:nth-child(4n+2) .yd-cat-img{background:linear-gradient(180deg,#EEF3FA,#fff)}
+html body .yd .yd-cat:nth-child(4n+3) .yd-cat-img{background:linear-gradient(180deg,#EAF6EE,#fff)}
+html body .yd .yd-cat:nth-child(4n+4) .yd-cat-img{background:linear-gradient(180deg,#F7F9FC,#fff)}
+
+/* ---------- Promo cards: tinted gradients, dark text, coloured CTA ---------- */
+html body .yd .yd-promo{border:0!important;border-radius:14px!important}
+html body .yd .yd-promo-content{background:none!important;border-radius:0!important;max-width:55%;padding:22px!important}
+html body .yd .yd-promo:nth-child(3n+1){background:linear-gradient(100deg,#FFE3CC 0%,#FFF3EA 60%,#fff 100%)!important}
+html body .yd .yd-promo:nth-child(3n+2){background:linear-gradient(100deg,#DCE6F4 0%,#EEF3FA 60%,#fff 100%)!important}
+html body .yd .yd-promo:nth-child(3n+3){background:linear-gradient(100deg,#CDEBD6 0%,#EAF6EE 60%,#fff 100%)!important}
+html body .yd .yd-promo h3{color:#031B3D!important;font-size:26px;line-height:1.08;font-weight:800}
+html body .yd .yd-promo:nth-child(3n+1) h3{color:#C24E00!important}
+html body .yd .yd-promo:nth-child(3n+3) h3{color:#0F6E2B!important}
+html body .yd .yd-promo p{color:#344054!important;opacity:1}
+html body .yd .yd-promo .ys-btn{background:#031B3D!important;color:#fff!important;border-radius:8px!important}
+html body .yd .yd-promo:nth-child(3n+1) .ys-btn{background:#FF6B00!important}
+html body .yd .yd-promo:nth-child(3n+3) .ys-btn{background:#138A36!important}
+html body .yd .yd-promo img{mix-blend-mode:multiply}
+
+/* ---------- Product cards: clean marketplace card ---------- */
+html body .yd .yd-pc{border:1px solid #DDE4EC!important;border-radius:12px!important;box-shadow:none!important;padding:10px!important;background:#fff!important}
+html body .yd .yd-pc:hover{transform:none;box-shadow:0 10px 24px rgba(3,27,61,.10)!important;border-color:#C9D3DF!important}
+html body .yd .yd-pc-media{background:#fff!important;border-radius:8px}
+html body .yd .yd-pc-badge{border-radius:6px!important;left:8px!important;top:8px!important;background:#E5484D!important;background:#FF6B00!important;padding:3px 8px!important}
+html body .yd .yd-pc-price{color:#FF6B00!important}
+html body .yd .yd-pc-price s{color:#98A2B3!important;font-weight:500}
+html body .yd .yd-pc-btn{border-radius:8px!important}
+html body .hx-pt-brand .yd-pc-btn{background:#031B3D!important}
+html body .hx-pt-brand .yd-pc-btn:hover{background:#062B5C!important}
+
+/* ---------- Brands row: rectangle logo cards ---------- */
+html body .yd .yd-brand,html body .yd .ys-brand{border-radius:12px!important;min-height:80px;padding:12px!important}
+html body .ys-allbrands-item,html body .yd-bcat{border-radius:12px!important}
+
+/* ---------- "Why shop" heritage band: light, monuments both sides ---------- */
+.hx-band{background:linear-gradient(180deg,#FFFFFF 0%,#F7F9FC 100%)!important;color:#172033;padding:44px 0 130px!important;border-top:1px solid #DDE4EC}
+.hx-band:before{height:0}
+.hx-band .hx-sky{color:rgba(3,27,61,.10)!important}
+.hx-band:after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#FF6B00 0 33%,#fff 33% 66%,#138A36 66%)}
+.hx-band-row{grid-template-columns:1fr!important;text-align:center;justify-items:center}
+.hx-band-head .hx-eyebrow{background:#FFF3EA;color:#FF6B00}
+.hx-band-title{color:#031B3D!important}
+.hx-band-sub{color:#667085!important}
+.hx-band-items{width:100%;max-width:980px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+.hx-band-items li{background:transparent!important;border:0!important;border-radius:0!important;color:#031B3D!important;backdrop-filter:none}
+.hx-band-items li>*,.hx-band-items li{color:#031B3D!important}
+.hx-band-items li:hover{transform:translateY(-3px)}
+.hx-band-ic{background:#FFF3EA!important;box-shadow:none!important}
+.hx-band-items li:nth-child(3n+2) .hx-band-ic{background:#EEF3FA!important}
+.hx-band-items li:nth-child(3n+3) .hx-band-ic{background:#EAF6EE!important}
+.hx-pt-cart .hx-band,.hx-pt-checkout .hx-band,.hx-pt-account .hx-band,.hx-pt-order .hx-band,.hx-pt-product .hx-band,.hx-pt-wishlist .hx-band{display:none}
+
+/* ---------- Newsletter: navy band, tricolor swoosh + EU stars ---------- */
+html body .yd-news.hx-news{background:#fff!important;padding:28px 0!important}
+html body .hx-news-card{border:0!important;background:radial-gradient(160px 120px at 0% 50%,rgba(255,107,0,.55),transparent 70%),radial-gradient(140px 100px at 4% 100%,rgba(19,138,54,.6),transparent 70%),linear-gradient(100deg,#031B3D,#062B5C)!important;border-radius:16px!important;box-shadow:none!important;padding:24px 120px 24px 34px!important}
+html body .hx-news-card:after{content:"";position:absolute;right:28px;top:50%;width:64px;height:64px;transform:translateY(-50%);background:url(/t/yd-eu-stars.svg) center/contain no-repeat;border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.1)}
+html body .hx-news-stamp{display:none!important}
+html body .hx-news .yd-news-text h2{color:#fff!important}
+html body .hx-news .yd-news-text p{color:#DDE4EC!important}
+html body .hx-news .yd-news-ic{background:rgba(255,255,255,.1)!important;color:#fff!important}
+html body .hx-news .yd-news-form{border:0!important;border-radius:8px!important}
+html body .hx-news .yd-news-form button{border-radius:6px!important}
+@media (max-width:767px){html body .hx-news-card{padding:22px 18px 90px!important}html body .hx-news-card:after{top:auto;bottom:16px;right:50%;transform:translateX(50%);width:52px;height:52px}}
+
+/* ---------- Footer ---------- */
+html body .hx-footer .yd-footer-brand{background:none!important;border:0!important;padding:0!important}
+html body .hx-footer .yd-footer-logo{border-radius:12px}
+.hx-wave{display:block;height:34px;background:linear-gradient(175deg,transparent 0 40%,#FF6B00 41% 55%,#fff 56% 68%,#138A36 69% 82%,transparent 83%);opacity:.9}
+.hx-eu{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 12px;font-weight:700;color:#fff;font-size:13px}
+.hx-eu-stars{width:22px;height:22px;background:url(/t/yd-eu-stars.svg) center/contain no-repeat;border-radius:50%}
+@media (max-width:767px){.hx-eu{display:none}}
+
+/* ---------- Collection + brand heroes: light ---------- */
+html body .hx-cbanner:not(.has-img){background:linear-gradient(100deg,#FFF3EA 0%,#F7F9FC 45%,#EEF3FA 100%)!important;min-height:180px}
+html body .hx-cbanner:not(.has-img) .hx-sky{color:rgba(3,27,61,.12)!important}
+html body .hx-cbanner:not(.has-img) h1{color:#031B3D!important}
+html body .hx-cbanner:not(.has-img) .ys-cbanner-desc{color:#475467!important}
+html body .hx-cbanner:not(.has-img) .hx-eyebrow{background:#fff;color:#FF6B00}
+html body .hx-cbanner:not(.has-img) .ys-cbanner-badges li{background:#fff;color:#031B3D;border-color:#DDE4EC}
+html body .hx-cbanner .ys-cbanner-inner{padding:30px 0 70px!important}
+html body .hx-bhero{background:linear-gradient(100deg,#fff 0%,#F7F9FC 50%,#EAF6EE 100%)!important;border:1px solid #DDE4EC!important}
+html body .hx-bhero .hx-sky{color:rgba(3,27,61,.08)!important}
+html body .hx-bhero h1{color:#031B3D!important}
+html body .hx-bhero .yd-bhero-tag{color:#FF6B00!important}
+html body .hx-bhero .yd-bhero-desc{color:#475467!important}
+html body .hx-bhero .yd-bhero-logo{border-radius:16px!important;border:1px solid #DDE4EC!important;box-shadow:0 8px 20px rgba(3,27,61,.08)!important}
+html body .hx-bhero .yd-bhero-points span,html body .hx-bhero .yd-bhero-points svg{color:#138A36!important}
+html body .yd .yd-filters{border-radius:12px!important;box-shadow:none!important}
+html body .yd .yd-plp-toolbar,html body .yd .yd-toolbar{border-radius:10px!important;background:#fff!important}
+html body .yd .yd-pager .is-current{background:#FF6B00!important;border-color:#FF6B00!important}
+
+/* ---------- Product page ---------- */
+html body .ys-pdp .yd-info{border:0!important;box-shadow:none!important;padding:0 0 0 8px!important;position:static!important}
+html body .ys-pdp .yd-vendor{background:#FFF3EA!important;color:#C24E00!important;border-radius:6px!important}
+html body .ys-pdp .yd-info-price b{color:#FF6B00}
+html body .ys-pdp .yd-offpill{background:#FFF3EA!important;color:#C24E00!important;border-radius:6px!important;font-weight:800}
+html body .ys-pdp .yd-gallery-main{background:#fff!important;border-radius:14px!important}
+html body .ys-pdp .yd-gallery-main img{mix-blend-mode:normal}
+html body .ys-pdp .yd-btn.yd-buy-now:not(.yd-btn-ghost){background:#138A36!important}
+html body .ys-pdp .yd-btn.yd-buy-now:not(.yd-btn-ghost):hover{background:#0F6E2B!important}
+html body .ys-pdp .yd-btn.yd-buy-cart,html body .ys-pdp .yd-btn.yd-buy-now{border-radius:8px!important;min-height:54px;font-size:18px}
+html body .ys-pdp .yd-pill{border-radius:8px!important;min-width:86px;display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+html body .ys-pdp .yd-pill.is-active{background:#FFF3EA!important;color:#C24E00!important;border-color:#FF6B00!important}
+.hx-pill-price{font-style:normal;font-size:13px;color:#344054;font-weight:700}
+.yd-pill.is-active .hx-pill-price{color:#C24E00}
+.hx-pdp-meta{display:flex;align-items:center;gap:10px;margin:4px 0 6px;font-size:14px;color:#475467}
+.hx-best{background:#FF6B00;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px}
+.hx-pdp-acts{display:flex;gap:22px;margin:12px 0 14px;padding-bottom:14px;border-bottom:1px solid #EEF2F7}
+.hx-pdp-acts button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:#031B3D;font-weight:600;cursor:pointer;padding:0}
+.hx-pdp-acts button:hover,.hx-pdp-acts button.is-on{color:#FF6B00}
+html body .ys-pdp .ys-pdp-ship{border:0!important;background:none!important;padding:0!important}
+.hx-dbox{display:flex;align-items:center;gap:14px;background:#EAF6EE;border:1px solid #CDEBD6;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.hx-dbox-ic{color:#138A36;flex:none}
+.hx-dbox b{display:block;color:#031B3D}.hx-dbox span{font-size:14px;color:#344054}
+.hx-dbox>div:nth-child(2){flex:1}
+.hx-dbox-free{text-align:right}
+.hx-dbox-free em{display:inline-block;font-style:normal;background:#138A36;color:#fff;font-weight:800;border-radius:6px;padding:2px 12px;font-size:13px}
+.hx-dbox-free small{display:block;font-size:12px;color:#475467;margin-top:4px}
+html body .ys-pdp .ys-pdp-left .yd-hl{display:grid!important;grid-template-columns:repeat(4,1fr);gap:10px!important;margin-top:14px}
+html body .ys-pdp .ys-pdp-left .yd-hl-item{flex-direction:column;text-align:center;align-items:center;border:1px solid #DDE4EC!important;border-style:solid!important;border-radius:12px!important;padding:14px 8px!important;background:#fff!important}
+html body .ys-pdp .ys-pdp-left .yd-hl-item svg{color:#FF6B00}
+html body .ys-pdp .ys-pdp-left .yd-hl-item:nth-child(even) svg{color:#138A36}
+html body .ys-pdp .ys-pdp-left .yd-hl-item span{display:none}
+@media (max-width:600px){html body .ys-pdp .ys-pdp-left .yd-hl{grid-template-columns:repeat(2,1fr)}}
+html body .ys-pdp .yd-tabs-nav{display:flex!important;width:100%;background:none!important;border:0!important;border-bottom:2px solid #DDE4EC!important;border-radius:0!important;padding:0!important;gap:0!important;overflow:auto}
+html body .ys-pdp .yd-tabs-nav button{border-radius:8px 8px 0 0!important;padding:12px 26px!important;font-weight:700;color:#031B3D!important;background:none!important;white-space:nowrap}
+html body .ys-pdp .yd-tabs-nav button.is-active{background:#FF6B00!important;color:#fff!important}
+
+/* ---------- Cart ---------- */
+html body .yd-cartpage .yd-ctable{border-radius:12px!important;border:1px solid #DDE4EC!important;box-shadow:none!important}
+html body .yd-cartpage .yd-ctable-head{background:#F7F9FC!important;color:#031B3D!important;font-weight:800;border-radius:12px 12px 0 0}
+html body .yd-cpage .yd-csum{border-radius:14px!important;border:1px solid #DDE4EC!important;box-shadow:0 10px 26px rgba(3,27,61,.07)!important;overflow:hidden}
+html body .yd-cpage .yd-csum-total{background:#FFF3EA!important;border-radius:10px;padding:14px 16px!important;color:#031B3D!important;font-size:20px;border:0!important}
+html body .yd-cartpage .yd-csum .yd-btn-orange{background:#031B3D!important;border-radius:10px!important}
+html body .yd-cartpage .yd-csum .yd-btn-orange:hover{background:#062B5C!important}
+html body .yd-cpage .yd-offtag{background:#FF6B00!important;color:#fff!important;border-radius:6px!important}
+html body .yd-cart-hero{border-radius:14px!important}
+
+/* ---------- Checkout ---------- */
+.hx-co-head{position:relative;overflow:hidden;background:linear-gradient(100deg,#FFF3EA 0%,#fff 45%,#EEF3FA 100%);border:1px solid #DDE4EC;border-radius:16px;padding:22px 26px 18px;margin:6px 0 20px}
+.hx-co-head .hx-sky{color:rgba(3,27,61,.07);height:110px;left:30%}
+.hx-co-title{position:relative;display:flex;align-items:center;gap:14px;color:#FF6B00}
+.hx-co-title h1{margin:0;color:#031B3D;font-size:32px}.hx-co-title p{margin:2px 0 0;color:#475467}
+.hx-steps{position:relative;list-style:none;display:flex;justify-content:space-between;gap:10px;margin:22px 0 0;padding:0;counter-reset:s}
+.hx-steps li{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;color:#667085;white-space:nowrap}
+.hx-steps li:not(:last-child):after{content:"";flex:1;height:2px;background:#DDE4EC;margin-left:6px}
+.hx-steps li span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#C9D3DF;color:#fff;font-size:14px;flex:none}
+.hx-steps li.is-done{color:#031B3D}.hx-steps li.is-done span{background:#138A36}.hx-steps li.is-done:after{background:#138A36}
+.hx-steps li.is-on{color:#031B3D}.hx-steps li.is-on span{background:#FF6B00}
+@media (max-width:767px){.hx-steps li{font-size:0;gap:4px}.hx-steps li span{font-size:13px}.hx-co-title h1{font-size:24px}}
+html body .yd-checkout .yd-co-card{border-radius:14px!important;border:1px solid #DDE4EC!important;box-shadow:none!important}
+html body .yd-checkout .yd-co-card .yd-csum-title svg{color:#FF6B00}
+html body .yd-checkout .yd-csum .yd-csum-title{background:#031B3D;color:#fff!important;margin:-20px -20px 14px!important;padding:16px 20px!important}
+html body .yd-checkout .yd-ship-opts label:has(input:checked){border-color:#FF6B00!important;background:#FFF3EA!important}
+html body .yd-checkout .yd-btn-orange{border-radius:10px!important}
+
+/* ---------- Account ---------- */
+html body .ya-nav a.is-on{background:#FF6B00!important;color:#fff!important}
+html body .ya-nav a.is-on svg{color:#fff!important}
+/* v5 fixes */
+.hx-pt-home .hx-band{display:none}
+html body .hx-news-card{padding:24px 28px 24px 110px!important}
+html body .hx-news-card:after{right:auto;left:26px}
+html body .hx-news .yd-news-ic{display:none!important}
+@media (max-width:767px){html body .hx-news-card{padding:84px 18px 22px!important}html body .hx-news-card:after{left:50%;top:14px;bottom:auto;transform:translateX(-50%)}}
+html body .ys-pdp .ys-pdp-ship .yd-trust{display:none!important}
+html body .ys-pdp .yd-tabs-nav button{flex:none!important}
+html body .yd .yd-offers{margin-left:auto;flex:none}
+html body .hx-news-card{box-sizing:border-box!important}
+html body .hx-cbanner .ys-cbanner-inner{padding-top:30px!important;padding-bottom:70px!important;padding-left:var(--yd-gutter,20px)!important;padding-right:var(--yd-gutter,20px)!important}
+html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:24px 28px 24px 112px!important}
+@media (max-width:767px){html body .yd-news.hx-news .yd-wrap.hx-news-card{padding:86px 18px 22px!important}}

@@ -123,7 +123,7 @@ function Header({ s }) {
             </ul>
           </div>
           <MenuRow menu={menu} />
-          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}><Icon name="tag" size={22} /> {s.offers_label}</a> : null}
+          {s.offers_label ? <a className="yd-offers" href={s.offers_link && s.offers_link !== '#' ? s.offers_link : '/pages/offers'}><Icon name="flame" size={18} /> {/offer/i.test(s.offers_label) ? 'Deals' : s.offers_label}</a> : null}
         </div>
       </nav>
     </header>
@@ -188,11 +188,14 @@ function SearchBox({ s }) {
     const t = setTimeout(async () => setRes(await api(`/suggest?q=${encodeURIComponent(q)}`)), 180);
     return () => clearTimeout(t);
   }, [q]);
-  const submit = (e) => { e.preventDefault(); setOpen(false); if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`); };
+  const [cat, setCat] = useState('');
+  const cats = (layout.menu || []).map((l) => ({ title: l.title, handle: (String(l.url || '').match(/\/collections\/([^/?#]+)/) || [])[1] })).filter((c) => c.handle && c.handle !== 'all');
+  const submit = (e) => { e.preventDefault(); setOpen(false); if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}${cat ? `&cat=${encodeURIComponent(cat)}` : ''}`); };
   const pops = String(s.popular_searches || '').split(',').map((x) => x.trim()).filter(Boolean);
   return (
     <div className="yd-search-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => setOpen(false), 150); }}>
       <form action="/search" method="get" role="search" className="yd-search" autoComplete="off" onSubmit={submit}>
+        {cats.length ? <label className="yd-search-cat"><span className="sr-only">Category</span><select name="cat" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Search in category"><option value="">All Categories</option>{cats.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}</select><Icon name="chevron" size={14} /></label> : null}
         <input type="search" name="q" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={s.search_placeholder || 'Search for products, brands and more…'} aria-label="Search" />
         <button type="submit" aria-label="Search"><Icon name="search" size={26} /></button>
       </form>
@@ -662,8 +665,10 @@ function Footer({ s, blocks }) {
             ))}
           </div>
         </div>
+        <span className="hx-wave" aria-hidden="true" />
         <div className="yd-bottom"><div className="yd-wrap yd-bottom-row"><span>{String(s.copyright || `© [year] ${layout.store.name}. All rights reserved.`).replace('[year]', yr)}</span>
           {s.show_payment !== false ? <div className="yd-pay yd-pay-desk"><span>{s.accept_label || 'We Accept'}</span><PayIcons list={s.payment_list} /></div> : null}
+          <span className="hx-eu"><span className="hx-eu-stars" aria-hidden="true" />Delivering Across Europe</span>
         </div></div>
       </footer>
     </>

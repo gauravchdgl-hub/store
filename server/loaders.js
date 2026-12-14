@@ -224,7 +224,8 @@ export async function loadPage(path, query, ctx, user) {
   }
   if (path === '/search') {
     const q = String(query.q || '').slice(0, 100);
-    const list = q ? await listingData({ q }, query, ctx) : null;
+    const sc = query.cat ? await cat.categoryByHandle(String(query.cat).slice(0, 120)) : null;
+    const list = q ? await listingData(sc ? { q, categoryId: sc.id } : { q }, query, ctx) : null;
     return { type: 'search', q, list, popular: [], main: withDefaults(template('collection')[0] || { type: 'yd-main-collection', settings: {} }), seo: seo({ title: q ? `Search: ${q}` : 'Search', description: '', path, noindex: true }) };
   }
   if ((m = path.match(/^\/(?:pages|policies)\/([^/]+)$/))) {
