@@ -189,9 +189,11 @@ export async function loadPage(path, query, ctx, user) {
     const pm = ruleMult(ctx, p.brand_id || p.brand?.id, p.category_id);
     const variants = p.variants.map((v) => ({ id: v.id, title: v.title, options: [v.option1, v.option2, v.option3].filter((x) => x != null && x !== ''), sku: v.sku, available: v.available, stock: v.track && !v.continue_selling ? v.stock : null, image: v.image, price: showPrice(v.price, ctx, p.tax_class, pm), compare: v.compare_at && v.compare_at > v.price ? showPrice(v.compare_at, ctx, p.tax_class, pm) : null }));
     const related = p.category_id ? await cat.productCards('p.category_id = ? AND p.id <> ?', [p.category_id, p.id], 'p.sold DESC, p.id DESC', 8) : [];
+    if (related.length < 6) { const more = await cat.productCards('p.available = 1 AND p.id <> ?', [p.id], 'p.sold DESC, p.id DESC', 10); for (const m of more) if (related.length < 8 && !related.some((r) => r.id === m.id)) related.push(m); }
     const main = template('product').map(withDefaults);
     const url = `/products/${p.handle}`;
-    const first = variants.find((v) => v.available) || variants[0];
+    let pinfo = {}; try { pinfo = typeof p.info === 'string' ? JSON.parse(p.info || '{}') : (p.info || {}); } catch { /* */ }
+    const first = (pinfo.default_option && variants.find((v) => v.title === pinfo.default_option && v.available)) || variants.find((v) => v.available) || variants[0];
     const desc = p.seo_description || p.info.subtitle || stripHtml(p.body_html)
       || `Buy ${p.title}${p.brand ? ` by ${p.brand.name}` : ''} online at ${s.store_name}. Authentic Indian products, shipped worldwide.`;
     const ld = {

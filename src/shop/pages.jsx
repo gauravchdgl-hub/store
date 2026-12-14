@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AddressInput } from './places.jsx';
 import { Icon, Flag, Mark, Html, nl2br, Img, SecHead, Slider, ProductCard, Crumbs, Stars, asset, pic, useApp, useMoney, api, track, eid, visitId } from './ui.jsx';
 import { Sections, Section, PayIcons, DsHero, DsPromos } from './sections.jsx';
+import { convert } from '../shared/price.js';
 import { SALE, PAYMENT_STATUSES } from '../shared/order-status.js';
 
 const HL_ICON = [[/wheat|grain|atta|flour|rice/i, 'wheat'], [/preserv|chemical|additive|artificial|paraben/i, 'flask'], [/fib|natural|herbal|organic|ayur|veg|plant/i, 'leaf'], [/trust|brand|genuine|authentic|quality/i, 'checkcircle']];
@@ -308,22 +309,15 @@ export function Brands({ page }) {
 }
 
 // ================= product =================
-function DeliveryBox({ ctx, money }) {
+
+function deliveryWhen(ctx) {
   const n = String(ctx.deliveryDays || '').match(/(\d+)\D+(\d+)?/);
-  let when = ctx.deliveryDays || 'International shipping';
-  if (n) {
-    const add = (d) => { const t = new Date(); let k = 0; while (k < d) { t.setDate(t.getDate() + 1); if (t.getDay() % 6) k += 1; } return t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
-    const a = Number(n[1]), b = Number(n[2] || n[1]);
-    when = a === b ? `Get it by ${add(a)}` : `Get it by ${add(a)} – ${add(b)}`;
-  }
-  return (
-    <div className="hx-dbox">
-      <span className="hx-dbox-ic"><Icon name="truck" size={30} /></span>
-      <div><b>Delivery to {ctx.countryName}</b><span>{when}</span></div>
-      {ctx.freeOver > 0 ? <div className="hx-dbox-free"><em>FREE</em><small>on orders over {money(ctx.freeOver * ctx.fx)}</small></div> : null}
-    </div>
-  );
+  if (!n) return ctx.deliveryDays || 'Fast delivery across Europe';
+  const add = (d) => { const t = new Date(); let k = 0; while (k < d) { t.setDate(t.getDate() + 1); if (t.getDay() % 6) k += 1; } return t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const a = Number(n[1]), b = Number(n[2] || n[1]);
+  return a === b ? <>Get it by <b>{add(a)}</b></> : <>Get it by <b>{add(a)} – {add(b)}</b></>;
 }
+const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 export function Product({ page }) {
   const { cart, layout, wishlist } = useApp();
@@ -336,138 +330,144 @@ export function Product({ page }) {
   const [img, setImg] = useState(0);
   const [tab, setTab] = useState('desc');
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [alertBox, setAlertBox] = useState({ open: false, email: layout.customer?.email || '', done: false, err: '' });
+  const [shared, setShared] = useState(false);
   const v = page.variants.find((x) => x.id === vid) || page.variants[0];
   const images = p.images.length ? p.images : [{ url: '', alt: p.title }];
   const off = v.compare && v.compare > v.price ? Math.round(((v.compare - v.price) * 100) / v.compare) : 0;
   const info = p.info || {};
   const single = (p.optionNames || []).length <= 1;
-  useEffect(() => { track('ViewContent', { content_ids: [String(p.id)], content_type: 'product', content_name: p.title, value: v.price, currency: layout.ctx.currency }); }, [p.id]);
+  const ctx = layout.ctx;
+  useEffect(() => { track('ViewContent', { content_ids: [String(p.id)], content_type: 'product', content_name: p.title, value: v.price, currency: ctx.currency }); }, [p.id]);
   useEffect(() => { if (v.image) { const i = images.findIndex((x) => x.url === v.image); if (i > -1) setImg(i); } }, [vid]);
+  useEffect(() => { if (!zoom) return; const k = (e) => e.key === 'Escape' && setZoom(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [zoom]);
   const selectOpt = (oi, value) => {
     const want = [...(v.options || [])]; want[oi] = value;
     const m = page.variants.find((x) => x.options.every((o, k) => o === want[k])) || page.variants.find((x) => x.options[oi] === value);
     if (m) { setVid(m.id); try { history.replaceState(history.state, '', `?variant=${m.id}`); } catch { /* */ } }
   };
   const add = async (now) => { setBusy(true); await cart.add(v.id, qty, { id: p.id, title: p.title, price: v.price }, !now); setBusy(false); if (now) location.href = '/checkout'; };
-  const wa = String(s.wa_number || layout.store.whatsapp || '').replace(/\D/g, '');
-  const waMsg = String(blocks.find((b) => b.type === 'whatsapp')?.settings.wa_message || "Hi, I'm interested in [product]. Can you please provide more details?").replace(/\[product\]|\[Product Name\]/g, p.title);
+  const share = async () => { const url = location.href.split('?')[0]; try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 2000); } } catch { /* cancelled */ } };
+  const priceAlert = async (e) => { e.preventDefault(); const r = await api('/newsletter', { email: alertBox.email, source: `price-alert:${p.handle}`.slice(0, 40) }); setAlertBox(r.error ? { ...alertBox, err: r.error } : { ...alertBox, done: true, err: '' }); };
   const hl = info.highlights ? info.highlights.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0]) : blocks.filter((b) => b.type === 'highlight').map((b) => [b.settings.title, b.settings.text, b.settings.icon]);
   const reviews = info.reviews ? info.reviews.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0]) : [];
-  const kp = info.key_points ? info.key_points.split('\n').map((x) => x.trim()).filter(Boolean) : [];
-  const tabs = [['desc', 'Description'], info.ingredients && ['ing', 'Ingredients'], info.nutrition_facts && ['nut', 'Nutrition Facts'], info.how_to_use && ['use', 'How to Use'], info.specifications && ['spec', 'Specifications'], ['rev', `Reviews${p.ratingCount ? ` (${p.ratingCount})` : ''}`]].filter(Boolean);
-  const trust = blocks.filter((b) => b.type === 'trust');
+  const qa = info.qa ? info.qa.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0] && x[1]) : [];
+  const kp = lines(info.key_points);
+  const tabs = [['desc', 'Description'], info.ingredients && ['ing', 'Ingredients'], info.nutrition_facts && ['nut', 'Nutritional Information'], info.how_to_use && ['use', 'How to Use'], info.specifications && ['spec', 'Specifications'], ['rev', `Reviews${p.ratingCount ? ` (${Number(p.ratingCount).toLocaleString('en')})` : ''}`], qa.length && ['qa', 'Q&A']].filter(Boolean);
+  const descImg = pic(s.desc_image) || '';
+  const logo = !descImg && pic(layout.store.logo) ? pic(layout.store.logo) : '';
+  const sold = p.sold >= 1000 ? `${(Math.floor(p.sold / 1000) * 1000).toLocaleString('en')}+` : p.sold >= 100 ? `${Math.floor(p.sold / 100) * 100}+` : p.sold;
+  const stockLeft = v.available && v.stock != null && v.stock > 0 && v.stock < 15;
+  const kv = (t) => lines(t).filter((l) => l.includes(':')).map((l) => [l.split(':')[0].trim(), l.split(':').slice(1).join(':').trim()]);
   return (
-    <div className="yd yd-pdp ys-pdp">
-      <div className="yd-wrap">
-        <Crumbs items={[...page.trail.slice(0, 2).map((t) => ({ title: t.title, url: `/collections/${t.handle}` })), { title: p.title }]} />
-        <div className="yd-pdp-top ys-pdp-top">
-          <div className="ys-pdp-left">
-            <div className={`yd-gallery${images.length > 1 ? '' : ' is-single'}`}>
-              <div className="yd-gallery-thumbs">{images.length > 1 && images.map((im, i) => <button type="button" key={i} className={`yd-thumb${i === img ? ' is-active' : ''}`} aria-label={`Media ${i + 1}`} onClick={() => setImg(i)}><Img src={im.url} w={160} alt="" /></button>)}</div>
-              <div className="yd-gallery-main">
-                <button type="button" className={`hx-img-wish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label="Add to wishlist" onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={22} /></button>
-                {images.map((im, i) => <div className={`yd-gallery-slide${i === img ? ' is-active' : ''}`} key={i}>{im.url ? <Img src={im.url} w={1200} widths={[600, 900, 1200, 1600]} sizes="(min-width:990px) 50vw, 100vw" alt={(im.alt || p.title).split('#')[0]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} /> : <img src={asset('yd-product-1.jpg')} alt="" />}</div>)}
-                {images.length > 1 ? <><button type="button" className="yd-gallery-nav prev" aria-label="Previous" onClick={() => setImg((img - 1 + images.length) % images.length)}>‹</button><button type="button" className="yd-gallery-nav next" aria-label="Next" onClick={() => setImg((img + 1) % images.length)}>›</button></> : null}
+    <div className="ds-pdp">
+      <div className="ds-wrap">
+        <nav className="ds-crumbs" aria-label="Breadcrumb"><a href="/"><Icon name="home" size={15} /> Home</a>{page.trail.map((t) => <React.Fragment key={t.handle}><Icon name="chevron" size={12} /><a href={`/collections/${t.handle}`}>{t.title}</a></React.Fragment>)}<Icon name="chevron" size={12} /><span>{p.title}{v.options?.[0] && !/default/i.test(v.options[0]) && single ? ` – ${v.options[0]}` : ''}</span></nav>
+        <div className="ds-pdp-top">
+          <div className="ds-pdp-left">
+            <div className={`ds-gal${images.length > 1 ? '' : ' is-single'}`}>
+              {images.length > 1 ? <div className="ds-thumbs">{images.map((im, i) => <button type="button" key={i} className={i === img ? 'is-on' : ''} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)}><Img src={im.url} w={160} alt="" /></button>)}</div> : null}
+              <div className="ds-gmain">
+                <button type="button" className={`ds-gwish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label="Add to wishlist" onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={22} /></button>
+                {images.map((im, i) => <div className={`ds-gslide${i === img ? ' is-on' : ''}`} key={i}>{im.url ? <Img src={im.url} w={1000} widths={[500, 800, 1000, 1400]} sizes="(min-width:990px) 40vw, 100vw" alt={(im.alt || p.title).split('#')[0]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} /> : <img src={asset('yd-product-1.jpg')} alt="" />}</div>)}
+                {images[img]?.url ? <button type="button" className="ds-gzoom" aria-label="View full image" onClick={() => setZoom(true)}><Icon name="search" size={18} /></button> : null}
+                {images.length > 1 ? <div className="ds-gdots">{images.map((_, i) => <button type="button" key={i} className={i === img ? 'is-on' : ''} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)} />)}</div> : null}
               </div>
-              {images.length > 1 ? <div className="yd-gallery-dots">{images.map((_, i) => <button type="button" key={i} className={i === img ? 'is-active' : ''} aria-label={`Image ${i + 1}`} onClick={() => setImg(i)} />)}</div> : null}
             </div>
-            {hl.length ? <div className={`yd-hl ys-hl${info.highlights ? ' has-product-hl' : ''}`}>{hl.map((h, i) => <div className="yd-hl-item" key={i}><Icon name={hlIcon(h[0], h[2], i)} size={30} /><div><strong>{h[0]}</strong><span>{h[1]}</span></div></div>)}</div> : null}
+            {hl.length ? <ul className="ds-hl">{hl.slice(0, 4).map((h, i) => <li key={i}><Icon name={hlIcon(h[0], h[2], i)} size={30} /><span>{h[0]}</span></li>)}</ul> : null}
           </div>
-          <div className="yd-info">
-            {s.show_vendor !== false && p.brand ? <a className="yd-vendor" href={`/pages/brand/${p.brand.handle}`}>{p.brand.name}</a> : null}
-            <h1 className="yd-info-title">{p.title}</h1>
-            {info.subtitle ? <p className="yd-info-sub">{info.subtitle}</p> : null}
-            <div className="hx-rate-row">{p.rating ? <a href="#yd-reviews" className="yd-stars ys-info-rating"><Stars value={p.rating} size={18} cls="" /><b>{Number(p.rating).toFixed(1)}</b>{p.ratingCount ? <small>({p.ratingCount} Reviews)</small> : null}</a> : null}
-            {p.sold > 0 || p.rating ? <div className="hx-pdp-meta">{p.sold > 0 ? <span>{p.sold >= 1000 ? `${Math.floor(p.sold / 1000)},000+` : p.sold >= 100 ? `${Math.floor(p.sold / 100) * 100}+` : p.sold} sold</span> : null}{p.sold >= 50 ? <b className="hx-best">Bestseller</b> : null}</div> : null}</div>
-            <div className="yd-info-price"><b>{money(v.price)}</b>{off > 0 ? <s>{money(v.compare)}</s> : null}{off > 0 ? <span className="yd-offpill">Save {off}%</span> : null}</div>
-            <p className="yd-info-tax">{layout.ctx.taxIncluded ? `Inclusive of ${layout.ctx.taxLabel}` : `${layout.ctx.taxLabel} calculated at checkout`} · {layout.ctx.countryName}</p>
-            <form className="yd-form" onSubmit={(e) => { e.preventDefault(); add(false); }}>
+          <div className="ds-pdp-info">
+            {s.show_vendor !== false && p.brand ? <a className="ds-brandpill" href={`/pages/brand/${p.brand.handle}`}>{p.brand.name}</a> : null}
+            <h1>{p.title}{v.options?.[0] && !/default/i.test(v.options[0]) && single && !p.title.toLowerCase().includes(String(v.options[0]).toLowerCase()) ? ` – ${v.options[0]}` : ''}</h1>
+            {info.subtitle ? <p className="ds-pdp-sub">{info.subtitle}</p> : null}
+            {p.rating || p.sold > 0 ? (
+              <div className="ds-raterow">
+                {p.rating ? <a href="#ds-tabs" onClick={() => setTab('rev')} className="ds-rate"><Stars value={p.rating} size={17} cls="ds-stars" /><b>{Number(p.rating).toFixed(1)}</b>{p.ratingCount ? <span>({Number(p.ratingCount).toLocaleString('en')} Reviews)</span> : null}</a> : null}
+                {p.sold > 0 ? <span className="ds-sold">{sold} Sold</span> : null}
+                {p.sold >= 50 ? <em className="ds-best">Bestseller</em> : null}
+              </div>
+            ) : null}
+            <div className="ds-price"><b>{money(v.price)}</b>{off > 0 ? <s>{money(v.compare)}</s> : null}{off > 0 ? <em>Save {off}%</em> : null}</div>
+            <p className="ds-taxline">{ctx.taxIncluded ? 'Incl. of all taxes' : `${ctx.taxLabel || 'Tax'} calculated at checkout`}</p>
+            <form className="ds-buyform" onSubmit={(e) => { e.preventDefault(); add(false); }}>
               {page.variants.length > 1 ? (p.optionNames.length ? p.optionNames : ['Size']).map((name, oi) => {
                 const values = [...new Set(page.variants.map((x) => x.options[oi]).filter(Boolean))].filter((x) => !/offer/i.test(x));
                 return (
-                  <div className="yd-opt" key={oi}><div className="yd-opt-label">{name}: <b>{v.options[oi]}</b></div>
-                    <div className="yd-opt-pills" role="radiogroup" aria-label={name}>{values.map((val) => {
-                      // the variant this pill leads to, keeping the other choices (e.g. 1 kg + Pack of 2)
+                  <div className="ds-opt" key={oi}><p className="ds-lbl2">{name}: <span>{v.options[oi]}</span></p>
+                    <div className="ds-pills" role="radiogroup" aria-label={name}>{values.map((val) => {
                       const want = [...(v.options || [])]; want[oi] = val;
                       const pv = page.variants.find((x) => x.options.every((o, k) => o === want[k]));
-                      const na = !pv; // this combination does not exist
-                      return <button type="button" role="radio" aria-checked={v.options[oi] === val} key={val} className={`yd-pill${v.options[oi] === val ? ' is-active' : ''}${pv && !pv.available ? ' is-soldout' : ''}${na ? ' is-na' : ''}`} onClick={() => selectOpt(oi, val)}><strong>{val}</strong>{pv && (single || pv.price !== v.price) ? <small>{money(pv.price)}</small> : null}</button>;
+                      return <button type="button" role="radio" aria-checked={v.options[oi] === val} key={val} className={`${v.options[oi] === val ? 'is-on' : ''}${pv && !pv.available ? ' is-out' : ''}${!pv ? ' is-na' : ''}`} onClick={() => selectOpt(oi, val)}><span>{val}</span>{pv && (single || pv.price !== v.price) ? <small>{money(pv.price)}</small> : null}</button>;
                     })}</div>
                   </div>
                 );
               }) : null}
-              <div className="yd-qtyrow">
-                <div><div className="yd-opt-label">Quantity</div><div className="yd-qty"><button type="button" aria-label="Decrease" onClick={() => setQty(Math.max(1, qty - 1))}>−</button><input type="number" value={qty} min="1" aria-label="Quantity" onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} /><button type="button" aria-label="Increase" onClick={() => setQty(qty + 1)}>+</button></div></div>
-                <div className="yd-stock">{v.available ? <><span className="ok"><Icon name="check" size={16} /> In Stock</span> {v.stock != null && v.stock < 15 ? <span className="hx-left"><Icon name="flame" size={16} /> Only {v.stock} left!</span> : <span>{s.ready_text || 'Ready to Ship'}</span>}</> : <span className="no">Out of Stock</span>}</div>
-              </div>
-              <div className="yd-buy">
-                <button type="submit" className="yd-btn yd-buy-cart" disabled={!v.available || busy}><Icon name="cart" size={20} /> <span>{v.available ? (busy ? 'Adding…' : 'Add to Cart') : 'Sold Out'}</span></button>
-                {s.show_buy_now !== false ? <button type="button" className="yd-btn yd-buy-now" disabled={!v.available || busy} onClick={() => add(true)}><Icon name="bolt" size={18} /> Buy Now</button> : null}
-                <button type="button" className={`yd-buy-wish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label="Add to wishlist" onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={24} /></button>
-              </div>
-            </form>
-            <div className="hx-pdp-acts">
-              <button type="button" className={wishlist.has(p.handle) ? 'is-on' : ''} onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={18} /> {wishlist.has(p.handle) ? 'In Wishlist' : 'Add to Wishlist'}</button>
-              <button type="button" onClick={async () => { const url = location.href.split('?')[0]; try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); alert('Link copied'); } } catch { /* cancelled */ } }}><Icon name="share" size={18} /> Share</button>
-            </div>
-            {s.show_trust && trust.length ? <div className="yd-trust ys-trust">{trust.map((b, i) => <div className="yd-trust-item" key={i}><Icon name={b.settings.icon} size={30} /><div><strong>{b.settings.title}</strong><span>{b.settings.text}</span></div></div>)}</div> : null}
-            <div className="ys-pdp-ship">
-              <DeliveryBox ctx={layout.ctx} money={money} />
-              <div className="yd-trust ys-trust">
-                <div className="yd-trust-item"><Icon name="plane" size={30} /><div><strong>Ships to {layout.ctx.countryName}</strong><span>{layout.ctx.deliveryDays ? `Estimated ${layout.ctx.deliveryDays}` : 'International shipping'}</span></div></div>
-                {layout.ctx.freeOver > 0 ? <div className="yd-trust-item"><Icon name="truck" size={30} /><div><strong>Free shipping</strong><span>on orders over {money(layout.ctx.freeOver * layout.ctx.fx)}</span></div></div> : null}
-                <div className="yd-trust-item"><Icon name="returns" size={30} /><div><strong>Easy Returns</strong><span>Subject to policy</span></div></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="yd-pdp-body">
-          <div className="yd-tabs">
-            <div className="yd-tabs-nav" role="tablist">{tabs.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'is-active' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-            <div className={`yd-tabs-panel${tab === 'desc' ? ' is-active' : ''}`}>
-              <div className="hx-about"><div className="hx-about-text">
-              <h3 className="ys-desc-h">{s.desc_title && !/product description/i.test(s.desc_title) ? s.desc_title : 'About this Product'}</h3>
-              <Html className="rte yd-desc-text" html={p.body} />
-              {kp.length ? <div className="yd-desc-row"><ul className="yd-checks">{kp.map((k, i) => <li key={i}>{k}</li>)}</ul></div> : null}
-              </div><div className="hx-about-banner"><img src={asset('ds-pdp-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" /></div></div>
-            </div>
-            {info.ingredients ? <div className={`yd-tabs-panel${tab === 'ing' ? ' is-active' : ''}`}><h3>{s.ing_title || 'Ingredients'}</h3><div className="rte yd-desc-text">{nl2br(info.ingredients)}</div></div> : null}
-            {info.nutrition_facts ? <div className={`yd-tabs-panel${tab === 'nut' ? ' is-active' : ''}`}><h3>Nutrition Facts</h3><div className="rte yd-desc-text">{nl2br(info.nutrition_facts)}</div></div> : null}
-            {info.how_to_use ? <div className={`yd-tabs-panel${tab === 'use' ? ' is-active' : ''}`}><h3>How to Use</h3><div className="rte yd-desc-text">{nl2br(info.how_to_use)}</div></div> : null}
-            {info.specifications ? <div className={`yd-tabs-panel${tab === 'spec' ? ' is-active' : ''}`}><h3>{s.spec_title || 'Specifications'}</h3><table className="yd-spec"><tbody>{info.specifications.split('\n').filter((l) => l.includes(':')).map((l, i) => <tr key={i}><th>{l.split(':')[0].trim()}</th><td>{l.split(':').slice(1).join(':').trim()}</td></tr>)}</tbody></table></div> : null}
-            <div className={`yd-tabs-panel${tab === 'rev' ? ' is-active' : ''}`} id="yd-reviews"><h3>{s.rev_title || 'Customer Reviews'}</h3>
-              {reviews.length ? <div className="yd-revlist">{reviews.map((r, i) => <div className="yd-rev" key={i}><div className="yd-rev-head"><span className="yd-rev-av">{r[0].split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span><div><b>{r[0]}</b><div className="yd-rev-meta"><span className="yd-stars">{[1, 2, 3, 4, 5].map((k) => <span key={k} className={k > (Number(r[1]) || 5) ? 'off' : ''}><Icon name="star" size={15} /></span>)}</span>{String(r[4] || '').toLowerCase() !== 'no' ? <em>✔ Verified Purchase</em> : null}</div></div><time>{r[2]}</time></div><p>{r[3]}</p></div>)}</div> : <p className="yd-desc-text">{s.no_reviews || 'No reviews yet.'}</p>}
-            </div>
-          </div>
-          <aside className="yd-side ys-side">
-            {wa ? (
-              <div className="ys-wa-card">
-                <span className="ys-wa-ic" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 34 34"><circle cx="17" cy="17" r="17" fill="#25d366" /><path fill="#fff" d="M17 8.2a8.7 8.7 0 0 0-7.5 13.2L8.3 25.8l4.5-1.2A8.7 8.7 0 1 0 17 8.2Zm0 15.9a7.2 7.2 0 0 1-3.7-1l-.3-.2-2.6.7.7-2.6-.2-.3A7.2 7.2 0 1 1 17 24.1Zm4-5.4c-.2-.1-1.3-.6-1.5-.7-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a5.9 5.9 0 0 1-2.9-2.6c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.6 2.6 0 0 0-.8 1.9 4.5 4.5 0 0 0 1 2.4 10.3 10.3 0 0 0 4 3.5c1.5.6 2 .7 2.8.6a2.3 2.3 0 0 0 1.5-1.1 1.9 1.9 0 0 0 .1-1.1c0-.1-.2-.2-.4-.3Z" /></svg></span>
-                <div className="ys-wa-text"><b>Have a question about this product?</b><span>Get instant help from our team on WhatsApp.</span></div>
-                <a className="ys-wa-btn" href={`https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <Icon name="arrow" size={18} /></a>
-              </div>
-            ) : null}
-            {p.brand ? (
-              <div className="yd-side-brand ys-brandcard">
-                <div className="ys-side-title"><Mark size={20} />Brand</div>
-                <div className="ys-brandcard-row">
-                  {p.brand.about || p.brand.banner ? <div className="ys-brandcard-img" style={{ backgroundImage: `url('${p.brand.about || p.brand.banner}')` }} role="img" aria-label={p.brand.name} /> : null}
-                  <div className="ys-brandcard-info">
-                    <div className={`ys-brandcard-logo${p.brand.logo ? '' : ' is-fallback'}`}>{p.brand.logo ? <Img src={p.brand.logo} w={600} alt={p.brand.name} /> : <img className="yd-brand-fallback" src={asset('yd-logo.png')} alt="" />}</div>
-                    <div className="yd-side-brandname">{p.brand.name}</div>
-                    {p.brand.description ? <p className="yd-side-branddesc">{p.brand.description.replace(/<[^>]+>/g, '').split(' ').slice(0, 26).join(' ')}</p> : null}
-                    <a className="ys-brandcard-link" href={`/pages/brand/${p.brand.handle}`}>View All {p.brand.name} Products <Icon name="arrow" size={16} /></a>
-                  </div>
+              <div className="ds-qtyrow">
+                <p className="ds-lbl2">Quantity:</p>
+                <div className="ds-qtyline">
+                  <div className="ds-qty"><button type="button" aria-label="Decrease" onClick={() => setQty(Math.max(1, qty - 1))}><Icon name="minus" size={18} /></button><input type="number" value={qty} min="1" aria-label="Quantity" onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} /><button type="button" aria-label="Increase" onClick={() => setQty(qty + 1)}><Icon name="plus" size={18} /></button></div>
+                  {v.available ? <span className="ds-instock"><Icon name="checkcircle" size={18} /> In Stock</span> : <span className="ds-outstock">Out of Stock</span>}
+                  {stockLeft ? <span className="ds-left"><Icon name="flame" size={17} /> Only {v.stock} left!</span> : null}
                 </div>
               </div>
+              <div className="ds-buybtns">
+                <button type="submit" className="ds-addcart" disabled={!v.available || busy}><Icon name="cart" size={22} /> {v.available ? (busy ? 'Adding…' : 'Add to Cart') : 'Sold Out'}</button>
+                {s.show_buy_now !== false ? <button type="button" className="ds-buynow" disabled={!v.available || busy} onClick={() => add(true)}><Icon name="bolt" size={20} /> Buy Now</button> : null}
+              </div>
+            </form>
+            <div className="ds-pacts">
+              <button type="button" className={wishlist.has(p.handle) ? 'is-on' : ''} onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={19} /> {wishlist.has(p.handle) ? 'In Wishlist' : 'Add to Wishlist'}</button>
+              <button type="button" onClick={share}><Icon name="share" size={19} /> {shared ? 'Link copied' : 'Share'}</button>
+              <button type="button" onClick={() => setAlertBox({ ...alertBox, open: !alertBox.open })} aria-expanded={alertBox.open}><Icon name="bell" size={19} /> Price Alert</button>
+            </div>
+            {alertBox.open ? (
+              <form className="ds-palert" onSubmit={priceAlert}>
+                {alertBox.done ? <p className="ds-palert-ok"><Icon name="checkcircle" size={18} /> Done! We'll email you when the price of this product drops.</p> : <>
+                  <p>Get an email when the price drops.</p>
+                  <div><input type="email" required placeholder="Your email address" value={alertBox.email} onChange={(e) => setAlertBox({ ...alertBox, email: e.target.value })} aria-label="Email for price alert" /><button type="submit">Notify Me</button></div>
+                  {alertBox.err ? <small className="ds-err">{alertBox.err}</small> : null}</>}
+              </form>
             ) : null}
-            {s.why_title ? <div className="yd-side-why"><h4>{s.why_title}</h4><ul className="yd-checks yd-checks-plain">{String(s.why_list || '').split('\n').filter(Boolean).map((w, i) => <li key={i}>{w}</li>)}</ul></div> : null}
-          </aside>
+            <div className="ds-dbox">
+              <Icon name="truck" size={34} />
+              <div><b>Delivery to {ctx.countryName}</b><span>{deliveryWhen(ctx)}</span></div>
+              {ctx.freeOver > 0 ? <div className="ds-dbox-free"><em>FREE</em><small>on orders over {money(convert(ctx.freeOver, ctx))}</small></div> : null}
+            </div>
+          </div>
+        </div>
+        <div className="ds-ptabs" id="ds-tabs">
+          <div className="ds-ptabs-nav" role="tablist">{tabs.map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+          {tab === 'desc' ? (
+            <div className="ds-pdesc">
+              <div className="ds-pdesc-text">
+                <h2>About this Product</h2>
+                <Html className="ds-rte" html={p.body} />
+                {kp.length ? <ul className="ds-checks">{kp.map((k, i) => <li key={i}><Icon name="checkcircle" size={20} />{k}</li>)}</ul> : null}
+              </div>
+              <div className={`ds-pdesc-img${logo ? ' is-logo' : ''}`}>{descImg ? <img src={descImg} alt="" loading="lazy" /> : logo ? <img src={logo} alt={layout.store.name} loading="lazy" /> : <img src={asset('ds-pdp-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" />}</div>
+            </div>
+          ) : null}
+          {tab === 'ing' ? <div className="ds-ppanel"><h2>Ingredients</h2><div className="ds-rte">{nl2br(info.ingredients)}</div></div> : null}
+          {tab === 'nut' ? <div className="ds-ppanel"><h2>Nutritional Information</h2>{kv(info.nutrition_facts).length ? <table className="ds-spec"><tbody>{kv(info.nutrition_facts).map(([a, b], i) => <tr key={i}><th>{a}</th><td>{b}</td></tr>)}</tbody></table> : <div className="ds-rte">{nl2br(info.nutrition_facts)}</div>}</div> : null}
+          {tab === 'use' ? <div className="ds-ppanel"><h2>How to Use</h2><div className="ds-rte">{nl2br(info.how_to_use)}</div></div> : null}
+          {tab === 'spec' ? <div className="ds-ppanel"><h2>Specifications</h2><table className="ds-spec"><tbody>{kv(info.specifications).map(([a, b], i) => <tr key={i}><th>{a}</th><td>{b}</td></tr>)}</tbody></table></div> : null}
+          {tab === 'rev' ? (
+            <div className="ds-ppanel"><h2>Customer Reviews</h2>
+              {p.rating ? <div className="ds-revsum"><b>{Number(p.rating).toFixed(1)}</b><div><Stars value={p.rating} size={20} cls="ds-stars" /><span>Based on {Number(p.ratingCount || reviews.length).toLocaleString('en')} reviews</span></div></div> : null}
+              {reviews.length ? <ul className="ds-revs">{reviews.map((r, i) => <li key={i}><div className="ds-rev-head"><span className="ds-rev-av">{r[0].split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span><div><b>{r[0]}</b><Stars value={Number(r[1]) || 5} size={14} cls="ds-stars" /></div><time>{r[2]}</time></div><p>{r[3]}</p>{String(r[4] || '').toLowerCase() !== 'no' ? <small><Icon name="checkcircle" size={14} /> Verified Purchase</small> : null}</li>)}</ul> : <p className="ds-muted">{s.no_reviews || 'No reviews yet.'}</p>}
+            </div>
+          ) : null}
+          {tab === 'qa' ? <div className="ds-ppanel"><h2>Questions &amp; Answers</h2><ul className="ds-qa">{qa.map(([q, a], i) => <li key={i}><b><em>Q</em>{q}</b><p><em>A</em>{a}</p></li>)}</ul></div> : null}
         </div>
         {s.show_related !== false && page.related.length ? (
-          <div className="yd-related yd-products-home"><SecHead title={s.related_title || 'You May Also Like'} align="left" /><Slider trackClass="yd-products-grid">{page.related.map((r) => <ProductCard key={r.id} p={r} />)}</Slider></div>
+          <section className="ds-related">
+            <div className="ds-related-head"><h2>{s.related_title || 'You May Also Like'}</h2><a href={page.trail.length ? `/collections/${page.trail[page.trail.length - 1].handle}` : '/collections/all'}>View All <Icon name="chevron" size={14} /></a></div>
+            <Slider trackClass="yd-products-grid">{page.related.map((r) => <ProductCard key={r.id} p={r} btn="green" />)}</Slider>
+          </section>
         ) : null}
       </div>
+      {zoom ? <div className="ds-zoom" role="dialog" aria-modal="true" onClick={() => setZoom(false)}><button type="button" aria-label="Close"><Icon name="close" size={26} /></button><img src={pic(images[img].url)} alt={p.title} /></div> : null}
       <Sections list={page.sections.filter((x) => x.type !== 'yd-main-product')} />
     </div>
   );
