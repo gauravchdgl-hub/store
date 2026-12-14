@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+
+# local data, databases, uploads, secrets
+data/
+*.sqlite
+*.sqlite-*
+*.db
+.secret
+
+# environment files (keep only the example)
+.env
+.env.*
+!.env.example
+
+# keys / credentials
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+service-account*.json
+*-firebase-adminsdk-*.json
+google-services.json
+GoogleService-Info.plist
+
+# logs, temp, OS files
+logs/
+*.log
+npm-debug.log*
+tmp/
+.tmp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# build output (Hostinger runs "npm run build" on every deploy)
+dist/
+public/build/

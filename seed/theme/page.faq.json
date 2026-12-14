@@ -1,0 +1,93 @@
+[
+ {
+  "id": "main",
+  "type": "yd-policy",
+  "settings": {
+   "intro": "<p>Find quick answers to the most common questions about orders, shipping, payments and returns.</p>",
+   "number_rows": false,
+   "menu": "policies-information"
+  },
+  "blocks": [
+   {
+    "type": "heading",
+    "settings": {
+     "text": "Orders & Shipping"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "Which countries do you ship to?",
+     "answer": "<p>We ship worldwide – choose your country at the top of the page to see prices in your currency.</p>"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "How long does delivery take?",
+     "answer": "<p>Standard shipping usually takes 4–7 business days and Express 2–3 business days after dispatch.</p>"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "How can I track my order?",
+     "answer": "<p>You will receive a tracking link by email once your order ships. You can also use our Track Order page.</p>"
+    }
+   },
+   {
+    "type": "heading",
+    "settings": {
+     "text": "Payments"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "Which payment methods do you accept?",
+     "answer": "<p>Visa, Mastercard, American Express, Discover, PayPal and other methods shown at checkout.</p>"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "Is it safe to pay on your website?",
+     "answer": "<p>Yes. All payments are processed through a secure, encrypted checkout. We never store your card details.</p>"
+    }
+   },
+   {
+    "type": "heading",
+    "settings": {
+     "text": "Returns & Refunds"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "Can I return a product?",
+     "answer": "<p>Yes, unused and unopened items can be returned within 7 days of delivery. Perishable items are not returnable.</p>"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "When will I get my refund?",
+     "answer": "<p>Refunds are processed within 3–7 business days after we receive and check the returned item.</p>"
+    }
+   },
+   {
+    "type": "heading",
+    "settings": {
+     "text": "Products"
+    }
+   },
+   {
+    "type": "faq",
+    "settings": {
+     "question": "Are your products genuine?",
+     "answer": "<p>Yes, we source 100% genuine products directly from trusted Indian brands and authorised distributors.</p>"
+    }
+   }
+  ]
+ }
+]

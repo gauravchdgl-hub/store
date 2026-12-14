@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 200" preserveAspectRatio="xMidYMax meet">
+  <!-- Desistore heritage skyline: India (left) meets Europe (right). Single-colour silhouettes, recoloured with CSS mask -->
+  <defs><mask id="hc" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="200"><rect width="1600" height="200" fill="#fff"/><g fill="#000">
+    <path d="M298 192v-34a22 22 0 0 1 44 0v34z"/>
+    <path d="M488 192v-30a8 8 0 0 1 16 0v30z"/>
+    <path d="M950 140h12v-12a6 6 0 0 0-12 0zM972 140h12v-12a6 6 0 0 0-12 0zM994 140h12v-12a6 6 0 0 0-12 0zM1016 140h12v-12a6 6 0 0 0-12 0zM1038 140h12v-12a6 6 0 0 0-12 0zM1060 140h12v-12a6 6 0 0 0-12 0z"/>
+    <path d="M950 176h12v-14a6 6 0 0 0-12 0zM972 176h12v-14a6 6 0 0 0-12 0zM994 176h12v-14a6 6 0 0 0-12 0zM1016 176h12v-14a6 6 0 0 0-12 0zM1038 176h12v-14a6 6 0 0 0-12 0zM1060 176h12v-14a6 6 0 0 0-12 0z"/>
+    <circle cx="1307" cy="84" r="9"/>
+  </g></mask></defs>
+  <g fill="#000" mask="url(#hc)">
+    <!-- ground -->
+    <rect x="0" y="192" width="1600" height="8"/>
+    <!-- ===== INDIA ===== -->
+    <!-- India Gate -->
+    <path d="M40 192V96h8V88h84v8h8v96h-36v-52a14 14 0 0 0-28 0v52z"/>
+    <rect x="52" y="78" width="76" height="10"/>
+    <rect x="66" y="66" width="48" height="12"/>
+    <rect x="78" y="58" width="24" height="8"/>
+    <!-- Qutub Minar -->
+    <path d="M172 192l7-150h14l7 150z"/>
+    <rect x="168" y="150" width="36" height="5"/><rect x="170" y="112" width="32" height="5"/><rect x="172" y="78" width="28" height="5"/><rect x="174" y="50" width="24" height="5"/>
+    <path d="M180 42l6-14 6 14z"/>
+    <!-- Taj Mahal -->
+    <rect x="232" y="72" width="7" height="120"/><path d="M229 72q6.5-12 13 0z"/><rect x="234" y="58" width="3" height="10"/>
+    <rect x="401" y="72" width="7" height="120"/><path d="M398 72q6.5-12 13 0z"/><rect x="403" y="58" width="3" height="10"/>
+    <rect x="252" y="128" width="136" height="64"/>
+    <path d="M276 128c0-30 12-46 44-62 32 16 44 32 44 62z"/>
+    <rect x="318" y="44" width="4" height="22"/><circle cx="320" cy="42" r="4"/>
+    <path d="M256 128q10-22 20 0z"/><path d="M364 128q10-22 20 0z"/>
+    
+    <!-- Charminar -->
+    <rect x="452" y="96" width="8" height="96"/><rect x="532" y="96" width="8" height="96"/>
+    <path d="M449 96q7-16 14 0z"/><path d="M529 96q7-16 14 0z"/>
+    <path d="M460 192v-74h72v74h-18v-34a18 18 0 0 0-36 0v34z"/>
+    <rect x="456" y="112" width="80" height="6"/>
+    <!-- Lotus temple -->
+    <path d="M580 192q4-46 34-70 30 24 34 70z"/>
+    <path d="M568 192q14-34 46-44 32 10 46 44z"/>
+    <!-- ===== ROUTE (centre) ===== -->
+    <path d="M690 150C760 60 840 60 910 150" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+    <path d="M792 82l26 8-26 8 4-8z"/>
+    <!-- ===== EUROPE ===== -->
+    <!-- Colosseum (Rome) -->
+    <path d="M940 192v-82q70-14 140 0v82z"/>
+    
+    <!-- Leaning Tower of Pisa -->
+    <g transform="rotate(5 1122 192)"><rect x="1108" y="70" width="28" height="122"/><rect x="1104" y="70" width="36" height="5"/><rect x="1104" y="100" width="36" height="4"/><rect x="1104" y="130" width="36" height="4"/><rect x="1104" y="160" width="36" height="4"/><rect x="1112" y="56" width="20" height="14"/></g>
+    <!-- Eiffel Tower (Paris) -->
+    <path d="M1196 192c14-40 24-80 28-120h-6v-8h6l4-40h6l4 40h6v8h-6c4 40 14 80 28 120h-20c-4-16-10-28-18-28s-14 12-18 28z"/>
+    <rect x="1206" y="128" width="40" height="7"/>
+    <rect x="1225" y="10" width="2" height="16"/>
+    <!-- Big Ben (London) -->
+    <rect x="1290" y="62" width="34" height="130"/>
+    <rect x="1286" y="62" width="42" height="6"/>
+    <path d="M1290 62l17-34 17 34z"/><rect x="1306" y="14" width="2" height="16"/>
+    
+    <!-- Brandenburg Gate (Berlin) -->
+    <rect x="1350" y="118" width="120" height="10"/>
+    <rect x="1356" y="104" width="108" height="14"/>
+    <rect x="1394" y="92" width="32" height="12"/>
+    <rect x="1354" y="128" width="10" height="64"/><rect x="1376" y="128" width="10" height="64"/><rect x="1398" y="128" width="10" height="64"/>
+    <rect x="1412" y="128" width="10" height="64"/><rect x="1434" y="128" width="10" height="64"/><rect x="1456" y="128" width="10" height="64"/>
+    <!-- Windmill (Netherlands) -->
+    <path d="M1508 192l8-74h20l8 74z"/><path d="M1514 118l12-14 12 14z"/>
+    <g transform="translate(1526 110)"><rect x="-2" y="-46" width="4" height="92" transform="rotate(30)"/><rect x="-2" y="-46" width="4" height="92" transform="rotate(120)"/></g>
+  </g>
+</svg>
