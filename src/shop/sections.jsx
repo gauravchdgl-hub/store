@@ -450,7 +450,7 @@ function Collections({ s, blocks, data }) {
             const demo = DEMO(t.title || '', 'col') || (i < 4 ? `yd-col-${i + 1}.png` : '');
             const src = pic(t.image) || pic(d.image) || (demo ? asset(demo) : '');
             return (
-              <a className={`yd-col ys-trend-tile is-${t.tone || 'dark'}`} href={d.url || '#'} style={{ '--tile-bg': t.bg || '#fdf0e4' }} key={i}>
+              <a className={`yd-col ys-trend-tile is-${t.tone || 'dark'}`} href={d.url || '#'} style={{ '--tile-bg': t.bg || '#FFF3EA' }} key={i}>
                 <div className="ys-trend-text"><h3>{nl2br(t.title)}</h3>{t.text ? <p>{t.text}</p> : null}
                   {t.badge ? <span className="ys-btn ys-btn-red ys-btn-sm">{t.badge}</span> : t.button_label ? <span className="ys-btn ys-btn-orange ys-btn-sm">{t.button_label} <Icon name="arrow" size={15} /></span> : null}</div>
                 <div className="ys-trend-img">{src ? <img src={src} alt={t.title} loading="lazy" /> : null}</div>
@@ -585,12 +585,12 @@ function IndiaStrip({ s, blocks }) {
     <>
       {src ? <div className={`yd ys-strip-pic${s.banner_mobile_too ? ' is-all' : ''}`}><img src={src} alt={`${s.heading_before || ''} ${s.heading_accent || ''} ${s.heading_after || ''}`} width="2172" height={mode === 'image2' ? 240 : 220} loading="lazy" /></div> : null}
       <section className={`yd ys-strip${src && !s.banner_mobile_too ? ' has-pic' : src ? ' is-hidden' : ''}${s.layout === 'center' ? ' is-center' : ''}`} style={{ '--strip-bg': s.bg, '--strip-bg-2': s.bg2 }}>
-        <svg className="ys-strip-dunes" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C180 40 330 70 520 58S900 30 1080 52 1340 72 1440 56V100H0z" fill="#fde3c0" /><path d="M0 80C220 64 420 88 640 78S1020 60 1220 74 1400 86 1440 80V100H0z" fill="#fbd2a0" opacity=".8" /></svg>
+        <svg className="ys-strip-dunes" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C180 40 330 70 520 58S900 30 1080 52 1340 72 1440 56V100H0z" fill="#FFE3CC" /><path d="M0 80C220 64 420 88 640 78S1020 60 1220 74 1400 86 1440 80V100H0z" fill="#FFE3CC" opacity=".8" /></svg>
         <span className="ys-strip-mon is-left" aria-hidden="true" /><span className="ys-strip-mon is-right" aria-hidden="true" />
         <div className="yd-wrap ys-strip-row">
           <div className="ys-strip-head">
             <h2 className="ys-strip-title">{s.heading_before} <span>{s.heading_accent}</span> {s.heading_after}</h2>
-            <svg className="ys-strip-swoosh" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ysSw" x1="0" x2="1"><stop offset="0" stopColor="#f4582f" stopOpacity="0" /><stop offset=".45" stopColor="#d9461f" /><stop offset="1" stopColor="#f4582f" stopOpacity="0" /></linearGradient></defs><path d="M2 9C90 3 210 3 298 8C210 6 90 6 2 9z" fill="url(#ysSw)" /></svg>
+            <svg className="ys-strip-swoosh" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ysSw" x1="0" x2="1"><stop offset="0" stopColor="#FF6B00" stopOpacity="0" /><stop offset=".45" stopColor="#E05E00" /><stop offset="1" stopColor="#FF6B00" stopOpacity="0" /></linearGradient></defs><path d="M2 9C90 3 210 3 298 8C210 6 90 6 2 9z" fill="url(#ysSw)" /></svg>
           </div>
           {blocks.length && s.layout !== 'center' ? <ul className="ys-strip-items">{blocks.map((b, i) => {
             const inner = <><span className="ys-strip-ic">{pic(b.settings.image) ? <img src={pic(b.settings.image)} alt="" loading="lazy" /> : <StripIcon name={b.settings.icon} />}</span><span className="ys-strip-label">{nl2br(b.settings.label)}</span></>;
@@ -953,7 +953,7 @@ function OfferShowcase({ s, blocks }) {
           </div>
         </div>
         {blocks.length ? <div className="yow-bar">
-          <svg className="yow-wave" viewBox="0 0 1672 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C300 8 700 4 1100 26 C1350 40 1550 30 1672 6 L1672 60 L0 60Z" fill="#F36A0A" /><path d="M0 48 C300 18 700 14 1100 36 C1350 50 1550 40 1672 16 L1672 60 L0 60Z" fill="#0B2457" /></svg>
+          <svg className="yow-wave" viewBox="0 0 1672 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C300 8 700 4 1100 26 C1350 40 1550 30 1672 6 L1672 60 L0 60Z" fill="#FF6B00" /><path d="M0 48 C300 18 700 14 1100 36 C1350 50 1550 40 1672 16 L1672 60 L0 60Z" fill="#062B5C" /></svg>
           <ul style={{ '--n': blocks.length }}>{blocks.map((b, i) => <li key={i}><Icon name={b.settings.icon} size={56} /><span>{nl2br(b.settings.title)}</span></li>)}</ul>
         </div> : null}
         {s.checks || s.ribbon ? <div className="yow-foot">

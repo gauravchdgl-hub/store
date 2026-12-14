@@ -11,6 +11,7 @@ import { payMethods, capturePaypal } from './payments.js';
 import { overlay, inPreview } from './preview.js';
 import { reviewData, paymentHistory, prefsOf } from './account-extra.js';
 import DEFAULTS from '../src/shared/defaults.json' with { type: 'json' };
+import { brandColor, brandSettings } from '../src/shared/brand.js';
 
 const PER_PAGE = 24;
 let hostFallback = '';
@@ -24,7 +25,7 @@ const cards = (list, ctx) => list.map((c) => out(c, ctx));
 
 export function withDefaults(sec) {
   const d = DEFAULTS[sec.type] || { s: {}, b: {} };
-  return { ...sec, settings: { ...d.s, ...sec.settings }, blocks: (sec.blocks || []).map((b) => ({ ...b, settings: { ...(d.b[b.type] || {}), ...b.settings } })) };
+  return { ...sec, settings: brandSettings({ ...d.s, ...sec.settings }), blocks: (sec.blocks || []).map((b) => ({ ...b, settings: brandSettings({ ...(d.b[b.type] || {}), ...b.settings }) })) };
 }
 
 /** extra data some sections need (products, brand logos, category pictures) */
@@ -108,7 +109,7 @@ export async function sections(list, ctx) {
 export async function layout(ctx, user, cartCount) {
   const s = settings();
   return {
-    store: { name: s.store_name, logo: s.logo, logoWhite: s.logo_white, whatsapp: s.whatsapp, cardBtn: s.card_btn, colors: { navy: s.color_navy, orange: s.color_orange, cream: s.color_cream, text: s.color_text }, cartNote: s.cart_note, freeShipBar: s.free_ship_bar === '1' },
+    store: { name: s.store_name, logo: s.logo, logoWhite: s.logo_white, whatsapp: s.whatsapp, cardBtn: s.card_btn, colors: { navy: brandColor(s.color_navy), orange: brandColor(s.color_orange), cream: brandColor(s.color_cream), text: brandColor(s.color_text) }, cartNote: s.cart_note, freeShipBar: s.free_ship_bar === '1' },
     header: await sections(template('header'), ctx),
     footer: await sections(template('footer'), ctx),
     menu: menu('main-menu'),

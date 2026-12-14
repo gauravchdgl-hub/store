@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { settings, setting } from './store.js';
+import { brandColor } from '../src/shared/brand.js';
 
 // App screenshots: drop PNG/JPG/WebP files into public/t/screenshots/ and they appear in the
 // manifest automatically (sorted by file name). Size is read from the file itself; portrait =
@@ -60,7 +61,7 @@ export function manifest(kind = 'store') {
     id: admin ? '/admin' : '/', lang: 'en', dir: 'ltr', name: admin ? `${s.store_name} Admin` : s.store_name, short_name: admin ? 'Store Admin' : (s.app_short_name || 'Desi Store'),
     description: admin ? 'Orders, customers, chat and sales on the go' : (s.store_tagline || ''),
     start_url: admin ? '/admin?source=app' : '/?utm_source=app&utm_medium=pwa', scope: admin ? '/admin' : '/', display: 'standalone', orientation: 'portrait',
-    background_color: '#ffffff', theme_color: admin ? '#071B41' : (s.color_navy || '#071B41'), categories: admin ? ['business', 'productivity'] : ['shopping', 'food'],
+    background_color: '#ffffff', theme_color: admin ? '#031B3D' : brandColor(s.color_navy || '#031B3D'), categories: admin ? ['business', 'productivity'] : ['shopping', 'food'],
     icons: admin
       ? [{ src: '/t/admin-192.png', sizes: '192x192', type: 'image/png' }, { src: '/t/admin-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
       : [{ src: '/t/app-192.png?v=ds2', sizes: '192x192', type: 'image/png' }, { src: '/t/app-512.png?v=ds2', sizes: '512x512', type: 'image/png' }, { src: '/t/app-maskable-512.png?v=ds2', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],

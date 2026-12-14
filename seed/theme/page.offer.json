@@ -148,7 +148,7 @@
     "settings": {
      "title": "Grocery & Food",
      "offer": "Up to 50% Off",
-     "bg": "#FFF4E6",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-1.png"
     }
    },
@@ -157,7 +157,7 @@
     "settings": {
      "title": "Beauty & Personal Care",
      "offer": "Up to 40% Off",
-     "bg": "#FDEEF2",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-2.png"
     }
    },
@@ -166,7 +166,7 @@
     "settings": {
      "title": "Baby & Kids",
      "offer": "Up to 35% Off",
-     "bg": "#FFF4E6",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-3.png"
     }
    },
@@ -175,7 +175,7 @@
     "settings": {
      "title": "Home & Kitchen",
      "offer": "Up to 40% Off",
-     "bg": "#FDEEF2",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-4.png"
     }
    },
@@ -184,7 +184,7 @@
     "settings": {
      "title": "Pooja Essentials",
      "offer": "Up to 30% Off",
-     "bg": "#FFF4E6",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-5.png"
     }
    },
@@ -193,7 +193,7 @@
     "settings": {
      "title": "Festive Specials",
      "offer": "Up to 30% Off",
-     "bg": "#FDEEF2",
+     "bg": "#FFF3EA",
      "default_image": "yd-off-cat-6.png"
     }
    }

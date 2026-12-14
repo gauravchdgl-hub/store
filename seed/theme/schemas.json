@@ -6,7 +6,7 @@
     "type": "color",
     "id": "bg",
     "label": "Background",
-    "default": "#f4582f"
+    "default": "#FF6B00"
    },
    {
     "type": "color",
@@ -441,13 +441,13 @@
       "type": "color",
       "id": "bg",
       "label": "Background",
-      "default": "#FFF6EA"
+      "default": "#F7F9FC"
      },
      {
       "type": "color",
       "id": "bg2",
       "label": "Background (right side)",
-      "default": "#FDEBD3"
+      "default": "#FFF3EA"
      },
      {
       "type": "header",
@@ -1006,7 +1006,7 @@
       "type": "color",
       "id": "bg",
       "label": "Background",
-      "default": "#fbe9d9"
+      "default": "#FFF3EA"
      },
      {
       "type": "textarea",
@@ -1067,7 +1067,7 @@
      {
       "type": "banner",
       "settings": {
-       "bg": "#fbe9e1",
+       "bg": "#FFF3EA",
        "heading": "Beauty & Personal Care",
        "text": "Top Indian Brands for Daily Care",
        "button_label": "Shop Now"
@@ -1258,7 +1258,7 @@
       "type": "color",
       "id": "bg",
       "label": "Tile background",
-      "default": "#fdf0e4"
+      "default": "#FFF3EA"
      },
      {
       "type": "select",
@@ -1513,13 +1513,13 @@
     "type": "color",
     "id": "light_bg",
     "label": "Background (white cards style)",
-    "default": "#fdf8f3"
+    "default": "#F7F9FC"
    },
    {
     "type": "color",
     "id": "bg",
     "label": "Band colour (band style)",
-    "default": "#111111"
+    "default": "#031B3D"
    },
    {
     "type": "range",
@@ -1665,7 +1665,7 @@
     "type": "color",
     "id": "bg",
     "label": "Background",
-    "default": "#fdf8f3"
+    "default": "#F7F9FC"
    },
    {
     "type": "checkbox",
@@ -1919,7 +1919,7 @@
       "type": "color",
       "id": "bg",
       "label": "Card background",
-      "default": "#eef6e8"
+      "default": "#EAF6EE"
      },
      {
       "type": "header",
@@ -2035,7 +2035,7 @@
       "settings": {
        "title": "Ayurvedic & Herbal Care",
        "offer": "30% Off",
-       "bg": "#eef6e8",
+       "bg": "#EAF6EE",
        "tile1_label": "Ayurvedic Daily Care",
        "tile2_label": "Herbal Toothpaste"
       }
@@ -2045,7 +2045,7 @@
       "settings": {
        "title": "Baby & Kids Essentials",
        "offer": "25% Off",
-       "bg": "#fdeef3",
+       "bg": "#FFF3EA",
        "tile1_label": "Baby Powder",
        "tile2_label": "Natural Baby Lotion"
       }
@@ -2055,7 +2055,7 @@
       "settings": {
        "title": "Pantry & Dal Staples",
        "offer": "20% Off",
-       "bg": "#fdf0dd"
+       "bg": "#FFF3EA"
       }
      },
      {
@@ -2063,7 +2063,7 @@
       "settings": {
        "title": "Honey & Immunity",
        "offer": "35% Off",
-       "bg": "#fbf4d8",
+       "bg": "#FFF3EA",
        "tile1_label": "Natural Honey",
        "tile2_label": "Tulsi Green Tea",
        "tile3_label": "Amla Juice",
@@ -2153,13 +2153,13 @@
     "type": "color",
     "id": "bg",
     "label": "Background (sides)",
-    "default": "#fde4c4"
+    "default": "#FFE3CC"
    },
    {
     "type": "color",
     "id": "bg2",
     "label": "Background (middle)",
-    "default": "#fff6ec"
+    "default": "#F7F9FC"
    }
   ],
   "blocks": [
@@ -2422,13 +2422,13 @@
     "type": "color",
     "id": "bg",
     "label": "Footer background",
-    "default": "#111111"
+    "default": "#031B3D"
    },
    {
     "type": "color",
     "id": "text_color",
     "label": "Text",
-    "default": "#dedede"
+    "default": "#DDE4EC"
    },
    {
     "type": "color",
@@ -2440,7 +2440,7 @@
     "type": "color",
     "id": "bar_bg",
     "label": "Bottom bar background",
-    "default": "#0a0a0a"
+    "default": "#031B3D"
    },
    {
     "type": "color",
@@ -2546,7 +2546,7 @@
     "type": "color",
     "id": "active",
     "label": "Active color",
-    "default": "#f4582f"
+    "default": "#FF6B00"
    }
   ],
   "blocks": [
@@ -2729,7 +2729,7 @@
     "type": "color",
     "id": "banner_bg",
     "label": "Banner background",
-    "default": "#fbefe4"
+    "default": "#FFF3EA"
    },
    {
     "type": "checkbox",
@@ -3453,7 +3453,7 @@
     "type": "color",
     "id": "bg",
     "label": "Background",
-    "default": "#fdf0e4"
+    "default": "#FFF3EA"
    },
    {
     "type": "text",
@@ -3892,7 +3892,7 @@
     "type": "color",
     "id": "bg",
     "label": "Background",
-    "default": "#fdeee0"
+    "default": "#FFF3EA"
    },
    {
     "type": "text",
@@ -5791,13 +5791,13 @@
     "type": "color",
     "id": "bg_1",
     "label": "Background colour left",
-    "default": "#fdf1e5"
+    "default": "#FFF3EA"
    },
    {
     "type": "color",
     "id": "bg_2",
     "label": "Background colour right",
-    "default": "#f9dcc0"
+    "default": "#FFE3CC"
    },
    {
     "type": "image_picker",
@@ -6475,13 +6475,13 @@
     "type": "color",
     "id": "bg_1",
     "label": "Gradient colour 1",
-    "default": "#7a0f3d"
+    "default": "#031B3D"
    },
    {
     "type": "color",
     "id": "bg_2",
     "label": "Gradient colour 2",
-    "default": "#c2185b"
+    "default": "#062B5C"
    },
    {
     "type": "image_picker",

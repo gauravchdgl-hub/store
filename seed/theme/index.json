@@ -19,8 +19,8 @@
      "title_2": "Favourites",
      "text": "<p>Atta, Rice, Dal, Spices, Baking & Cooking Ingredients, Honey, Nuts and more from your trusted Indian brands.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EA",
-     "bg2": "#FDEBD3",
+     "bg": "#F7F9FC",
+     "bg2": "#EEF3FA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -34,8 +34,8 @@
      "title_2": "for a Better Lifestyle",
      "text": "<p>Ayurvedic Supplements, Medicinal Products, Homeopathy, Sports & Fitness and Daily Wellness Essentials.</p>",
      "button_label": "Shop Now",
-     "bg": "#F6FAEF",
-     "bg2": "#E8F3DA",
+     "bg": "#F7F9FC",
+     "bg2": "#EAF6EE",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -49,8 +49,8 @@
      "title_2": "Breakfast Essentials",
      "text": "<p>Beverages, Snacks & Confectionery, chai & coffee, cereals, spreads and everyday favourites.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF5EA",
-     "bg2": "#FCE7CF",
+     "bg": "#FFFFFF",
+     "bg2": "#FFF3EA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -64,8 +64,8 @@
      "title_2": "Daily Essentials",
      "text": "<p>Body Care, Bath & Body, Oral Care, Hair Care, Kitchen Tools, Home Cleaners and Everyday Must-Haves.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EE",
-     "bg2": "#FBE9DA",
+     "bg": "#F7F9FC",
+     "bg2": "#EEF3FA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -79,8 +79,8 @@
      "title_2": "Essentials",
      "text": "<p>Baby Care, Feeding, Diapers, Clothing, Toys and Everyday Needs.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EE",
-     "bg2": "#FCEBDD",
+     "bg": "#FFFFFF",
+     "bg2": "#FFF3EA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -94,8 +94,8 @@
      "title_2": "Essentials",
      "text": "<p>Food, Treats, Grooming, Toys, Accessories and More for Your Pets.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EC",
-     "bg2": "#FBE9D6",
+     "bg": "#F7F9FC",
+     "bg2": "#EAF6EE",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -109,8 +109,8 @@
      "title_2": "Essentials",
      "text": "<p>Cook, Serve, Store and Organize – Everything for Your Home.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EC",
-     "bg2": "#FBEBDB",
+     "bg": "#F7F9FC",
+     "bg2": "#EEF3FA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -124,8 +124,8 @@
      "title_2": "Every Occasion",
      "text": "<p>Ethnic Wear, Casuals, Footwear, Accessories and More.</p>",
      "button_label": "Shop Now",
-     "bg": "#FFF6EE",
-     "bg2": "#FBEADB",
+     "bg": "#FFFFFF",
+     "bg2": "#FFF3EA",
      "brands_label": "Top Brands:",
      "more_label": "+ More",
      "show_brands": true
@@ -244,7 +244,7 @@
    {
     "type": "banner",
     "settings": {
-     "bg": "#fdeee4",
+     "bg": "#FFF3EA",
      "heading": "Indian Grocery\nEssentials",
      "text": "Atta, Rice, Dal & More",
      "button_label": "Shop Now",
@@ -254,7 +254,7 @@
    {
     "type": "banner",
     "settings": {
-     "bg": "#fbe9e1",
+     "bg": "#FFF3EA",
      "heading": "Beauty &\nPersonal Care",
      "text": "Top Indian & Global Brands",
      "button_label": "Shop Now",
@@ -264,7 +264,7 @@
    {
     "type": "banner",
     "settings": {
-     "bg": "#f6f0e9",
+     "bg": "#DDE4EC",
      "heading": "Ayurveda &\nHerbal Care",
      "text": "Natural Wellness from India",
      "button_label": "Shop Now",
@@ -296,7 +296,7 @@
      "title": "Festive\nSpecials",
      "text": "Sweets, snacks & gift hampers",
      "button_label": "Explore Now",
-     "bg": "#1a1a1a",
+     "bg": "#031B3D",
      "tone": "light"
     }
    },
@@ -306,7 +306,7 @@
      "title": "Kids &\nBaby Care",
      "text": "Gentle Care for Your Little Ones",
      "badge": "Up to 25% Off",
-     "bg": "#fbe9e1",
+     "bg": "#FFF3EA",
      "tone": "dark"
     }
    },
@@ -316,7 +316,7 @@
      "title": "Home &\nKitchen",
      "text": "Cookware, storage & more",
      "button_label": "Explore Now",
-     "bg": "#fdeee4",
+     "bg": "#FFF3EA",
      "tone": "dark"
     }
    },
@@ -326,7 +326,7 @@
      "title": "Pooja\nEssentials",
      "text": "Everything for Your Daily Pooja",
      "button_label": "Shop Now",
-     "bg": "#fde6d8",
+     "bg": "#FFF3EA",
      "tone": "dark"
     }
    }
@@ -409,7 +409,7 @@
    "style": "light",
    "top_stars": true,
    "pt": 24,
-   "light_bg": "#fdf8f3",
+   "light_bg": "#F7F9FC",
    "pb": 4
   },
   "blocks": [
@@ -443,7 +443,7 @@
   "id": "story",
   "type": "yd-story",
   "settings": {
-   "bg": "#fdf8f3",
+   "bg": "#F7F9FC",
    "mandala": true,
    "pt": 12,
    "pb": 16,

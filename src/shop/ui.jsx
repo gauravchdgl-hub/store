@@ -110,7 +110,7 @@ export function ProductCard({ p, layout: lay, atc, btn, wish = true }) {
   const add = async (e) => { e.preventDefault(); if (p.multi) { location.href = url; return; } if (!cur.variantId) return; setBusy(true); await cart.add(cur.variantId, 1, { id: p.id, title: p.title, price: cur.price }); setBusy(false); };
   const vl = !p.opts && !p.multi && p.variantTitle && !p.title.toLowerCase().includes(p.variantTitle.toLowerCase()) ? p.variantTitle : '';
   return (
-    <div className={`yd-pc${lay === 'row' ? ' yd-pc-row' : ''} yd-pc-btn-${btn || layout.store.cardBtn || 'navy'}`}>
+    <div className={`yd-pc${lay === 'row' ? ' yd-pc-row' : ''} yd-pc-btn-orange`}>
       <div className="yd-pc-media">
         {p.best ? <span className="yd-pc-badge is-best">Bestseller</span> : off > 0 ? <span className="yd-pc-badge">{off}% OFF</span> : null}
         {wish ? <button type="button" className={`yd-pc-wish${wishlist.has(p.handle) ? ' is-on' : ''}`} aria-label={`Add ${p.title} to wishlist`} onClick={() => wishlist.toggle(p.handle)}><Icon name="heart" size={20} /></button> : null}

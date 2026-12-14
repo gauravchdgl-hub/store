@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS = {
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',
   logo: '', logo_white: '', favicon: '',
   base_currency: 'USD', default_country: 'US', order_prefix: 'DS', ship_from: 'India',
-  color_navy: '#071B41', color_orange: '#F36A0A', color_cream: '#FFF8EF', color_text: '#172033', card_btn: 'navy',
+  color_navy: '#031B3D', color_orange: '#FF6B00', color_cream: '#F7F9FC', color_text: '#172033', card_btn: 'orange',
   free_ship_bar: '1', cart_note: 'Taxes and shipping calculated at checkout.',
   // payments
   stripe_public: '', stripe_secret: '', stripe_webhook: '', manual_payment: '1',

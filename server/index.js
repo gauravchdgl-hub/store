@@ -25,6 +25,7 @@ import { als, loadDrafts, inPreview } from './preview.js';
 import { whatsappWebhook } from './chat.js';
 import { handleApiV1 } from './api-v1.js';
 import { manifest as pwaManifest, SW, OFFLINE, assetLinks } from './pwa.js';
+import { brandColor } from '../src/shared/brand.js';
 
 async function main() {
 // ---------- start-up: if anything fails, show the reason instead of a blank 503 ----------
@@ -120,12 +121,13 @@ function headTags(seo, s, lay) {
 function page(req, res, status, state, seo) {
   const s = settings();
   const html = ssr.render(state);
-  const colors = `:root{--yd-navy:${s.color_navy};--ys-navy:${s.color_navy};--yd-orange:${s.color_orange};--ys-orange:${s.color_orange};--yd-red:${s.color_orange};--yd-cream-2:${s.color_cream};--yd-text:${s.color_text}}html body .yd-news{background:${s.color_navy}}`;
+  const bc = (k, d) => brandColor(s[k] || d);
+  const colors = `:root{--yd-navy:${bc('color_navy', '#031B3D')};--ys-navy:${bc('color_navy', '#031B3D')};--yd-orange:${bc('color_orange', '#FF6B00')};--ys-orange:${bc('color_orange', '#FF6B00')};--yd-red:${bc('color_orange', '#FF6B00')};--yd-cream-2:${bc('color_cream', '#F7F9FC')};--yd-text:${bc('color_text', '#172033')}}html body .yd-news{background:${bc('color_navy', '#031B3D')}}`;
   const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.shopify.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/t/theme.css?v=${manifest.css}"><style>${colors}</style>
-<link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png?v=ds2')}"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="${esc(s.color_navy || '#071B41')}"><link rel="apple-touch-icon" href="/t/app-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(s.app_short_name || s.store_name)}">${headTags(seo, s, state.layout)}
+<link rel="icon" href="${esc(s.favicon || '/t/yd-logo-icon-filled.png?v=ds2')}"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="${esc(bc('color_navy', '#031B3D'))}"><link rel="apple-touch-icon" href="/t/app-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(s.app_short_name || s.store_name)}">${headTags(seo, s, state.layout)}
 <link rel="modulepreload" href="/build/${manifest.shop}"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});</script></head>
 <body class="yd-body">${inPreview() ? '<div style="position:fixed;z-index:99999;left:50%;bottom:14px;transform:translateX(-50%);background:#111827;color:#fff;font:600 13px/1 Manrope,Arial,sans-serif;padding:10px 14px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center" id="yd-preview-bar">● Preview – unpublished changes are shown <a href="?preview=0" style="color:#FDBA74">Exit</a></div>' : ''}${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
 <script>window.__STATE__=${JSON.stringify(state).replace(/</g, '\\u003c')}</script><script type="module" src="/build/${manifest.shop}"></script>${s.body_html || ''}</body></html>`;
