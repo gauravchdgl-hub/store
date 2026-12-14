@@ -172,31 +172,25 @@ function SignIn({ page }) {
       <div className="yd-wrap">
         <div className="ya-auth">
           <div className="ya-shell">
-            <aside className="ya-aside ya-aside2">
-              <a href="/" className="ya-aside-logo"><img src={asset('yd-logo-europe.svg')} alt={store.name} width="757" height="254" /></a>
-              <span className="ya-aside-tag">A TASTE OF HOME</span>
-              <h2 className="ya-aside-h">Welcome to<span>{store.name}</span></h2>
-              <p className="ya-aside-p">Your trusted store for authentic Indian groceries, brands and daily essentials – delivered worldwide.</p>
-              <div className="ya-coupon">
-                <span className="ya-coupon-ic"><Icon name="gift" size={22} /></span>
-                <div className="ya-coupon-t"><small>10% OFF your first order – use code</small><b>WELCOME10</b></div>
-                <button type="button" className="ya-coupon-btn" onClick={() => navigator.clipboard && navigator.clipboard.writeText('WELCOME10')}><Icon name="copy" size={16} /> Copy</button>
-              </div>
-              <div className="ya-aside-art"><img src={asset('yd-login-art.jpg')} alt="" width="808" height="385" /></div>
-              <ul className="ya-feats">{[['truck', 'International Shipping'], ['shield', '100% Genuine Products'], ['box', 'Easy Returns'], ['support', 'Dedicated Support']].map(([i, t]) => <li key={t}><Icon name={i} size={34} /><span>{t}</span></li>)}</ul>
+            <aside className="ya-aside ya-aside2 dx-lg-aside">
+              <p className="dx-lg-hi">Welcome to</p>
+              <h2 className="dx-lg-name">{String(store.name || 'DesiStore').replace(/\s*europe$/i, '').replace(/store$/i, '')}<em>Store Europe</em></h2>
+              <p className="dx-lg-p">Your One-Stop Shop for Authentic Indian Products Across Europe</p>
+              <i className="dx-lg-swoosh" aria-hidden="true" />
+              <div className="dx-lg-art"><img src={asset('yd-login-art.jpg')} alt="" width="808" height="385" /></div>
             </aside>
             <div className="ya-panel">
-              <div className="ya-acct-tabs" role="tablist" aria-label="Account">
+              <div className="ya-acct-tabs dx-hide" role="tablist" aria-label="Account">
                 <button type="button" className={mode === 'in' ? 'is-on' : ''} aria-selected={mode === 'in'} onClick={() => setMode('in')}>Sign In</button>
                 <button type="button" className={mode === 'up' ? 'is-on' : ''} aria-selected={mode === 'up'} onClick={() => setMode('up')}>Create Account</button>
               </div>
               <h1 className="ya-panel-h">{mode === 'in' ? 'Sign In to Your Account' : 'Create Your Account'}</h1>
-              <p className="ya-panel-p">{mode === 'in' ? 'Get a one-time code (OTP) to securely sign in.' : 'Enter your email or mobile – we’ll send a one-time code and create your account.'}</p>
+              <p className="ya-panel-p">{mode === 'in' ? 'Access your orders, wishlist, addresses and more.' : 'Enter your email or mobile – we’ll send a one-time code and create your account.'}</p>
               {mode === 'up' ? <div className="ya-namerow"><div className="ya-inp"><Icon name="user" size={20} /><input placeholder="First name" value={names.first_name} onChange={(e) => setNames({ ...names, first_name: e.target.value })} autoComplete="given-name" /></div><div className="ya-inp"><input placeholder="Last name" value={names.last_name} onChange={(e) => setNames({ ...names, last_name: e.target.value })} autoComplete="family-name" /></div></div> : null}
               {a.email && a.phone ? (
                 <div className="ya-seg" role="tablist" aria-label="Sign-in method">
-                  <button type="button" role="tab" aria-selected={tab === 'email'} className={tab === 'email' ? 'is-on' : ''} onClick={() => { setTab('email'); setErr(''); }}><Icon name="mail" size={20} /><span>Email</span></button>
-                  <button type="button" role="tab" aria-selected={tab === 'phone'} className={tab === 'phone' ? 'is-on' : ''} onClick={() => { setTab('phone'); setErr(''); }}><Icon name="phone" size={20} /><span>Mobile</span></button>
+                  <button type="button" role="tab" aria-selected={tab === 'email'} className={tab === 'email' ? 'is-on' : ''} onClick={() => { setTab('email'); setErr(''); }}><Icon name="mail" size={20} /><span>Login with Email</span></button>
+                  <button type="button" role="tab" aria-selected={tab === 'phone'} className={tab === 'phone' ? 'is-on' : ''} onClick={() => { setTab('phone'); setErr(''); }}><Icon name="phone" size={20} /><span>Login with OTP</span></button>
                 </div>
               ) : null}
               {a.email ? (
@@ -217,10 +211,12 @@ function SignIn({ page }) {
                   <p className="ya-hint"><Icon name="info" size={16} /> We'll text you a 6-digit code to verify your number.</p>
                 </form>
               ) : null}
-              {a.google ? <><div className="ya-or"><span>or</span></div>
+              {a.google ? <><div className="ya-or"><span>or continue with</span></div>
                 <button type="button" className="ya-google" onClick={google}><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>Continue with Google</button>
                 {err && tab !== 'email' && tab !== 'phone' ? <p className="ya-err">{err}</p> : null}</> : null}
               {!a.email && !a.phone ? <p className="ya-err">Sign-in is not set up yet.</p> : null}
+              <div className="dx-lg-new">{mode === 'in' ? <><p>New to {store.name}?</p><button type="button" onClick={() => setMode('up')}>Create an Account</button></> : <><p>Already have an account?</p><button type="button" onClick={() => setMode('in')}>Sign In</button></>}</div>
+              <ul className="dx-lg-feats">{[['truck', 'Track Orders'], ['pin', 'Save Addresses'], ['heart', 'My Wishlist'], ['gift', 'Exclusive Offers']].map(([i, t]) => <li key={t}><Icon name={i} size={30} /><span>{t}</span></li>)}</ul>
               <p className="ya-secure"><Icon name="lock" size={16} /> Secure &amp; OTP-based login. No password to remember.</p>
               <div className="ya-legal"><p>By continuing you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p></div>
               <div id="ya-recaptcha" />

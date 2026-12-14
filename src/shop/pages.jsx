@@ -803,20 +803,64 @@ export function Account({ page }) {
 }
 
 // ================= content pages =================
+const POLICY_NAV = [['privacy-policy', 'Privacy Policy', 'lock'], ['terms-of-service', 'Terms & Conditions', 'doc'], ['refund-policy', 'Returns & Refunds', 'returns'], ['shipping-policy', 'Shipping Policy', 'truck'], ['faqs', 'FAQ', 'question']];
+const policyMeta = (h, t) => {
+  const k = `${h} ${t}`.toLowerCase();
+  if (/privacy/.test(k)) return ['Your Privacy is Our Priority', 'lock'];
+  if (/term/.test(k)) return ['Please Read Carefully', 'doc'];
+  if (/refund|return/.test(k)) return ['Easy and Hassle-Free Returns', 'returns'];
+  if (/ship|deliver/.test(k)) return ['Fast & Reliable Delivery Across Europe', 'truck'];
+  if (/cookie/.test(k)) return ['How We Use Cookies', 'info'];
+  return ['', 'doc'];
+};
+function PageHero({ title, sub, icon }) {
+  const words = String(title || '').split(' ');
+  const head = words.length > 1 ? <>{words.slice(0, -1).join(' ')} <em>{words[words.length - 1]}</em></> : <em>{title}</em>;
+  return <section className="dx-phero"><div><h1>{head}</h1>{sub ? <p>{sub}</p> : null}</div><span className="dx-phero-ic" aria-hidden="true"><Icon name={icon} size={70} /></span></section>;
+}
+
 export function Page({ page }) {
-  if (page.page.template === 'sections' && page.sections.length) return <Sections list={page.sections} />;
-  return (
-    <div className="yd yd-cpage yd-policy"><div className="yd-wrap">
-      <Crumbs items={[{ title: page.page.title }]} />
-      {(() => { const t = page.page.title || ''; const fk = t.length > 32 ? '.5' : t.length > 24 ? '.64' : t.length > 18 ? '.8' : '1'; return (
-        <section className="yd ypb2 ypb2-tile ypb2-k-policies" style={{ '--fk': fk }} aria-label={t}>
-          <div className="ypb2-box">
-            <picture className="ypb2-bg"><img src={asset('yd-pbg-policies.jpg')} alt="" width="1670" height="286" fetchpriority="high" /></picture>
-            <a className="ypb2-logo" href="/" aria-label="Home" />
-            <div className="ypb2-text"><h1 className="ypb2-h">{t}</h1></div>
+  const pg = page.page, t = pg.title || '';
+  if (page.page.template === 'sections' && page.sections.length) {
+    if (pg.handle === 'faqs') return (
+      <div className="yd yd-cpage dx-policy"><div className="yd-wrap">
+        <Crumbs items={[{ title: 'FAQ' }]} />
+        <PageHero title="Frequently Asked Questions" sub="Find quick answers to common questions" icon="question" />
+        <div className="dx-pgrid">
+          <nav className="dx-pnav" aria-label="Help">{POLICY_NAV.map(([h, l, i]) => <a key={h} href={`/pages/${h}`} className={h === 'faqs' ? 'is-on' : ''}><Icon name={i} size={20} />{l}</a>)}</nav>
+          <div className="dx-faq"><Sections list={page.sections} />
+            <div className="dx-faq-help"><Icon name="support" size={40} /><div><b>Still Need Help?</b><span>Our support team is here to assist you.</span></div><a href="/pages/contact">Contact Us</a></div>
           </div>
-        </section>); })()}
-      <div className="yd-ccard yd-rte yd-page-body"><Html html={page.page.body} /></div>
+        </div>
+      </div></div>
+    );
+    if (pg.handle === 'offers') return (
+      <>
+        <div className="yd yd-cpage dx-policy"><div className="yd-wrap"><Crumbs items={[{ title: 'Offers & Deals' }]} /><PageHero title="Offers & Deals" sub="Save More on Your Favourite Indian Products" icon="tag" /></div></div>
+        <Sections list={page.sections.filter((x) => !['yd-offer-showcase', 'yd-offer-hero', 'yd-features'].includes(x.type))} />
+      </>
+    );
+    return <Sections list={page.sections} />;
+  }
+  const [sub, ic] = policyMeta(pg.handle, t);
+  const words = t.split(' ');
+  const head = words.length > 1 ? <>{words.slice(0, -1).join(' ')} <em>{words[words.length - 1]}</em></> : <em>{t}</em>;
+  const upd = pg.updated ? new Date(String(pg.updated).replace(' ', 'T') + 'Z') : null;
+  return (
+    <div className="yd yd-cpage dx-policy"><div className="yd-wrap">
+      <Crumbs items={[{ title: t }]} />
+      <section className="dx-phero">
+        <div><h1>{head}</h1>{sub ? <p>{sub}</p> : null}</div>
+        <span className="dx-phero-ic" aria-hidden="true"><Icon name={ic} size={70} /></span>
+      </section>
+      <div className="dx-pgrid">
+        <nav className="dx-pnav" aria-label="Policies">{POLICY_NAV.map(([h, l, i]) => <a key={h} href={`/pages/${h}`} className={pg.handle === h ? 'is-on' : ''}><Icon name={i} size={20} />{l}</a>)}</nav>
+        <article className="dx-pbody">
+          <h2>{t}</h2>
+          {upd && !Number.isNaN(upd.getTime()) ? <p className="dx-pdate">Last Updated: {upd.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p> : null}
+          <Html className="yd-rte" html={pg.body} />
+        </article>
+      </div>
     </div></div>
   );
 }

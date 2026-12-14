@@ -232,7 +232,7 @@ export async function loadPage(path, query, ctx, user) {
     const pg = overlay('page', await db.get(`SELECT * FROM pages WHERE handle = ?${inPreview() ? '' : ' AND published = 1'}`, [decodeURIComponent(m[1])]));
     if (!pg) return notFound();
     const list = pg.template === 'sections' ? await sections(parseJSON(pg.sections, []), ctx) : [];
-    return { type: 'page', page: { title: pg.title, handle: pg.handle, body: pg.body, template: pg.template }, sections: list, seo: seo({ title: pg.seo_title || `${pg.title} – ${s.store_name}`, description: pg.seo_description || stripHtml(pg.body) || pg.title, path: `/pages/${pg.handle}` }) };
+    return { type: 'page', page: { title: pg.title, handle: pg.handle, body: pg.body, template: pg.template, updated: pg.updated_at || '' }, sections: list, seo: seo({ title: pg.seo_title || `${pg.title} – ${s.store_name}`, description: pg.seo_description || stripHtml(pg.body) || pg.title, path: `/pages/${pg.handle}` }) };
   }
   if (path === '/cart') return { type: 'cart', seo: seo({ title: `Your Cart – ${s.store_name}`, description: '', path, noindex: true }) };
   if (path === '/checkout') return { type: 'checkout', needLogin: s.checkout_login !== '0' && !(user && !user.admin), addresses: user && !user.admin ? addressesOf(user) : [], manual: s.manual_payment === '1' && !s.stripe_secret, manualText: s.manual_payment_text, stripe: !!s.stripe_secret, payMethods: payMethods(ctx), seo: seo({ title: `Checkout – ${s.store_name}`, description: '', path, noindex: true }) };

@@ -653,7 +653,7 @@ function Footer({ s, blocks }) {
   return (
     <>
       {page?.type === 'home' ? <WhyEurope name={layout.store.name} /> : null}
-      {s.show_news !== false && page?.type === 'home' ? (
+      {s.show_news !== false ? (
         <div className="yd yd-news hx-news">
           <div className="yd-wrap yd-news-row hx-news-card">
             <div className="yd-news-text"><span className="yd-news-ic"><Icon name="mail" size={34} /></span><div><h2>{s.news_heading}</h2>{s.news_text ? <p>{s.news_text}</p> : null}</div></div>
@@ -687,7 +687,7 @@ function Footer({ s, blocks }) {
                 <ul className="yd-fcol-list">{(b.settings.links?.length ? b.settings.links.map((x) => [x.title, x.url]) : lines(b.settings.fallback)).map(([t, u], j) => <li key={j}><a href={u || `/search?q=${encodeURIComponent(t)}`}>{t}</a></li>)}</ul>
               </div>
             ))}
-            {page?.type !== 'home' && s.show_news !== false ? (
+            {false ? (
               <div className="yd-fcol dx-fnews">
                 <div className="yd-fcol-head"><span>Stay Updated</span></div>
                 <p>Subscribe to get latest offers, new arrivals and exclusive deals.</p>
