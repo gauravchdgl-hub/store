@@ -228,11 +228,11 @@ export function CollectionsList({ page }) {
 const LETTERS = ['All', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 export function Brands({ page }) {
   const { layout } = useApp();
-  const all = page.brands || [];
+  const all = [...(page.brands || [])].sort((a, b) => (b.logo ? 1 : 0) - (a.logo ? 1 : 0) || a.name.localeCompare(b.name));
   const [q, setQ] = useState('');
   const [letter, setLetter] = useState('All');
   const [cats, setCats] = useState([]);
-  const [sel, setSel] = useState(() => (all.find((b) => b.logo && b.product_count) || all[0] || {}).handle || '');
+  const [sel, setSel] = useState(() => ([...all].sort((a, b) => (b.product_count || 0) - (a.product_count || 0) || (b.logo ? 1 : 0) - (a.logo ? 1 : 0))[0] || {}).handle || '');
   const [sort, setSort] = useState('best-selling');
   const [data, setData] = useState(null);
   const [view, setView] = useState('grid');
@@ -285,8 +285,8 @@ export function Brands({ page }) {
               <>
                 <div className="ds-bstrip">
                   <a className="ds-bstrip-logo" href={`/pages/brand/${sel}`}>{b?.logo ? <Img src={b.logo} w={300} alt={b.name} /> : <b>{b?.name || ''}</b>}</a>
-                  <div className="ds-bstrip-text"><h3>{b?.name || '…'}</h3><p>{b?.tagline || (b?.description ? String(b.description).replace(/<[^>]+>/g, '').slice(0, 110) : `Genuine ${b?.name || ''} products, delivered across Europe`)}</p></div>
-                  <ul className="ds-bstrip-feats"><li><Icon name="leaf" size={26} />Herbal &amp;<br />Natural</li><li><Icon name="flask" size={26} />No Harmful<br />Additives</li><li><Icon name="award" size={26} />Trusted<br />Indian Brand</li></ul>
+                  <div className="ds-bstrip-text"><h3>{b?.name || '…'}</h3><p>{b?.tagline || (b?.description ? (() => { const d = String(b.description).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); return d.length > 120 ? `${d.slice(0, 117).replace(/\s\S*$/, '')}…` : d; })() : `Genuine ${b?.name || ''} products, delivered across Europe`)}</p></div>
+                  <ul className="ds-bstrip-feats"><li><Icon name="checkcircle" size={26} />100%<br />Authentic</li><li><Icon name="award" size={26} />Quality<br />Assured</li><li><Icon name="truck" size={26} />Fast Europe<br />Delivery</li></ul>
                 </div>
                 <div className="ds-plist-head">
                   <h2>{b?.name || ''} Products <small>({total})</small></h2>
