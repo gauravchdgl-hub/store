@@ -602,6 +602,8 @@ function IndiaStrip({ s, blocks }) {
 }
 
 function CtaBanner({ s, blocks }) {
+  // removed from the storefront design (Dec 2026) – section stays valid in saved templates but renders nothing
+  if (!s.force_show) return null;
   return (
     <section className="yd yd-sec" style={pad(s)}><div className="yd-wrap"><div className="yd-cta" style={{ background: s.bg }}>
       <div className="yd-cta-img"><img src={pic(s.image) || asset('yd-promo-1.jpg')} alt="" loading="lazy" /></div>

@@ -863,3 +863,69 @@ html body .ys-pdp .yd-desc-row,html body .ys-pdp .yd-desc-banner{border-radius:2
   html body .hx-news-stamp{left:50%;transform:translateX(-50%);white-space:nowrap}
   html body .hx-cbanner .ys-cbanner-inner{padding:30px 0 80px}
 }
+
+/* =====================================================================
+   v4 – header, footer, listing and product page refresh
+   ===================================================================== */
+
+/* ---------- Header: white brand row + deep-navy navigation rail ---------- */
+html body .yd-ann{border-bottom:0}
+html body .yd-header{box-shadow:0 6px 24px rgba(3,27,61,.06);border-bottom:0!important}
+html body .yd-header:after{content:"";display:block;height:3px;background:var(--ds-tricolor)}
+html body .yd .yd-search{border-radius:999px!important;border:1.5px solid #DDE4EC!important;background:#F7F9FC!important;overflow:hidden;padding-left:8px}
+html body .yd .yd-search input{background:transparent!important}
+html body .yd .yd-search button{border-radius:999px!important;margin:4px!important;background:#FF6B00!important;color:#fff!important;width:auto!important;padding:0 18px!important}
+html body .yd .yd-search button:hover{background:#E05E00!important}
+html body .yd .yd-search:focus-within{background:#fff!important;border-color:#031B3D!important}
+html body .yd .yd-action,html body .yd .yd-cart{border-radius:14px;padding:6px 10px!important;transition:background .2s}
+html body .yd .yd-action:hover,html body .yd .yd-cart:hover{background:#F7F9FC}
+html body .yd .yd-action svg,html body .yd .yd-cart svg{color:#031B3D}
+html body .yd .yd-deliver,html body .yd .yd-shipto,html body .yd [class*="yd-deliver"]{border-radius:999px!important;border-color:#DDE4EC!important;background:#fff!important}
+html body .yd .yd-nav{background:linear-gradient(90deg,#031B3D 0%,#062B5C 100%)!important;border-top:0!important}
+html body .yd .yd-menu>li>a{color:#fff!important;opacity:.92;border-radius:999px;padding-inline:12px!important}
+html body .yd .yd-menu>li>a:hover,html body .yd .yd-menu>li.is-active>a{color:#fff!important;opacity:1;background:rgba(255,255,255,.10);box-shadow:none!important}
+html body .yd .yd-menu>li>a svg{color:#FF8A00}
+html body .yd .yd-allcat>button{background:#FF6B00!important;border-color:#FF6B00!important;border-radius:999px!important}
+html body .yd .yd-allcat>button:hover,html body .yd .yd-allcat.is-open>button{background:#E05E00!important}
+html body .yd .yd-offers{background:#fff!important;color:#031B3D!important;box-shadow:none!important}
+html body .yd .yd-offers svg{color:#FF6B00!important}
+html body .yd .yd-offers:hover{background:#FFF3EA!important}
+html body .yd .yd-drop{border-radius:18px!important;border-top:3px solid #FF6B00!important;box-shadow:0 22px 40px rgba(3,27,61,.18)!important}
+
+/* ---------- Footer: brand card + columns with saffron markers ---------- */
+html body .hx-footer{background:radial-gradient(900px 300px at 10% 0%,rgba(255,107,0,.14),transparent 60%),radial-gradient(700px 260px at 95% 20%,rgba(19,138,54,.12),transparent 60%),#031B3D!important}
+html body .hx-footer .yd-footer-brand{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px}
+html body .hx-footer .yd-fcol-head span{color:#fff;font-size:16px}
+html body .hx-footer .yd-fcol-head span:after{content:"";position:absolute;left:0;bottom:0;width:26px;height:3px;border-radius:3px;background:#FF6B00}
+html body .hx-footer .yd-fcol:nth-child(3n+2) .yd-fcol-head span:after{background:#fff}
+html body .hx-footer .yd-fcol:nth-child(3n+3) .yd-fcol-head span:after{background:#138A36}
+html body .hx-footer .yd-fcol-list a{display:inline-flex;align-items:center;gap:0;transition:gap .2s,color .2s}
+html body .hx-footer .yd-fcol-list a:before{content:"›";width:0;overflow:hidden;color:#FF8A00;transition:width .2s}
+html body .hx-footer .yd-fcol-list a:hover{gap:6px}
+html body .hx-footer .yd-fcol-list a:hover:before{width:8px}
+html body .hx-footer .yd-bottom{background:rgba(0,0,0,.18)!important;border-top:1px solid rgba(255,255,255,.08)}
+html body .hx-footer .yd-pay img,html body .hx-footer .yd-pay span>*{border-radius:6px}
+
+/* ---------- Collection listing ---------- */
+@media (min-width:990px){html body .yd .yd-filters{position:sticky;top:20px;align-self:start}}
+html body .yd .yd-filters .yd-fl{padding:12px 0!important}
+html body .yd .yd-filters .yd-fl-head,html body .yd .yd-filters summary{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+html body .yd .yd-filters label{border-radius:10px;padding:4px 6px}
+html body .yd .yd-filters label:hover{background:#F7F9FC}
+html body .ys-plp .yd-pc{background:linear-gradient(180deg,#fff 0%,#fff 70%,#F7F9FC 100%)}
+html body .ys-plp .yd-products-grid,html body .ys-plp .yd-plp-grid{gap:18px!important}
+html body .ys-plp .yd-pc-media{aspect-ratio:1/1}
+
+/* ---------- Product page: route card + calmer layout ---------- */
+@media (min-width:990px){html body .ys-pdp .yd-info{position:sticky;top:20px;align-self:start}}
+.hx-route{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:8px;padding:6px 4px 14px;margin-bottom:12px;border-bottom:1.5px dashed #DDE4EC}
+.hx-route-pt{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.hx-route-pt img{border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 4px #DDE4EC}
+.hx-route-pt b{color:#031B3D;font-size:14px}
+.hx-route-pt small{color:#667085;font-size:12px}
+.hx-route-line{display:flex;align-items:center;gap:6px;color:#FF6B00}
+.hx-route-line i{flex:1;height:0;border-top:2px dashed #FF8A00}
+.hx-route-line svg{transform:rotate(0deg)}
+html body .ys-pdp .yd-info-price b{font-size:34px;letter-spacing:-.02em}
+html body .ys-pdp .yd-hl{gap:10px!important}
+html body .ys-pdp .yd-related .yd-sechead-title{font-size:26px}

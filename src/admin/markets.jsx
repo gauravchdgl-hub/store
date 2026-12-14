@@ -66,7 +66,7 @@ export default function Markets({ tab = 'overview' }) {
       {tab === 'currency' ? <Currencies data={data} reload={reload} /> : null}
       {tab === 'payments' ? <PaymentsAll data={data} reload={reload} /> : null}
       {tab === 'preview' ? <Preview data={data} /> : null}
-      {tab === 'settings' ? <DetectSettings data={data} reload={reload} /> : null}
+      {tab === 'settings' ? <DetectSettings data={data} reload={reload} pick={pick} onImport={importFile} onExport={exportFile} /> : null}
     </div>
   );
 }
@@ -449,7 +449,7 @@ function Preview({ data }) {
 
 // ---------- detection settings ----------
 function SetRow({ title, help, children }) { return <div className="mk-setrow"><span><b>{title}</b>{help ? <small>{help}</small> : null}</span><div>{children}</div></div>; }
-function DetectSettings({ data, reload }) {
+function DetectSettings({ data, reload, pick, onImport, onExport }) {
   const toast = useToast();
   const { data: st } = useLoad(() => call('/settings'), []);
   const [f, setF] = useState(null);
@@ -458,20 +458,28 @@ function DetectSettings({ data, reload }) {
   const on = (k) => f[k] === '1';
   const flip = (k) => (v) => setF({ ...f, [k]: v ? '1' : '0' });
   const save = async () => { try { await call('/settings', { settings: { ...f, google_places_key: f.google_places_key.trim() } }); toast('Saved'); reload(); } catch (e) { toast(e.message, true); } };
+  const prim = data.countries.find((c) => c.code === f.default_country) || {};
+  const active = data.countries.filter((c) => c.active);
   return (
     <div className="mk-set">
-      <div className="card"><div className="card-h"><h3>Customer country &amp; redirection</h3></div>
-        <SetRow title="Primary market" help="Shown first when the country is not known. Its currency is your base for reports."><select value={f.default_country} onChange={(e) => setF({ ...f, default_country: e.target.value })}>{data.countries.filter((c) => c.active).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></SetRow>
+      <div className="card"><div className="card-h"><h3>Customer country &amp; redirection</h3><button type="button" className="btn primary sm" onClick={save}>Save settings</button></div>
+        <SetRow title="Primary market" help="Shown first when the country is not known. Its currency is your base for reports."><select value={f.default_country} onChange={(e) => setF({ ...f, default_country: e.target.value })}>{active.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></SetRow>
         <SetRow title="Choose the market automatically" help="From the browser time zone – no permission pop-up. A country the customer picks is always kept."><Toggle on={f.geo_detect !== 'default'} onChange={(v) => setF({ ...f, geo_detect: v ? 'auto' : 'default' })} label="Automatic market" /></SetRow>
         <SetRow title="Also use the browser language" help="en-GB → United Kingdom. Off is safer: many Indian browsers say en-GB."><Toggle on={on('geo_language')} onChange={flip('geo_language')} label="Browser language" /></SetRow>
         <SetRow title="“Use my location” button" help="Exact country and state from the phone GPS (Google Geocoding API)."><Toggle on={on('geo_locate_button')} onChange={flip('geo_locate_button')} label="Use my location" /></SetRow>
         <p className="muted small">Turn redirection off for one country in Countries &amp; Regions → General.</p>
       </div>
+      <div className="card mk-sum"><div className="card-h"><h3>Markets summary</h3><span className="mk-pill ok">{active.length} active</span></div>
+        <div className="mk-sum-prim"><Flag code={prim.code} s={40} /><div><b>{prim.name || '—'}</b><small>Primary market · {prim.currency || data.base} · {pct(prim.price_adjust)} markup</small></div></div>
+        <div className="mk-sum-flags">{active.slice(0, 16).map((c) => <button key={c.code} type="button" title={c.name} onClick={() => pick('markets', c.code)}><Flag code={c.code} s={26} /></button>)}{active.length > 16 ? <span>+{active.length - 16}</span> : null}</div>
+        <div className="mk-sum-links">{[['markets', 'globe', 'Countries & Regions'], ['pricing', 'percent', 'Pricing & Markup'], ['delivery', 'truck', 'Delivery Zones'], ['taxes', 'page', 'Taxes (VAT/GST)'], ['currency', 'card', 'Currency'], ['payments', 'lock', 'Payments']].map(([t, ic, l]) => <button key={t} type="button" onClick={() => pick(t)}><Ico n={ic} s={16} /><span>{l}</span><i>›</i></button>)}</div>
+      </div>
       <div className="card"><div className="card-h"><h3>Google Maps (address suggestions &amp; location)</h3><span className={`mk-pill ${f.google_places_key ? 'ok' : 'off'}`}>{f.google_places_key ? 'Connected' : 'Not set'}</span></div>
         <Input label="Browser API key" value={f.google_places_key} onChange={(v) => setF({ ...f, google_places_key: v })} placeholder="AIza…" autoComplete="off" help="Google Cloud → APIs: turn on Places API (New), Maps JavaScript API and Geocoding API. Restrict the key to your website address." />
       </div>
       <div className="card"><div className="card-h"><h3>Import / Export</h3></div>
-        <p className="muted small">Export saves countries, states, pricing rules, delivery methods and currencies in one file – a backup, or to copy the setup to another store. Use Import / Export at the top of this page.</p>
+        <p className="muted small">One file with countries, states, pricing rules, delivery methods and currencies – a backup, or to copy the setup to another store.</p>
+        <div className="mk-ie"><button type="button" className="btn" onClick={onExport}><Ico n="download" s={16} /> Export markets</button><button type="button" className="btn" onClick={onImport}><Ico n="upload" s={16} /> Import file</button></div>
       </div>
       <div className="mk-savebar"><button type="button" className="btn primary" onClick={save}>Save settings</button></div>
     </div>

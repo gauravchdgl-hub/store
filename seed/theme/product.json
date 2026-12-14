@@ -107,33 +107,5 @@
     }
    }
   ]
- },
- {
-  "id": "cta",
-  "type": "yd-cta-banner",
-  "settings": {},
-  "blocks": [
-   {
-    "type": "icon",
-    "settings": {
-     "icon": "truck",
-     "text": "Ships\nWorldwide"
-    }
-   },
-   {
-    "type": "icon",
-    "settings": {
-     "icon": "shield",
-     "text": "100%\nGenuine Products"
-    }
-   },
-   {
-    "type": "icon",
-    "settings": {
-     "icon": "support",
-     "text": "Dedicated\nSupport"
-    }
-   }
-  ]
  }
 ]

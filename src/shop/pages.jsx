@@ -308,6 +308,11 @@ export function Product({ page }) {
             {hl.length ? <div className={`yd-hl ys-hl${info.highlights ? ' has-product-hl' : ''}`}>{hl.map((h, i) => <div className="yd-hl-item" key={i}><Icon name={h[2] || ['shield', 'leaf', 'wheat', 'heart'][(i % 2) + (info.highlights ? 2 : 0)]} size={30} /><div><strong>{h[0]}</strong><span>{h[1]}</span></div></div>)}</div> : null}
             {s.show_trust && trust.length ? <div className="yd-trust ys-trust">{trust.map((b, i) => <div className="yd-trust-item" key={i}><Icon name={b.settings.icon} size={30} /><div><strong>{b.settings.title}</strong><span>{b.settings.text}</span></div></div>)}</div> : null}
             <div className="ys-pdp-ship">
+              <div className="hx-route">
+                <span className="hx-route-pt"><Flag code="in" size={30} /><b>India</b><small>Packed at source</small></span>
+                <span className="hx-route-line" aria-hidden="true"><i /><Icon name="plane" size={20} /><i /></span>
+                <span className="hx-route-pt"><Flag code={layout.ctx.country} size={30} /><b>{layout.ctx.countryName}</b><small>{layout.ctx.deliveryDays || 'International shipping'}</small></span>
+              </div>
               <div className="yd-trust ys-trust">
                 <div className="yd-trust-item"><Icon name="plane" size={30} /><div><strong>Ships to {layout.ctx.countryName}</strong><span>{layout.ctx.deliveryDays ? `Estimated ${layout.ctx.deliveryDays}` : 'International shipping'}</span></div></div>
                 {layout.ctx.freeOver > 0 ? <div className="yd-trust-item"><Icon name="truck" size={30} /><div><strong>Free shipping</strong><span>on orders over {money(layout.ctx.freeOver * layout.ctx.fx)}</span></div></div> : null}
