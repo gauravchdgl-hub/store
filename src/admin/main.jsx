@@ -1086,7 +1086,7 @@ function Login({ setup, onDone }) {
   const submit = async (e) => { e.preventDefault(); setErr(''); try { await call(setup ? '/setup' : '/login', f); onDone(); } catch (x) { setErr(x.message); } };
   return (
     <div className="login"><form onSubmit={submit}>
-      <img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" width="48" /><h1>{setup ? 'Create your admin account' : 'Sign in to your store'}</h1>
+      <img src="/favicon.ico" alt="" width="48" /><h1>{setup ? 'Create your admin account' : 'Sign in to your store'}</h1>
       {setup ? <><Input label="Store name" value={f.store_name} onChange={(v) => setF({ ...f, store_name: v })} placeholder="Desi Store" /><Input label="Your name" value={f.name} onChange={(v) => setF({ ...f, name: v })} /></> : null}
       <Input label="Email" type="email" value={f.email} onChange={(v) => setF({ ...f, email: v })} required autoFocus /><Input label="Password" type="password" value={f.password} onChange={(v) => setF({ ...f, password: v })} required minLength={setup ? 8 : undefined} />
       {err ? <p className="err">{err}</p> : null}<button className="btn primary wide">{setup ? 'Create account' : 'Sign in'}</button>
@@ -1119,12 +1119,12 @@ function Admin() {
     <Ctx.Provider value={{ me, toast }}>
       <div className={`shell${menu ? ' menu-open' : ''}`}>
         <aside className="side">
-          <div className="store side-brand"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" className="store-icon" /><div><b>{/^desi\s?store/i.test(me.store || '') ? <>Desi<em>Store</em></> : me.store}</b><small>Store Admin</small></div></div>
+          <div className="store side-brand"><img src="/favicon.ico" alt="" className="store-icon" /><div><b>{/^desi\s?store/i.test(me.store || '') ? <>Desi<em>Store</em></> : me.store}</b><small>Store Admin</small></div></div>
           <nav>{NAV.map(([group, items]) => <div key={group} className="navgrp"><span className="navlbl">{group}</span>{items.map(([to, ic, l]) => { const n = to === '/orders' ? me.badges?.orders : to === '/inbox' ? me.badges?.inbox : 0; const open = to === '/markets' && base === '/markets'; const link = <A key={to} to={to} className={`${base === to || (to === '/' && path === '/') ? 'on' : ''}${to === '/markets' ? ' has-sub' : ''}`}><Ico n={ic} />{l}{n ? <span className="nav-badge">{n > 99 ? '99+' : n}</span> : null}{to === '/markets' ? <span className={`nav-caret${open ? ' up' : ''}`} /> : null}</A>; if (!open) return link; const t = new URLSearchParams(location.search).get('tab') || 'overview'; return <React.Fragment key={to}>{link}<div className="subnav">{MARKET_MENU.map(([k, sl]) => <A key={k} to={`/markets?tab=${k}`} className={t === k ? 'on' : ''}>{sl}</A>)}</div></React.Fragment>; })}</div>)}</nav>
           <div className="side-foot">
             <A to="/settings" className={base === '/settings' || base === '/import' ? 'on' : ''}><Ico n="gear" />Settings</A>
             <a href="/" target="_blank" rel="noreferrer" className="view-store"><Ico n="globe" />View Store<span className="sp" /><Ico n="external" s={15} /></a>
-            <a href="/" target="_blank" rel="noreferrer" className="side-store-card"><img src="/t/yd-logo-icon-filled.png?v=ds2" alt="" /><div><b>{me.store}</b><small><span className="livedot" /> Live</small></div><Ico n="external" s={15} /></a>
+            <a href="/" target="_blank" rel="noreferrer" className="side-store-card"><img src="/favicon.ico" alt="" /><div><b>{me.store}</b><small><span className="livedot" /> Live</small></div><Ico n="external" s={15} /></a>
           </div>
         </aside>
         <div className="side-veil" onClick={() => setMenu(false)} />

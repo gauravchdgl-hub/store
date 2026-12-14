@@ -27,6 +27,9 @@ function Announcement() {
     </div>
   );
 }
+/** the logo from Admin → Settings → Brand (falls back to the built-in DesiStore Europe logo) */
+export const siteLogo = (st, s = {}) => pic(st.logo) || pic(s.logo) || asset('yd-logo-europe.svg');
+export const siteLogoWhite = (st) => pic(st.logoWhite) || pic(st.logo) || asset('yd-logo-europe-white.svg');
 const fmtShort = (v, ctx) => `${ctx.symbol}${Number(v) % 1 ? Number(v).toFixed(2) : Number(v)}`;
 const NAV_ICON = [[/grocer|food|atta|rice/i, 'basket'], [/beauty|personal|care\b/i, 'sparkle'], [/baby|kid/i, 'baby'], [/kitchen|home/i, 'pot'], [/pet/i, 'paw'], [/household|clean/i, 'spray'], [/fashion|cloth|wear/i, 'shirt'], [/health|well|ayur/i, 'heartpulse'], [/brand/i, 'tagbrand'], [/pooja|puja/i, 'flame'], [/snack|namkeen|sweet/i, 'gift']];
 const navIcon = (t) => (NAV_ICON.find(([r]) => r.test(t)) || [0, 'grid'])[1];
@@ -63,7 +66,7 @@ function Header({ s }) {
         <div className="ds-wrap ds-head-row">
           <button className="ds-burger" type="button" aria-label="Menu" onClick={() => ui.setMobile(true)}><Icon name="menu" size={26} /></button>
           <a href="/" className="ds-logo" aria-label={st.name}>
-            <img src={asset('yd-logo-europe.svg')} alt={st.name} width="200" height="58" />
+            <img src={siteLogo(st, s)} alt={st.name} width="200" height="58" />
           </a>
           <span className="ds-tagline" aria-hidden="true">Indian Products<br />Across Europe</span>
           <SearchBox s={s} />
@@ -274,7 +277,7 @@ export function MobileMenu() {
     <div className={`yd yd-mobile${ui.mobile ? ' is-open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) ui.setMobile(false); }}>
       <div className="yd-mobile-panel">
         <div className="yd-mobile-head">
-          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={asset('yd-logo-europe.svg')} alt={st.name} /></a>
+          <a href="/" className="yd-mobile-logo" aria-label={st.name}><img src={siteLogo(st)} alt={st.name} /></a>
           <button className="yd-mobile-close" type="button" aria-label="Close menu" onClick={() => ui.setMobile(false)}><Icon name="close" size={24} /></button>
         </div>
         <ul className="yd-mobile-menu">
@@ -343,6 +346,7 @@ export function CartDrawer() {
 
 // ---------- home sections ----------
 function HeroBanners({ s, blocks }) {
+  const logoSrc = siteLogo(useApp().layout.store);
   const [i, setI] = useState(0);
   const n = blocks.length;
   const timer = useRef(null);
@@ -369,7 +373,7 @@ function HeroBanners({ s, blocks }) {
                   <>
                     <div className="yd-wrap yhb-in">
                       <div className="yhb-text">
-                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
+                        {s.show_logo ? <><a className="yhb-logo" href="/" tabIndex={-1}><img src={logoSrc} alt="" width="757" height="254" loading="eager" /></a>{s.tagline ? <span className="yhb-tag">{s.tagline}</span> : null}</> : null}
                         <H className="yhb-h">{t.title_1}<span>{t.title_2}</span></H>
                         <Html className="yhb-p" html={t.text} />
                         {t.button_label ? <a className="yhb-btn" href={link} tabIndex={k === i ? 0 : -1}>{t.button_label} <Icon name="arrow" size={18} /></a> : null}
@@ -731,7 +735,7 @@ function Footer({ s }) {
       <footer className="ds-footer">
         <div className="ds-wrap ds-foot-grid">
           <div className="ds-foot-brand">
-            <div className="ds-foot-logorow"><a href="/" className="ds-foot-logo"><img src={asset('yd-logo-europe-white.svg')} alt={layout.store.name} width="190" height="55" /></a><span className="ds-foot-tag">Indian Products<br />Across Europe</span></div>
+            <div className="ds-foot-logorow"><a href="/" className="ds-foot-logo"><img src={siteLogoWhite(layout.store)} alt={layout.store.name} width="190" height="55" /></a><span className="ds-foot-tag">Indian Products<br />Across Europe</span></div>
             <p>DesiStore Europe brings you a wide range of authentic Indian groceries, daily essentials, beauty, wellness and more — delivered across Europe.</p>
             <div className="ds-social">{socials.map(([k, u]) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" aria-label={k}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={SOCIAL[k]} /></svg></a>)}</div>
           </div>
@@ -968,6 +972,7 @@ function CountryFlags({ size = 44 }) {
 }
 
 function World({ s, blocks }) {
+  const logoSrc = siteLogo(useApp().layout.store);
   const names = useCountryNames();
   const full = s.layout === 'full';
   return (
@@ -977,7 +982,7 @@ function World({ s, blocks }) {
           <div className="ywd-top">
             <div className="ywd-bg"><img src={pic(s.image) || asset(s.art === 'offer' ? 'yd-offer-world.jpg' : 'yd-world-bg.jpg')} alt="" width="2172" height="592" /></div>
             <div className="ywd-text">
-              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
+              {s.show_logo !== false ? <><a className="ywd-logo" href="/"><img src={logoSrc} alt="" width="757" height="254" /></a><i className="ywd-swoosh" aria-hidden="true" /></> : null}
               <h2>{fillC(s.title_1, names)}<span>{fillC(s.title_2, names)}</span>{s.title_3 ? <span className="ywd-h3">{fillC(s.title_3, names)}</span> : null}</h2>
               {s.text ? <Html className="ywd-p" html={fillC(s.text, names)} /> : null}
               {s.button ? <a className="yd-btn yd-btn-orange" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={18} /></a> : null}
@@ -1041,6 +1046,7 @@ function Why({ s, blocks }) {
 }
 
 function OfferShowcase({ s, blocks }) {
+  const logoSrc = siteLogo(useApp().layout.store);
   const names = useCountryNames();
   return (
     <section className="yd yow" style={secStyle(s)}>
@@ -1048,7 +1054,7 @@ function OfferShowcase({ s, blocks }) {
         <div className="yow-top">
           <picture className="yow-bg">{s.image_mobile ? <source media="(max-width: 767px)" srcSet={pic(s.image_mobile)} /> : null}<img src={pic(s.image) || asset('yd-offer-hero.jpg')} alt="" width="1672" height="736" fetchpriority="high" /></picture>
           <div className="yow-text">
-            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={asset('yd-logo-europe.svg')} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
+            {s.show_logo !== false ? <><a className="yow-logo" href="/"><img src={logoSrc} alt="" width="757" height="254" /></a><i className="yow-swoosh" aria-hidden="true" /></> : null}
             <h2 className="yow-h"><span className="yow-l1">{fillC(s.line_1, names)}</span><span className="yow-l2">{fillC(s.line_2, names)}</span><span className="yow-l3">{fillC(s.line_3, names)}</span></h2>
             {s.sub ? <p className="yow-sub">{nl2br(s.sub)}</p> : null}
             {s.button ? <a className="yow-btn" href={s.link || '/collections/all'}>{s.button} <Icon name="arrow" size={22} /></a> : null}
