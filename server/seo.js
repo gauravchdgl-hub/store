@@ -14,7 +14,7 @@ export async function sitemapIndex() {
   const n = Number(await db.val("SELECT COUNT(*) FROM products WHERE status = 'active'"));
   const parts = ['pages', 'collections', 'brands'];
   for (let i = 1; i <= Math.max(1, Math.ceil(n / PER_MAP)); i++) parts.push(`products-${i}`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${parts.map((p) => `<sitemap><loc>${base}/sitemap-${p}.xml</loc></sitemap>`).join('')}</sitemapindex>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${parts.map((p) => `<sitemap><loc>${base}/sitemap-${p}.xml</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></sitemap>`).join('')}</sitemapindex>`;
 }
 const urlset = (rows) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${rows.join('')}</urlset>`;
 export async function sitemapPart(name) {
@@ -22,7 +22,7 @@ export async function sitemapPart(name) {
   const day = (d) => (d ? String(d).slice(0, 10) : '');
   if (name === 'pages') {
     const pages = await db.all('SELECT handle, updated_at FROM pages WHERE published = 1');
-    return urlset([`<url><loc>${base}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`, `<url><loc>${base}/pages/brands</loc></url>`, ...pages.filter((p) => p.handle !== 'brands').map((p) => `<url><loc>${base}/pages/${esc(p.handle)}</loc><lastmod>${day(p.updated_at) || new Date().toISOString().slice(0, 10)}</lastmod></url>`)]);
+    return urlset([`<url><loc>${base}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`, `<url><loc>${base}/pages/brands</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`, ...pages.filter((p) => p.handle !== 'brands').map((p) => `<url><loc>${base}/pages/${esc(p.handle)}</loc><lastmod>${day(p.updated_at) || new Date().toISOString().slice(0, 10)}</lastmod></url>`)]);
   }
   const today = new Date().toISOString().slice(0, 10);
   if (name === 'collections') return urlset((await db.all('SELECT handle FROM categories WHERE product_count > 0')).map((c) => `<url><loc>${base}/collections/${esc(c.handle)}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`));

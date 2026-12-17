@@ -233,6 +233,8 @@ async function handleRequest(req, res) {
     await saveCart(cart);
     return redirect(res, /^\/[^/]/.test(query.redirect || '') ? query.redirect : '/cart', 302);
   }
+  // AI agents asking for Markdown get the shop summary instead of HTML
+  if ((p === '/' || p === '/index.md') && req.method === 'GET' && (p === '/index.md' || /text\/markdown/i.test(String(req.headers.accept || '')))) return sendCompressed(req, res, 200, 'text/markdown; charset=utf-8', await llmsTxt(), { 'Cache-Control': 'public, max-age=3600', Vary: 'Accept' });
   if (p === '/llms.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', await llmsTxt(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });

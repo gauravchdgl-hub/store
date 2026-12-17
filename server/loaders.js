@@ -154,7 +154,7 @@ export function orgSchema(s = settings()) {
   const phone = String(s.store_phone || (s.whatsapp ? `+${String(s.whatsapp).replace(/\D/g, '')}` : '')).trim();
   const sameAs = ['social_facebook', 'social_instagram', 'social_youtube', 'social_pinterest'].map((k) => String(s[k] || '').trim()).filter((u) => /^https?:\/\//.test(u));
   const logo = s.logo ? (/^https?:/.test(s.logo) ? s.logo : base + s.logo) : `${base}/t/app-512.png`;
-  return { '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': `${base}/#org`, name: s.store_name, url: `${base}/`, logo, image: logo,
+  return { '@context': 'https://schema.org', '@type': 'Organization', additionalType: 'https://schema.org/OnlineStore', '@id': `${base}/#org`, name: s.store_name, url: `${base}/`, logo, image: logo,
     description: s.seo_description || `${s.store_name} – Indian groceries and daily essentials delivered across Europe.`,
     email: email || undefined, telephone: phone || undefined,
     address: s.store_address ? { '@type': 'PostalAddress', streetAddress: s.store_address } : undefined,
@@ -168,7 +168,8 @@ export async function loadPage(path, query, ctx, user) {
   if (path === '/') {
     return { type: 'home', sections: await sections(template('index'), ctx), seo: seo({ title: s.seo_title || s.store_name, description: s.seo_description, path: '/', jsonld: [
       orgSchema(s),
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: s.store_name, url: siteUrl() + '/', potentialAction: { '@type': 'SearchAction', target: `${siteUrl()}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+      { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${siteUrl()}/#home`, url: `${siteUrl()}/`, name: s.seo_title || s.store_name, description: s.seo_description || undefined, isPartOf: { '@id': `${siteUrl()}/#website` }, about: { '@id': `${siteUrl()}/#org` }, inLanguage: 'en' },
+      { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${siteUrl()}/#website`, name: s.store_name, publisher: { '@id': `${siteUrl()}/#org` }, url: siteUrl() + '/', potentialAction: { '@type': 'SearchAction', target: `${siteUrl()}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
     ] }) };
   }
   if ((m = path.match(/^\/collections\/?$/))) {
