@@ -17,7 +17,7 @@ import { getCart, saveCart, totals } from './cart.js';
 import { handleShopApi, stripeWebhook } from './shop-api.js';
 import { handleAdminApi } from './admin-api.js';
 import { serveFile, serveRemote } from './files.js';
-import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
+import { llmsTxt, robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
 import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { ensureEurope, startFxJobs } from './fx.js';
@@ -144,7 +144,7 @@ function page(req, res, status, state, seo) {
 <link rel="modulepreload" href="/build/${manifest.shop}"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});</script></head>
 <body class="yd-body">${inPreview() ? '<div style="position:fixed;z-index:99999;left:50%;bottom:14px;transform:translateX(-50%);background:#111827;color:#fff;font:600 13px/1 Manrope,Arial,sans-serif;padding:10px 14px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center" id="yd-preview-bar">● Preview – unpublished changes are shown <a href="?preview=0" style="color:#FDBA74">Exit</a></div>' : ''}${s.gtm_id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${esc(s.gtm_id)}" height="0" width="0" style="display:none"></iframe></noscript>` : ''}<div id="root">${html}</div>
 <script>window.__STATE__=${JSON.stringify(state).replace(/</g, '\\u003c')}</script><script type="module" src="/build/${manifest.shop}"></script>${s.body_html || ''}</body></html>`;
-  sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { ...(inPreview() ? { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } : {}), 'Cache-Control': inPreview() ? 'no-store' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+  sendCompressed(req, res, status, 'text/html; charset=utf-8', doc, { Link: '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"', ...(inPreview() ? { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } : {}), 'Cache-Control': inPreview() ? 'no-store' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
 }
 function adminShell(req, res) {
   const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin · ${esc(setting('store_name'))}</title><link rel="icon" href="${esc(setting('favicon') || '/t/yd-logo-icon-filled.png?v=ds2')}"><link rel="manifest" href="/admin/manifest.webmanifest"><meta name="theme-color" content="#071B41"><link rel="apple-touch-icon" href="/t/admin-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/build/${manifest.admincss}"></head><body><div id="admin"></div><script type="module" src="/build/${manifest.admin}"></script></body></html>`;
@@ -233,6 +233,7 @@ async function handleRequest(req, res) {
     await saveCart(cart);
     return redirect(res, /^\/[^/]/.test(query.redirect || '') ? query.redirect : '/cart', 302);
   }
+  if (p === '/llms.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', await llmsTxt(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });
   let m = p.match(/^\/sitemap-([a-z0-9-]+)\.xml$/);

@@ -7,7 +7,7 @@ import { siteUrl } from './loaders.js';
 const PER_MAP = 10000;
 export function robots() {
   const base = siteUrl();
-  return `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /orders/\nDisallow: /search\nDisallow: /*?*sort=\nDisallow: /*?*brand=\n${setting('robots_extra')}\n\nSitemap: ${base}/sitemap.xml\n`;
+  return `# AI use of this content (contentsignals.org)\nContent-Signal: search=yes, ai-input=yes, ai-train=no\n\nUser-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /orders/\nDisallow: /search\nDisallow: /*?*sort=\nDisallow: /*?*brand=\n${setting('robots_extra')}\n\nSitemap: ${base}/sitemap.xml\n# Site summary for AI agents: ${base}/llms.txt\n`;
 }
 export async function sitemapIndex() {
   const base = siteUrl();
@@ -22,10 +22,11 @@ export async function sitemapPart(name) {
   const day = (d) => (d ? String(d).slice(0, 10) : '');
   if (name === 'pages') {
     const pages = await db.all('SELECT handle, updated_at FROM pages WHERE published = 1');
-    return urlset([`<url><loc>${base}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`, `<url><loc>${base}/pages/brands</loc></url>`, ...pages.filter((p) => p.handle !== 'brands').map((p) => `<url><loc>${base}/pages/${esc(p.handle)}</loc>${p.updated_at ? `<lastmod>${day(p.updated_at)}</lastmod>` : ''}</url>`)]);
+    return urlset([`<url><loc>${base}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`, `<url><loc>${base}/pages/brands</loc></url>`, ...pages.filter((p) => p.handle !== 'brands').map((p) => `<url><loc>${base}/pages/${esc(p.handle)}</loc><lastmod>${day(p.updated_at) || new Date().toISOString().slice(0, 10)}</lastmod></url>`)]);
   }
-  if (name === 'collections') return urlset((await db.all('SELECT handle FROM categories WHERE product_count > 0')).map((c) => `<url><loc>${base}/collections/${esc(c.handle)}</loc><changefreq>daily</changefreq></url>`));
-  if (name === 'brands') return urlset((await db.all('SELECT handle FROM brands WHERE product_count > 0')).map((b) => `<url><loc>${base}/pages/brand/${esc(b.handle)}</loc></url>`));
+  const today = new Date().toISOString().slice(0, 10);
+  if (name === 'collections') return urlset((await db.all('SELECT handle FROM categories WHERE product_count > 0')).map((c) => `<url><loc>${base}/collections/${esc(c.handle)}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`));
+  if (name === 'brands') return urlset((await db.all('SELECT handle FROM brands WHERE product_count > 0')).map((b) => `<url><loc>${base}/pages/brand/${esc(b.handle)}</loc><lastmod>${today}</lastmod></url>`));
   const m = /^products-(\d+)$/.exec(name);
   if (!m) return null;
   const rows = await db.all(`SELECT handle, title, image, updated_at FROM products WHERE status = 'active' ORDER BY id LIMIT ${PER_MAP} OFFSET ${(Number(m[1]) - 1) * PER_MAP}`);
@@ -67,3 +68,21 @@ export async function* feedRows(countryCode) {
 }
 export const FEED_COLS = ['id', 'item_group_id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'link', 'image_link', 'additional_image_link', 'brand', 'google_product_category', 'product_type', 'gtin', 'mpn', 'identifier_exists', 'shipping_weight'];
 export const csvCell = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+
+/** /llms.txt – short Markdown summary of the shop for AI agents (llmstxt.org) */
+export async function llmsTxt() {
+  const base = siteUrl();
+  const name = setting('store_name') || 'Desi Store';
+  const cats = await db.all('SELECT handle, title, product_count FROM categories WHERE product_count > 0 ORDER BY product_count DESC LIMIT 25');
+  const brands = await db.all('SELECT handle, name FROM brands WHERE product_count > 0 ORDER BY product_count DESC LIMIT 30');
+  const pages = await db.all('SELECT handle, title FROM pages WHERE published = 1 ORDER BY id LIMIT 20');
+  const email = setting('store_email') || setting('email_support');
+  const n = Number(await db.val("SELECT COUNT(*) FROM products WHERE status = 'active'"));
+  return [`# ${name}`, '', `> ${setting('seo_description') || `${name} sells authentic Indian groceries, spices, snacks, personal care and home & kitchen products, delivered across Europe.`}`, '',
+    `- Website: ${base}/`, `- Products: about ${n}`, '- Ships to: countries across Europe (prices shown in the visitor\'s currency)', email ? `- Contact: ${email}` : '', '',
+    '## Shop', `- [All categories](${base}/collections/all)`, `- [Brands](${base}/pages/brands)`, `- [Search](${base}/search?q=)`,
+    ...cats.map((c) => `- [${c.title}](${base}/collections/${c.handle}): ${c.product_count} products`), '',
+    brands.length ? '## Popular brands' : '', ...brands.map((b) => `- [${b.name}](${base}/pages/brand/${b.handle})`), '',
+    pages.length ? '## Information' : '', ...pages.map((p) => `- [${p.title}](${base}/pages/${p.handle})`), '',
+    '## Optional', `- [Sitemap](${base}/sitemap.xml)`, `- [Product feed](${base}/feeds/google.csv)`, ''].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+}
