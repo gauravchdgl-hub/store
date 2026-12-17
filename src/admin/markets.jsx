@@ -381,13 +381,22 @@ function Currencies({ data, reload }) {
   const [rows, setRows] = useState(data.currencies.map((c) => ({ ...c })));
   const up = (i, k, v) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const save = async () => { try { await call('/countries', { countries: [], currencies: rows }); toast('Currencies saved'); reload(); } catch (e) { toast(e.message, true); } };
-  const rates = async () => { try { const r = await call('/currencies/update-rates', {}); toast(`${r.updated} rates updated`); reload(); } catch (e) { toast(e.message, true); } };
+  const [fx, setFx] = useState(null);
+  useEffect(() => { call('/fx/status').then(setFx).catch(() => {}); }, []);
+  const [busy, setBusy] = useState(false);
+  const rates = async () => { setBusy(true); try { const r = await call('/currencies/update-rates', {}); toast(`${r.updated} rates updated from ${r.source}`); setFx(r.status); reload(); } catch (e) { toast(e.message, true); call('/fx/status').then(setFx).catch(() => {}); } finally { setBusy(false); } };
+  const when = (t) => (t ? new Date(String(t).replace(' ', 'T') + (String(t).includes('Z') ? '' : 'Z')).toLocaleString() : '—');
   return (
-    <div className="card flush"><div className="card-h"><div><h3>Currency</h3><small className="muted">1 {data.base} = rate. Prices are converted after the markup.</small></div><button type="button" className="btn" onClick={rates}>Update rates now</button></div>
+    <div className="card flush"><div className="card-h"><div><h3>Currency</h3><small className="muted">Base currency is always USD. Rates update automatically every {fx?.everyHours || 12} hours – no manual entry needed.</small></div><button type="button" className="btn" disabled={busy} onClick={rates}>{busy ? 'Updating…' : 'Update rates now'}</button></div>
+      <div className="pad fx-status">
+        <span className={`mk-pill ${fx?.lastSuccess ? 'ok' : ''}`}>{fx?.lastSuccess ? 'Automatic rates on' : 'Waiting for the first update'}</span>
+        <small> Last update: <b>{when(fx?.lastSuccess)}</b>{fx?.source ? <> from <b>{fx.source}</b>{fx.sourceDate ? ` (rates of ${fx.sourceDate})` : ''}</> : null} · Next: <b>{when(fx?.next)}</b></small>
+        {fx?.error ? <p className="err small">{fx.error}</p> : null}
+      </div>
       <table className="tbl mk-edit"><thead><tr><th>Code</th><th>Symbol</th><th className="r">Rate (1 {data.base} =)</th><th className="r">Decimals</th><th>Rounding</th><th>Used by</th></tr></thead>
-        <tbody>{rows.map((c, i) => <tr key={c.code}><td><b>{c.code}</b></td><td><input value={c.symbol} onChange={(e) => up(i, 'symbol', e.target.value)} style={{ width: 70 }} /></td><td className="r"><input type="number" step="0.0001" value={c.rate} onChange={(e) => up(i, 'rate', e.target.value)} style={{ width: 110 }} disabled={c.code === data.base} /></td><td className="r"><input type="number" value={c.decimals} onChange={(e) => up(i, 'decimals', e.target.value)} style={{ width: 60 }} /></td>
+        <tbody>{rows.map((c, i) => <tr key={c.code}><td><b>{c.code}</b></td><td><input value={c.symbol} onChange={(e) => up(i, 'symbol', e.target.value)} style={{ width: 70 }} /></td><td className="r" title="Updated automatically"><b>{Number(c.rate).toLocaleString('en', { maximumFractionDigits: 6 })}</b></td><td className="r"><input type="number" value={c.decimals} onChange={(e) => up(i, 'decimals', e.target.value)} style={{ width: 60 }} /></td>
           <td><select value={c.rounding} onChange={(e) => up(i, 'rounding', e.target.value)}><option value="none">Exact</option><option value="0.99">End in .99</option><option value="whole">Whole number</option></select></td><td>{data.countries.filter((x) => x.currency === c.code).map((x) => x.code).join(', ') || '—'}</td></tr>)}
-          <tr><td colSpan="6"><button type="button" className="btn sm" onClick={() => { const code = (prompt('Currency code (3 letters, e.g. EUR)') || '').toUpperCase(); if (/^[A-Z]{3}$/.test(code) && !rows.some((r) => r.code === code)) setRows([...rows, { code, symbol: code, rate: 1, decimals: 2, rounding: 'none' }]); }}>+ Add currency</button></td></tr></tbody></table>
+          <tr><td colSpan="6"><button type="button" className="btn sm" onClick={() => { const code = (prompt('Currency code (3 letters, e.g. EUR)') || '').toUpperCase(); if (/^[A-Z]{3}$/.test(code) && !rows.some((r) => r.code === code)) setRows([...rows, { code, symbol: code, rate: 1, decimals: 2, rounding: 'none' }]); }}>+ Add currency</button> <small className="muted">Its rate is fetched when you save.</small></td></tr></tbody></table>
       <div className="mk-save pad"><button type="button" className="btn primary" onClick={save}>Save currencies</button></div></div>
   );
 }
@@ -453,7 +462,7 @@ function DetectSettings({ data, reload, pick, onImport, onExport }) {
   const toast = useToast();
   const { data: st } = useLoad(() => call('/settings'), []);
   const [f, setF] = useState(null);
-  useEffect(() => { if (st) setF({ geo_detect: data.detect.mode, geo_language: data.detect.language ? '1' : '0', geo_locate_button: data.detect.locate ? '1' : '0', default_country: data.primary, google_places_key: st.settings?.google_places_key || '' }); }, [st]);
+  useEffect(() => { if (st) setF({ geo_detect: data.detect.mode, geo_language: data.detect.language ? '1' : '0', geo_locate_button: data.detect.locate ? '1' : '0', geo_google: data.detect.google ? '1' : '0', default_country: data.primary, google_places_key: st.settings?.google_places_key || '' }); }, [st]);
   if (!f) return <div className="card skeleton" style={{ height: 300 }} />;
   const on = (k) => f[k] === '1';
   const flip = (k) => (v) => setF({ ...f, [k]: v ? '1' : '0' });
@@ -465,6 +474,7 @@ function DetectSettings({ data, reload, pick, onImport, onExport }) {
       <div className="card"><div className="card-h"><h3>Customer country &amp; redirection</h3><button type="button" className="btn primary sm" onClick={save}>Save settings</button></div>
         <SetRow title="Primary market" help="Shown first when the country is not known. Its currency is your base for reports."><select value={f.default_country} onChange={(e) => setF({ ...f, default_country: e.target.value })}>{active.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></SetRow>
         <SetRow title="Choose the market automatically" help="From the browser time zone – no permission pop-up. A country the customer picks is always kept."><Toggle on={f.geo_detect !== 'default'} onChange={(v) => setF({ ...f, geo_detect: v ? 'auto' : 'default' })} label="Automatic market" /></SetRow>
+        <SetRow title="Google location detection" help="Google Geolocation API finds the visitor's country from their connection (no pop-up), then their currency is applied. Needs the Google key below with Geolocation API + Geocoding API enabled. Time zone is used if Google gives no answer."><Toggle on={on('geo_google')} onChange={flip('geo_google')} label="Google geolocation" /></SetRow>
         <SetRow title="Also use the browser language" help="en-GB → United Kingdom. Off is safer: many Indian browsers say en-GB."><Toggle on={on('geo_language')} onChange={flip('geo_language')} label="Browser language" /></SetRow>
         <SetRow title="“Use my location” button" help="Exact country and state from the phone GPS (Google Geocoding API)."><Toggle on={on('geo_locate_button')} onChange={flip('geo_locate_button')} label="Use my location" /></SetRow>
         <p className="muted small">Turn redirection off for one country in Countries &amp; Regions → General.</p>

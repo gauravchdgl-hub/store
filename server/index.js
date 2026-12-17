@@ -18,6 +18,7 @@ import { serveFile, serveRemote } from './files.js';
 import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
 import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
+import { ensureEurope, startFxJobs } from './fx.js';
 import { startShipGlobalJobs } from './shipglobal.js';
 import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
 import { collect, startAnalyticsJobs } from './analytics.js';
@@ -38,6 +39,7 @@ try {
   await connect();
   await migrate();
   await seed();
+  await ensureEurope();
   try { await demoProducts(); } catch (e) { console.error('Demo products skipped:', e.message); }
   await loadStore();
   if (!fs.existsSync(path.join(ROOT, 'dist', 'ssr.mjs'))) throw new Error('Build missing – the build command must be: npm run build');
@@ -56,6 +58,7 @@ if (startError) {
 } else {
 setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
 startTrackingJobs();
+startFxJobs();
 startShipGlobalJobs();
 startAnalyticsJobs();
 
@@ -183,7 +186,7 @@ async function handleRequest(req, res) {
   // security headers on every answer; HTTPS + one host (www / non-www) in production
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com" "https://www.paypal.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://sandbox.cashfree.com")');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.stripe.com" "https://www.paypal.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://sandbox.cashfree.com")');
   if (config.isProd) {
     const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
     const want = (() => { try { return new URL(setting('public_url') || config.publicUrl || '').host; } catch { return ''; } })();

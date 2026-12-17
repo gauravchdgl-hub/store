@@ -54,7 +54,7 @@ export async function marketsData() {
     brands: await db.all('SELECT id, name FROM brands ORDER BY name'),
     methods: await db.all('SELECT * FROM shipping_methods ORDER BY sort, id'),
     primary: setting('default_country', 'US'),
-    detect: { mode: setting('geo_detect', 'auto'), language: setting('geo_language') === '1', locate: setting('geo_locate_button', '1') === '1', places: !!setting('google_places_key') },
+    detect: { mode: setting('geo_detect', 'auto'), language: setting('geo_language') === '1', locate: setting('geo_locate_button', '1') === '1', google: setting('geo_google', '1') === '1', places: !!setting('google_places_key') },
   };
 }
 
@@ -186,7 +186,7 @@ export async function exportMarkets() {
 export async function importMarkets(d) {
   if (!d || d.version !== 1 || !Array.isArray(d.countries)) fail(400, 'This is not a Markets export file.');
   let n = 0;
-  for (const c of d.currencies || []) if (/^[A-Z]{3}$/.test(c.code)) { await db.upsert('currencies', { code: c.code, symbol: String(c.symbol || c.code).slice(0, 8), rate: Number(c.rate) || 1, decimals: Number(c.decimals) || 0, rounding: ['none', '0.99', 'whole'].includes(c.rounding) ? c.rounding : 'none', active: c.active ? 1 : 0 }, ['code']); }
+  for (const c of d.currencies || []) if (/^[A-Z]{3}$/.test(c.code)) { await db.upsert('currencies', { code: c.code, symbol: String(c.symbol || c.code).slice(0, 8), rate: c.code === 'USD' ? 1 : Number((await db.get('SELECT rate FROM currencies WHERE code = ?', [c.code]))?.rate) || Number(c.rate) || 1, decimals: Number(c.decimals) || 0, rounding: ['none', '0.99', 'whole'].includes(c.rounding) ? c.rounding : 'none', active: c.active ? 1 : 0 }, ['code']); }
   for (const c of d.countries) { try { await saveCountry({ ...c, active: !!Number(c.active), redirect: c.redirect !== 0 }); n++; } catch { /* a row with a missing currency is skipped */ } }
   for (const r of d.regions || []) if (/^[A-Z]{2}$/.test(r.country) && r.code) await db.upsert('regions', { country: r.country, code: String(r.code).slice(0, 10), name: String(r.name || r.code).slice(0, 80), tax_rate: r.tax_rate ?? null, tax_reduced: r.tax_reduced ?? null, price_adjust: num(r.price_adjust, -90, 500), active: r.active ? 1 : 0 }, ['country', 'code']);
   const byC = {};

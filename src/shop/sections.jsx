@@ -763,6 +763,7 @@ function Footer({ s }) {
         </div>
         <div className="ds-foot-bar"><div className="ds-wrap ds-foot-bar-row">
           <span>© {yr} DesiStore Europe. All Rights Reserved.</span>
+          {layout.fx?.credit ? <a className="ds-fx-credit" href="https://www.exchangerate-api.com" rel="noopener" target="_blank" style={{ fontSize: 11, opacity: 0.7, color: 'inherit' }}>Rates By Exchange Rate API</a> : null}
           {s.show_payment !== false ? <div className="ds-pay"><span>We Accept</span><PayIcons list="visa,master,paypal,apple_pay,google_pay,klarna" /></div> : null}
         </div></div>
       </footer>

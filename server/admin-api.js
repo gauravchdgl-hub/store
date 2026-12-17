@@ -7,6 +7,7 @@ import { refreshProduct, refreshCounts, setProductCategory } from './products.js
 import { rebuildMainMenu } from './seed.js';
 import { importShopify, importBrands, seedFile, exportShopify } from './importer.js';
 import { saveFile, resetImageHosts } from './files.js';
+import { updateRates, fxStatus } from './fx.js';
 import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
 import { notify, notifyLater, STATUS_EVENT, EVENTS as NOTIFY_EVENTS, CHANNELS as NOTIFY_CHANNELS, VARIABLES as NOTIFY_VARS, allTemplates, saveTemplate, resetTemplate, preview as notifyPreview, BLOCKS as NOTIFY_BLOCKS } from './notify.js';
@@ -582,23 +583,25 @@ route('POST', '/countries', async ({ body }) => {
     if (!/^[A-Z]{2}$/.test(code) || !c.name) continue;
     await db.upsert('countries', { code, name: c.name, currency: String(c.currency || 'USD').toUpperCase(), tax_rate: Number(c.tax_rate) || 0, tax_reduced: Number(c.tax_reduced) || 0, price_adjust: Math.max(-90, Math.min(500, Number(c.price_adjust) || 0)), min_order: Math.max(0, Number(c.min_order) || 0), tax_included: c.tax_included ? 1 : 0, tax_label: c.tax_label || 'Tax', shipping_fee: Number(c.shipping_fee) || 0, free_over: Number(c.free_over) || 0, delivery_days: c.delivery_days || '', active: c.active ? 1 : 0, sort: Number(c.sort) || 100 }, ['code']);
   }
+  let added = false;
   for (const c of body.currencies || []) {
     const code = String(c.code || '').toUpperCase();
     if (!/^[A-Z]{3}$/.test(code)) continue;
-    await db.upsert('currencies', { code, symbol: c.symbol || code, rate: Number(c.rate) || 1, decimals: Number(c.decimals) || 0, rounding: ['none', '0.99', 'whole'].includes(c.rounding) ? c.rounding : 'none', active: 1 }, ['code']);
+    // rates are automatic (server/fx.js): a save never overwrites the stored rate; a new currency gets its rate right away
+    const ex = await db.get('SELECT rate FROM currencies WHERE code = ?', [code]);
+    if (!ex) added = true;
+    await db.upsert('currencies', { code, symbol: c.symbol || code, rate: code === 'USD' ? 1 : ex ? Number(ex.rate) : 1, decimals: Number(c.decimals) || 0, rounding: ['none', '0.99', 'whole'].includes(c.rounding) ? c.rounding : 'none', active: 1 }, ['code']);
   }
+  if (added) await updateRates({ reason: 'new currency' });
   await invalidate();
   return { ok: true };
 });
 route('POST', '/currencies/update-rates', async () => {
-  const base = setting('base_currency', 'USD');
-  const r = await fetch(`https://open.er-api.com/v6/latest/${base}`).then((x) => x.json()).catch(() => null);
-  if (!r || !r.rates) fail(502, 'Could not reach the exchange-rate service – enter the rates by hand.');
-  let n = 0;
-  for (const c of await db.all('SELECT code FROM currencies')) if (r.rates[c.code]) { await db.run('UPDATE currencies SET rate = ? WHERE code = ?', [r.rates[c.code], c.code]); n++; }
-  await invalidate();
-  return { ok: true, updated: n, date: r.time_last_update_utc };
+  const r = await updateRates({ reason: 'admin' });
+  if (!r.ok) fail(502, r.error);
+  return { ok: true, updated: r.updated, date: r.date, source: r.source, kept: r.kept, missing: r.missing, status: await fxStatus() };
 });
+route('GET', '/fx/status', async () => fxStatus());
 route('GET', '/settings', async () => {
   const s = { ...settings() };
   for (const k of SECRET_KEYS) s[k] = s[k] ? '••••••••' : '';
@@ -608,6 +611,7 @@ route('POST', '/settings', async ({ body }) => {
   for (const [k, v] of Object.entries(body.settings || {})) {
     if (SECRET_KEYS.includes(k) && (v === '••••••••' || v === undefined)) continue;
     if (!/^[a-z0-9_]{1,100}$/.test(k)) continue;
+    if (k === 'base_currency' || k.startsWith('fx_')) continue; // base is always USD; fx_* are written by the rate job
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();

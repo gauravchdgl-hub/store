@@ -13,6 +13,7 @@ export async function loadStore() {
   S = { ...DEFAULT_SETTINGS };
   for (const r of await db.all('SELECT k, v FROM settings')) S[r.k] = r.v ?? '';
   applyEnv(S);
+  S.base_currency = 'USD'; // permanent base: admin prices and reports are always USD, other currencies come from the rates
   C = await db.all('SELECT * FROM countries ORDER BY sort, name');
   REG = {};
   for (const r of await db.all('SELECT * FROM regions WHERE active = 1 ORDER BY name').catch(() => [])) (REG[r.country] ||= []).push(r);

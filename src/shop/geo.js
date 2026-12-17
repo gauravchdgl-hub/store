@@ -22,7 +22,11 @@ const TZ_COUNTRY = {
   'Europe/Copenhagen': 'DK', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Helsinki': 'FI', 'Europe/Tallinn': 'EE', 'Europe/Riga': 'LV',
   'Europe/Vilnius': 'LT', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Bratislava': 'SK', 'Europe/Budapest': 'HU', 'Europe/Ljubljana': 'SI',
   'Europe/Zagreb': 'HR', 'Europe/Bucharest': 'RO', 'Europe/Sofia': 'BG', 'Europe/Athens': 'GR', 'Asia/Nicosia': 'CY', 'Asia/Famagusta': 'CY',
-  'Europe/Malta': 'MT', 'Europe/Monaco': 'MC', 'Atlantic/Reykjavik': 'IS',
+  'Europe/Malta': 'MT', 'Europe/Monaco': 'MC', 'Atlantic/Reykjavik': 'IS', 'Europe/Vaduz': 'LI', 'Europe/Andorra': 'AD', 'Europe/San_Marino': 'SM',
+  'Europe/Vatican': 'VA', 'Europe/Gibraltar': 'GI', 'Europe/Jersey': 'JE', 'Europe/Guernsey': 'GG', 'Europe/Isle_of_Man': 'IM', 'Atlantic/Faroe': 'FO',
+  'Atlantic/Faeroe': 'FO', 'Europe/Mariehamn': 'AX', 'Europe/Belgrade': 'RS', 'Europe/Sarajevo': 'BA', 'Europe/Skopje': 'MK', 'Europe/Podgorica': 'ME',
+  'Europe/Tirane': 'AL', 'Europe/Chisinau': 'MD', 'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA', 'Europe/Uzhgorod': 'UA', 'Europe/Zaporozhye': 'UA',
+  'Europe/Istanbul': 'TR', 'Asia/Istanbul': 'TR', 'Arctic/Longyearbyen': 'NO',
   // Asia-Pacific, Middle East
   'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Asia/Bahrain': 'BH', 'Asia/Kuwait': 'KW', 'Asia/Muscat': 'OM',
   'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Singapore': 'SG', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Kuching': 'MY', 'Asia/Hong_Kong': 'HK',
@@ -55,7 +59,36 @@ export function countryFromTimeZone(tz = timeZone()) {
 const cookie = (k) => (typeof document === 'undefined' ? '' : (document.cookie.match(new RegExp(`(?:^|; )${k}=([^;]*)`)) || [])[1] || '');
 
 /**
- * First visit only (no country chosen yet): set the delivery country from the time zone.
+ * Google Geolocation API (IP / Wi-Fi / cell based, no permission pop-up) → Google Geocoding → country + state.
+ * Needs the Google key (Markets → Customer country) with "Geolocation API" and "Geocoding API" switched on.
+ * The answer is remembered on this device for 30 days, so Google is asked about once per visitor.
+ */
+export async function googleCountry(key) {
+  try {
+    const c = JSON.parse(localStorage.getItem('yd_geo_g') || 'null');
+    if (c && c.country && Date.now() - c.t < 30 * 864e5) return c;
+  } catch { /* storage off */ }
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : 0;
+  try {
+    const g = await fetch(`https://www.googleapis.com/geolocation/v1/geolocate?key=${encodeURIComponent(key)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"considerIp":true}', signal: ctl?.signal,
+    }).then((r) => r.json());
+    if (!g?.location) return null;
+    const u = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${g.location.lat},${g.location.lng}&result_type=country|administrative_area_level_1&key=${encodeURIComponent(key)}`;
+    const j = await fetch(u, { signal: ctl?.signal }).then((r) => r.json());
+    if (j.status !== 'OK') return null;
+    const parts = j.results.flatMap((x) => x.address_components || []);
+    const out = { country: parts.find((c) => c.types.includes('country'))?.short_name || '', region: '', t: Date.now() };
+    // a state only when Google is sure enough (IP answers can be tens of km off)
+    if (g.accuracy && g.accuracy < 20000) out.region = parts.find((c) => c.types.includes('administrative_area_level_1'))?.short_name || '';
+    try { localStorage.setItem('yd_geo_g', JSON.stringify(out)); } catch { /* storage off */ }
+    return out.country ? out : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+/**
+ * First visit only (no country chosen yet): set the delivery country from Google geolocation, else the time zone.
  * Returns true when the page should reload to show that country's prices.
  */
 export async function autoCountry(layout, api) {
@@ -63,7 +96,9 @@ export async function autoCountry(layout, api) {
   // (e.g. India was switched on after the first visit)
   if (layout.geo?.detect === 'default' || (cookie('cc') && cookie('cca') !== '1')) return false;
   try { if (sessionStorage.getItem('yd_geo_done')) return false; sessionStorage.setItem('yd_geo_done', '1'); } catch { /* storage off */ }
-  const { country, region } = countryFromTimeZone();
+  let found = null;
+  if (layout.geo?.google && layout.places?.key) found = await googleCountry(layout.places.key);
+  const { country, region } = found?.country ? found : countryFromTimeZone();
   // countries with "Customer redirection" off in Markets are never chosen automatically
   const active = (layout.countries || []).filter((c) => !c.noAuto).map((c) => c.code);
   if (!country || !active.includes(country)) {

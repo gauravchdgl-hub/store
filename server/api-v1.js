@@ -23,7 +23,7 @@ const card = (p, ctx, m = ruleMult(ctx, p.bid, p.cid)) => ({ id: p.id, handle: p
 const DOCS = {
   name: 'Desi Store API', version: 1,
   headers: { 'X-Client': 'app (sign-in answers include a token)', Authorization: 'Bearer <token> for signed-in calls', 'X-Cart-Token': 'cart id from the X-Cart-Token response header', 'X-Country-Code': 'two-letter country for currency + tax', 'X-App-Key': 'only if APP_API_KEY is set on the server' },
-  catalog: ['GET /api/v1/config', 'GET /api/v1/home', 'GET /api/v1/products?q=&category=&brand=&min=&max=&in_stock=1&sort=best-selling|price-asc|price-desc|newest|relevance&page=&per=', 'GET /api/v1/products/:handle', 'GET /api/v1/categories', 'GET /api/v1/categories/:handle', 'GET /api/v1/brands', 'GET /api/v1/brands/:handle', 'GET /api/v1/suggest?q='],
+  catalog: ['GET /api/v1/config', 'GET /api/v1/currencies (base USD, live rates, country→currency; updated every 12 h)', 'GET /api/v1/home', 'GET /api/v1/products?q=&category=&brand=&min=&max=&in_stock=1&sort=best-selling|price-asc|price-desc|newest|relevance&page=&per=', 'GET /api/v1/products/:handle', 'GET /api/v1/categories', 'GET /api/v1/categories/:handle', 'GET /api/v1/brands', 'GET /api/v1/brands/:handle', 'GET /api/v1/suggest?q='],
   account: ['POST /api/auth/email/start {email}', 'POST /api/auth/email/verify {email, code} → {token}', 'POST /api/auth/firebase {idToken} → {token}', 'GET /api/v1/me', 'GET /api/v1/orders', 'GET /api/v1/orders/:number', 'GET /invoice/:order_token.pdf', 'POST /api/account/profile', 'POST /api/account/address', 'POST /api/account/return', 'POST /api/account/review', 'POST /api/account/prefs', 'POST /api/account/logout'],
   cart: ['GET /api/cart', 'POST /api/cart/add {variantId, qty}', 'POST /api/cart/update {variantId, qty}', 'POST /api/cart/code {code}', 'POST /api/cart/ship {id}', 'POST /api/checkout {email, address, note} → {redirect: payment page or order page}'],
   chat: ['GET /api/chat?after=', 'POST /api/chat/send {text}', 'POST /api/chat/human'],
@@ -40,9 +40,18 @@ export async function handleApiV1(req, res, path, query) {
     let m;
     if (path === '/config') {
       const s = settings();
-      return json(res, { store: { name: s.store_name, tagline: s.store_tagline, logo: abs(s.logo), colors: { primary: s.color_navy, accent: s.color_orange }, email: s.store_email, whatsapp: s.whatsapp }, currency: { code: ctx.currency, symbol: ctx.symbol, tax_included: ctx.taxIncluded }, country: ctx.country,
+      return json(res, { store: { name: s.store_name, tagline: s.store_tagline, logo: abs(s.logo), colors: { primary: s.color_navy, accent: s.color_orange }, email: s.store_email, whatsapp: s.whatsapp }, currency: { code: ctx.currency, symbol: ctx.symbol, decimals: ctx.decimals, rate: ctx.fx, base: 'USD', updated_at: s.fx_last_success || null, tax_included: ctx.taxIncluded }, country: ctx.country,
         countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })), auth: { email: s.auth_email_otp === '1', phone: s.auth_phone_otp === '1' && !!s.firebase_api_key, google: s.auth_google === '1', firebase: s.firebase_api_key ? { apiKey: s.firebase_api_key, authDomain: s.firebase_auth_domain, projectId: s.firebase_project_id, appId: s.firebase_app_id } : null },
         payments: { stripe: !!s.stripe_secret, manual: s.manual_payment === '1', methods: payMethods(ctx).map(({ id, label, note }) => ({ id, label, note })) }, chat: s.chat_enabled === '1' });
+    }
+    // same rates the website uses (updated every 12 h on the server). Prices from the other endpoints are already converted.
+    if (path === '/currencies') {
+      const s = settings();
+      return json(res, {
+        base: 'USD', updated_at: s.fx_last_success || null, source: s.fx_source || null, detected: { country: ctx.country, currency: ctx.currency },
+        currencies: Object.values(currencies()).filter((c) => c.active).map((c) => ({ code: c.code, symbol: c.symbol, rate: Number(c.rate), decimals: Number(c.decimals), rounding: c.rounding })),
+        countries: countries().map((c) => ({ code: c.code, name: c.name, currency: c.currency })),
+      });
     }
     if (path === '/home') {
       const best = await cat.productCards("p.status = 'active'", [], 'p.sold DESC, p.id DESC', 12);
