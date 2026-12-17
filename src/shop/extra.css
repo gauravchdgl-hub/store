@@ -1432,3 +1432,13 @@ html body .ya-badge.is-ship,html body .ya-st.is-ship{background:#E3EEFB!importan
 .dx-faq>section,.dx-faq .yd-cpage,.dx-faq .yd-wrap,.dx-faq [class*="faq"],.dx-faq [class*="policy"]{max-width:none!important;margin-left:0!important;margin-right:0!important;width:100%!important;padding-left:0!important;padding-right:0!important}
 .dx-faq details,.dx-faq [class*="faq-item"]{margin-left:0!important}
 .pm-upi{color:#097939;font-weight:800;font-size:13px;letter-spacing:.5px}
+/* checkout: address box with Google suggestions looks like the other boxes (no inner border), list not cut off */
+html body .dx-f .yd-addr-ac{flex:1;min-width:0}
+html body .dx-f .yd-addr-ac>input,html body .dx-f .yd-addr-ac>input:focus,html body .dx-f .yd-addr-ac>input:focus-visible{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;height:22px;font-size:15px;color:#172033;width:100%;-webkit-appearance:none;appearance:none}
+html body .dx-f:has(.yd-addr-list){overflow:visible;z-index:40;position:relative}
+html body .dx-f .yd-addr-list{left:-56px;right:-14px;top:calc(100% + 14px);box-shadow:0 12px 32px rgba(3,27,61,.14)}
+html body .yd-addr-list li:hover,html body .yd-addr-list li.is-on{background:#FFF3EA}
+html body .yd-addr-list li b{font-size:14px;color:#031B3D;font-weight:700}
+html body .yd-addr-list li small{font-size:12.5px;color:#5B6B80}
+html body .yd-addr-list .yd-addr-by{display:block;text-align:right;font-size:11px;color:#8A97A8;cursor:default;padding:4px 8px 2px}
+html body .yd-addr-list .yd-addr-by:hover{background:none}

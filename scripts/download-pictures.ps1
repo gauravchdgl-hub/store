@@ -10,6 +10,8 @@
 
 param(
   [string]$CsvFolder = ".",
+  [string]$Cookie = "",      # paste the "cookie:" value from Chrome (F12 -> Network -> the picture -> Request Headers)
+  [string]$UserAgent = "",   # paste the "user-agent:" value from the same place (must be the SAME browser)
   [string]$Site = "yamunadesistore.com",
   [int]$ZipMB = 60
 )
@@ -38,7 +40,11 @@ foreach ($f in $csvs) {
 Write-Host ("Pictures to get: {0}" -f $urls.Count) -ForegroundColor Cyan
 
 # 2) download (skips files already on disk)
-$ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+$ua = if ($UserAgent) { $UserAgent } else { "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" }
+# cookie.txt / useragent.txt next to this script are used when not given on the command line
+if (-not $Cookie -and (Test-Path (Join-Path $root "cookie.txt"))) { $Cookie = (Get-Content (Join-Path $root "cookie.txt") -Raw).Trim() -replace "^cookie:\s*", "" }
+if (-not $UserAgent -and (Test-Path (Join-Path $root "useragent.txt"))) { $ua = (Get-Content (Join-Path $root "useragent.txt") -Raw).Trim() -replace "^user-agent:\s*", "" }
+if ($Cookie) { Write-Host "Using your browser's cookie" -ForegroundColor Cyan }
 $i = 0; $ok = 0; $bad = 0; $failed = @()
 foreach ($u in $urls.Keys) {
   $i++
@@ -46,13 +52,18 @@ foreach ($u in $urls.Keys) {
   $dest = Join-Path $out ($rel -replace "/", "\")
   if (Test-Path $dest) { $ok++; continue }
   New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-  $done = $false
+  $done = $false; $why = ""
   for ($try = 1; $try -le 3 -and -not $done; $try++) {
-    try {
-      Invoke-WebRequest -Uri $u -OutFile $dest -UserAgent $ua -TimeoutSec 60 -UseBasicParsing -Headers @{ Accept = "image/avif,image/webp,image/*,*/*;q=0.8"; Referer = "https://$Site/" }
-      $done = $true; $ok++
-    } catch { Start-Sleep -Seconds (2 * $try) }
+    # curl.exe (built into Windows 10/11) looks most like a browser; Invoke-WebRequest only as a fallback
+    if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+      $code = & curl.exe -sSL --ssl-no-revoke --max-time 60 -A $ua -H "Accept: image/avif,image/webp,image/*,*/*;q=0.8" -H "Accept-Language: en-GB,en;q=0.9" -H "Referer: https://$Site/" @(if ($Cookie) { "-H"; "Cookie: $Cookie" }) -o $dest -w "%{http_code}" $u 2>&1
+      if ("$code" -match "^2\d\d$" -and (Test-Path $dest) -and (Get-Item $dest).Length -gt 500) { $done = $true; $ok++ } else { $why = "curl: $code" }
+    } else {
+      try { Invoke-WebRequest -Uri $u -OutFile $dest -UserAgent $ua -TimeoutSec 60 -UseBasicParsing; $done = $true; $ok++ } catch { $why = $_.Exception.Message }
+    }
+    if (-not $done) { Start-Sleep -Seconds (2 * $try) }
   }
+  if (-not $done -and $bad -lt 3) { Write-Host ("  failed: {0}  ->  {1}" -f $u, $why) -ForegroundColor Yellow }
   if (-not $done) { $bad++; $failed += $u; if (Test-Path $dest) { Remove-Item $dest -Force } }
   if ($i % 25 -eq 0) { Write-Host ("{0}/{1}  ok {2}  failed {3}" -f $i, $urls.Count, $ok, $bad) }
 }

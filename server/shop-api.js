@@ -140,7 +140,10 @@ export async function handleShopApi(req, res, path, query) {
         BUSY.add(c.id);
         try {
         const a = body.address || {};
-        for (const k of ['first_name', 'last_name', 'address1', 'city', 'zip']) if (!String(a[k] || '').trim()) fail(400, 'Please fill in your full delivery address.');
+        // one-word names (e.g. "Gaurav") are fine; tell the customer exactly which box is empty
+        const NEED = { first_name: 'Full name', address1: 'Address line 1', city: 'City', zip: 'Postal code' };
+        const missing = Object.keys(NEED).filter((k) => !String(a[k] || '').trim()).map((k) => NEED[k]);
+        if (missing.length) fail(400, `Please fill in: ${missing.join(', ')}.`);
         // the country of the address decides currency + tax
         const shipCountry = countries().find((x) => x.code === String(a.country || '').toUpperCase());
         if (!shipCountry) fail(400, 'We do not ship to this country yet.');

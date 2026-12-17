@@ -132,9 +132,12 @@ export async function importPictureZip(buf) {
     let done = 0, used = 0, unused = 0; const touched = new Set();
     for (const f of files) {
       const rel = f.name.replace(/^.*?(?:wp-content\/uploads\/|files\/|^)/, '').replace(/^\/+/, '');
-      const tail = `/${rel}`;
       const urls = new Set();
-      for (const [t, c] of PIC_COLS) for (const r of await db.all(`SELECT DISTINCT ${c} AS u FROM ${t} WHERE ${c} LIKE ? OR ${c} LIKE ?`, [`%${tail}`, `%${tail}?%`])) if (r.u && /^https?:/.test(r.u) && !r.u.includes('/files/')) urls.add(r.u);
+      // full path first (2025/01/abc.jpg), then only the file name (pictures saved by a browser into one folder)
+      for (const tail of [`/${rel}`, `/${rel.split('/').pop()}`]) {
+        for (const [t, c] of PIC_COLS) for (const r of await db.all(`SELECT DISTINCT ${c} AS u FROM ${t} WHERE ${c} LIKE ? OR ${c} LIKE ?`, [`%${tail}`, `%${tail}?%`])) if (r.u && /^https?:/.test(r.u) && !r.u.includes('/files/')) urls.add(r.u);
+        if (urls.size) break;
+      }
       if (urls.size) {
         try {
           const mine = (await saveFile({ filename: rel.split('/').pop(), data: f.data })).url;
