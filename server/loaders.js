@@ -158,7 +158,7 @@ export function orgSchema(s = settings()) {
     description: s.seo_description || `${s.store_name} – Indian groceries and daily essentials delivered across Europe.`,
     email: email || undefined, telephone: phone || undefined,
     address: s.store_address ? { '@type': 'PostalAddress', streetAddress: s.store_address } : undefined,
-    areaServed: 'Europe', currenciesAccepted: 'EUR, GBP, CHF, SEK, DKK, NOK, PLN, CZK, HUF, RON, USD',
+    areaServed: [{ '@type': 'Country', name: 'United Kingdom' }, { '@type': 'Place', name: 'European Union' }, { '@type': 'Country', name: 'Switzerland' }, { '@type': 'Country', name: 'Norway' }], currenciesAccepted: 'EUR, GBP, CHF, SEK, DKK, NOK, PLN, CZK, HUF, RON, USD',
     contactPoint: email || phone ? [{ '@type': 'ContactPoint', contactType: 'customer support', email: email || undefined, telephone: phone || undefined, availableLanguage: ['English', 'Hindi'] }] : undefined,
     sameAs: sameAs.length ? sameAs : undefined };
 }
@@ -195,7 +195,7 @@ export async function loadPage(path, query, ctx, user) {
     return {
       type: 'collection', collection: c, trail, children, siblings: parentKids, branch: topTree, topLevel: await cat.categoryChildren(null), list,
       main: withDefaults(template('collection')[0] || { type: 'yd-main-collection', settings: {} }),
-      seo: seo({ title: c.seo_title || `${c.title} – ${s.store_name}`, description: c.seo_description || c.description || `Shop ${c.title} online – ${list.total} products from trusted Indian brands, delivered worldwide.`, path, image: c.banner || c.image, noindex: filtered,
+      seo: seo({ title: c.seo_title || `${c.title} – ${s.store_name}`, description: c.seo_description || c.description || `Shop ${c.title} online – ${list.total} products from trusted Indian brands, delivered across the UK & Europe.`, path, image: c.banner || c.image, noindex: filtered,
         jsonld: [crumbsLd([{ name: 'Home', url: '/' }, ...trail.map((t) => ({ name: t.title, url: `/collections/${t.handle}` }))]),
           { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.items.slice(0, 24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl()}/products/${p.handle}` })) }] }),
     };
@@ -213,7 +213,7 @@ export async function loadPage(path, query, ctx, user) {
     let pinfo = {}; try { pinfo = typeof p.info === 'string' ? JSON.parse(p.info || '{}') : (p.info || {}); } catch { /* */ }
     const first = (pinfo.default_option && variants.find((v) => v.title === pinfo.default_option && v.available)) || variants.find((v) => v.available) || variants[0];
     const desc = p.seo_description || p.info.subtitle || stripHtml(p.body_html)
-      || `Buy ${p.title}${p.brand ? ` by ${p.brand.name}` : ''} online at ${s.store_name}. Authentic Indian products, shipped worldwide.`;
+      || `Buy ${p.title}${p.brand ? ` by ${p.brand.name}` : ''} online at ${s.store_name}. Authentic Indian products, delivered across the UK & Europe.`;
     const ld = {
       '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: truncate(stripHtml(p.body_html || desc), 4900), sku: first?.sku || undefined, image: p.images.slice(0, 6).map((i) => absUrl(i.url)),
       brand: p.brand ? { '@type': 'Brand', name: p.brand.name } : undefined, url: siteUrl() + url,
@@ -243,7 +243,7 @@ export async function loadPage(path, query, ctx, user) {
     if (!b) return notFound();
     const list = await listingData({ brandId: b.id }, query, ctx);
     return { type: 'brand', brand: b, list, cats: await cat.brandCategories(b.id), main: withDefaults(template('collection')[0] || { type: 'yd-main-collection', settings: {} }),
-      seo: seo({ title: b.seo_title || `${b.name} Products Online – ${s.store_name}`, description: b.seo_description || b.description || `Buy genuine ${b.name} products online, delivered worldwide.`, path: `/pages/brand/${b.handle}`, image: b.banner || b.logo,
+      seo: seo({ title: b.seo_title || `${b.name} Products Online – ${s.store_name}`, description: b.seo_description || b.description || `Buy genuine ${b.name} products online, delivered across the UK & Europe.`, path: `/pages/brand/${b.handle}`, image: b.banner || b.logo,
         jsonld: [crumbsLd([{ name: 'Home', url: '/' }, { name: 'Brands', url: '/pages/brands' }, { name: b.name, url: `/pages/brand/${b.handle}` }])] }) };
   }
   if (path === '/search') {

@@ -98,7 +98,7 @@ export function detailsAndTotals(v) {
 export const note = (html, ic = 'yd-ic-help.png') => row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf1e6;border-radius:14px"><tr><td align="center" style="padding:14px 18px;font-size:14.5px;color:#1c2333;line-height:1.5"><img src="${icon(ic)}" width="22" height="22" alt="" style="display:inline-block;vertical-align:middle;margin-right:6px">${html}</td></tr></table>`);
 export const codeBox = (code) => row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf1e6;border-radius:16px"><tr><td align="center" style="padding:20px 10px"><div style="font-size:13px;color:#5b6270;margin-bottom:6px">Your one-time code</div><div style="font-size:40px;font-weight:800;letter-spacing:10px;color:#13203f;font-family:'Poppins','Segoe UI',Helvetica,Arial,sans-serif">${esc(code)}</div><div style="font-size:13px;color:#5b6270;margin-top:6px">Valid for 10 minutes · never share it with anyone</div></td></tr></table>`);
 
-const TRUST = [['yd-ic-plane.png', 'International Shipping', null], ['yd-ic-verified.png', '100% Genuine', 'Trusted Indian Brands'], ['yd-ic-headset.png', 'Dedicated Support', 'Quick &amp; Friendly'], ['yd-ic-leaf.png', 'Authentic', 'Indian Groceries'], ['yd-ic-shield.png', 'Quality', 'Assured'], ['yd-ic-package.png', 'Secure', 'Packaging']];
+const TRUST = [['yd-ic-plane.png', 'Delivery Across Europe', null], ['yd-ic-verified.png', '100% Genuine', 'Trusted Indian Brands'], ['yd-ic-headset.png', 'Dedicated Support', 'Quick &amp; Friendly'], ['yd-ic-leaf.png', 'Authentic', 'Indian Groceries'], ['yd-ic-shield.png', 'Quality', 'Assured'], ['yd-ic-package.png', 'Secure', 'Packaging']];
 function trust(areas) {
   const cell = ([ic, t, s], i, top) => `<td width="33%" style="padding:${top ? '14px 8px 4px' : '4px 8px'};${i < 2 ? 'border-right:1px solid #ecd9c6;' : ''}"><table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td width="48" style="width:48px;height:48px;border-radius:50%;background:#fdeee2" align="center"><img src="${icon(ic)}" width="28" height="28" alt="" style="margin:0 auto"></td><td style="padding-left:10px;font-size:13px;line-height:1.4;color:#5b6270"><b style="color:#13203f;font-size:14px;font-weight:700">${t}</b><br>${s ?? esc(areas.replace(/United States/, 'USA').replace(/, /g, ' & '))}</td></tr></table></td>`;
   return `<tr><td class="pad" style="padding:8px 24px 24px">
@@ -116,7 +116,7 @@ export function emailDoc({ title, icon: ic = 'yd-ic-bag.png', heading, ribbon, g
   const support = s.email_support || s.store_email || s.smtp_from || `support@${siteHost().replace(/^www\./, '') || 'example.com'}`;
   const wa = String(s.whatsapp || '').replace(/\D/g, '');
   const waMsg = `Hi ${s.store_name}! I need help${v.order_number ? ` with my order ${v.order_number}` : ''}.`;
-  const areas = s.email_areas || 'United States, Canada';
+  const areas = s.email_areas || 'United Kingdom, Europe';
   const social = [['facebook', s.social_facebook], ['instagram', s.social_instagram], ['youtube', s.social_youtube], ['pinterest', s.social_pinterest]];
   const payImg = s.email_payments_image ? abs(s.email_payments_image) : '';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no">

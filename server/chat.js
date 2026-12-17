@@ -81,7 +81,7 @@ async function botReply(conv, text, ctx) {
   const orders = /order|track|deliver|ship|parcel|where|status|refund|return|cancel|invoice|[A-Z]{2}[A-Z0-9]{6}/i.test(text) ? await ordersFor(conv, text) : { rows: [] };
   if (HUMAN.test(text)) return { handoff: true, text: 'Sure – I have asked our team to join this chat. A person will reply here as soon as possible (usually within a few hours). You can keep writing in the meantime.' };
   if (aiReady()) {
-    const system = `You are the friendly shopping assistant of ${s.store_name} (${base() || 'online store'}), an online shop for authentic Indian groceries, Ayurveda, beauty and household products shipped worldwide from ${s.ship_from || 'India'}.
+    const system = `You are the friendly shopping assistant of ${s.store_name} (${base() || 'online store'}), an online shop for authentic Indian groceries, spices, snacks and household products delivered across the UK and Europe.
 Rules:
 - Answer ONLY from the STORE DATA below. Never invent products, prices, stock, delivery dates, order details or policies. If the data does not answer the question, say you are not sure and offer a person from the team (the customer can type "talk to a person").
 - Keep answers short (max 4 sentences), warm and clear. Reply in the customer's language (English, Hindi, Hinglish, …).
@@ -118,7 +118,7 @@ FAQ:\n${faqs().map((f) => `Q: ${f.q}\nA: ${f.a}`).join('\n') || 'none'}`;
     return { text: `Your order ${o.number} (${o.date}) is: ${o.status}.${o.tracking ? ` Delivery: ${o.tracking}.` : ''} Full details: ${o.link}` };
   }
   if (/order|track|parcel|where is/i.test(t)) return { text: conv.customer_id ? 'I could not find an order on your account yet. Please send the order number and the e-mail you used.' : 'Please send your order number and the e-mail you used for the order, and I will look it up. (Or sign in to see all your orders.)' };
-  if (/ship|deliver|postage|courier/i.test(t)) return { text: `We ship worldwide from ${s.ship_from || 'India'}. The exact shipping price is shown in the cart for your country. ${countries().find((c) => c.code === ctx.country)?.delivery_days ? `Delivery to your country usually takes ${String(countries().find((c) => c.code === ctx.country).delivery_days).replace(/\s*days?$/i, '')} days.` : ''}`.trim() };
+  if (/ship|deliver|postage|courier/i.test(t)) return { text: `We deliver across the UK and Europe. The exact shipping price is shown in the cart for your country. ${countries().find((c) => c.code === ctx.country)?.delivery_days ? `Delivery to your country usually takes ${String(countries().find((c) => c.code === ctx.country).delivery_days).replace(/\s*days?$/i, '')} days.` : ''}`.trim() };
   if (/return|refund|exchange|damaged|broken|wrong item/i.test(t)) return { text: Number(s.returns_days) ? `You can request a return within ${s.returns_days} days of delivery: My Account → Orders → Request a return. For damaged or wrong items please send a photo here and our team will sort it out.` : 'Please tell us your order number and what happened – our team will help you.' };
   if (/pay|card|upi|paypal|bank/i.test(t)) return { text: `You can pay by card (secure checkout by Stripe)${s.manual_payment === '1' ? ` or ${s.manual_payment_text}` : ''}.` };
   if (products.length) return { text: `Here is what I found for “${text.slice(0, 60)}”:`, products: products.slice(0, 4) };

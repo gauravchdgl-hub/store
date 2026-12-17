@@ -1,111 +1,111 @@
 [
- {
-  "id": "main",
-  "type": "yd-main-product",
-  "settings": {
-   "why_title": "",
-   "coupon_code": ""
-  },
-  "blocks": [
-   {
-    "type": "delivery_card",
-    "settings": {}
-   },
-   {
-    "type": "highlight",
+  {
+    "id": "main",
+    "type": "yd-main-product",
     "settings": {
-     "icon": "shield",
-     "title": "100% Genuine Products",
-     "text": "From Trusted Brands"
-    }
-   },
-   {
-    "type": "highlight",
-    "settings": {
-     "icon": "leaf",
-     "title": "Authentic Indian Product",
-     "text": "Original & Fresh"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "plane",
-     "title": "International Shipping",
-     "text": "Ships Worldwide"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "calendar",
-     "title": "Delivery Time",
-     "text": "Estimated 8–12 business days"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "box",
-     "title": "Easy Returns",
-     "text": "Subject to Policy"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Indian Groceries"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Snacks & Namkeen"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Indian Sweets"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Spices"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Beauty & Personal Care"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Ayurvedic Products"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Baby & Kids"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Kitchen Essentials"
-    }
-   },
-   {
-    "type": "promo_item",
-    "settings": {
-     "label": "Popular Indian Brands",
-     "link": "/pages/brands"
-    }
-   }
-  ]
- }
+      "why_title": "",
+      "coupon_code": ""
+    },
+    "blocks": [
+      {
+        "type": "delivery_card",
+        "settings": {}
+      },
+      {
+        "type": "highlight",
+        "settings": {
+          "icon": "shield",
+          "title": "100% Genuine Products",
+          "text": "From Trusted Brands"
+        }
+      },
+      {
+        "type": "highlight",
+        "settings": {
+          "icon": "leaf",
+          "title": "Authentic Indian Product",
+          "text": "Original & Fresh"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "plane",
+          "title": "Delivery Across Europe",
+          "text": "Ships across UK & Europe"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "calendar",
+          "title": "Delivery Time",
+          "text": "Estimated 8–12 business days"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "box",
+          "title": "Easy Returns",
+          "text": "Subject to Policy"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Indian Groceries"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Snacks & Namkeen"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Indian Sweets"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Spices"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Beauty & Personal Care"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Ayurvedic Products"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Baby & Kids"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Kitchen Essentials"
+        }
+      },
+      {
+        "type": "promo_item",
+        "settings": {
+          "label": "Popular Indian Brands",
+          "link": "/pages/brands"
+        }
+      }
+    ]
+  }
 ]

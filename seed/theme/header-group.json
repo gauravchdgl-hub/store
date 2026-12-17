@@ -1,49 +1,49 @@
 [
- {
-  "id": "yd_ann",
-  "type": "yd-announcement",
-  "settings": {
-   "bg": "#031B3D",
-   "color": "#ffffff"
+  {
+    "id": "yd_ann",
+    "type": "yd-announcement",
+    "settings": {
+      "bg": "#031B3D",
+      "color": "#ffffff"
+    },
+    "blocks": [
+      {
+        "type": "item",
+        "settings": {
+          "icon": "plane",
+          "text": "Delivery Across UK & Europe"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "shield",
+          "text": "100% Genuine Products from Trusted Indian Brands"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "returns",
+          "text": "Easy Returns"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "support",
+          "text": "Dedicated Support"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "item",
+  {
+    "id": "yd_header",
+    "type": "yd-header",
     "settings": {
-     "icon": "plane",
-     "text": "International Shipping Worldwide"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "shield",
-     "text": "100% Genuine Products from Trusted Indian Brands"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "returns",
-     "text": "Easy Returns"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "support",
-     "text": "Dedicated Support"
-    }
-   }
-  ]
- },
- {
-  "id": "yd_header",
-  "type": "yd-header",
-  "settings": {
-   "menu": "main-menu",
-   "allcat_style": "flyout"
-  },
-  "blocks": []
- }
+      "menu": "main-menu",
+      "allcat_style": "flyout"
+    },
+    "blocks": []
+  }
 ]

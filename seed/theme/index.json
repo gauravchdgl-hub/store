@@ -1,486 +1,486 @@
 [
- {
-  "id": "hero",
-  "type": "yd-hero-banners",
-  "settings": {
-   "autoplay": true,
-   "speed": 6,
-   "show_logo": true,
-   "tagline": "A TASTE OF HOME",
-   "pt": 0,
-   "pb": 0
+  {
+    "id": "hero",
+    "type": "yd-hero-banners",
+    "settings": {
+      "autoplay": true,
+      "speed": 6,
+      "show_logo": true,
+      "tagline": "A TASTE OF HOME",
+      "pt": 0,
+      "pb": 0
+    },
+    "blocks": [
+      {
+        "type": "banner",
+        "settings": {
+          "art": "1",
+          "title_1": "Indian Grocery & Food",
+          "title_2": "Favourites",
+          "text": "<p>Atta, Rice, Dal, Spices, Baking & Cooking Ingredients, Honey, Nuts and more from your trusted Indian brands.</p>",
+          "button_label": "Shop Now",
+          "bg": "#F7F9FC",
+          "bg2": "#EEF3FA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "2",
+          "title_1": "Health & Wellness",
+          "title_2": "for a Better Lifestyle",
+          "text": "<p>Ayurvedic Supplements, Medicinal Products, Homeopathy, Sports & Fitness and Daily Wellness Essentials.</p>",
+          "button_label": "Shop Now",
+          "bg": "#F7F9FC",
+          "bg2": "#EAF6EE",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "3",
+          "title_1": "Snacks, Beverages &",
+          "title_2": "Breakfast Essentials",
+          "text": "<p>Beverages, Snacks & Confectionery, chai & coffee, cereals, spreads and everyday favourites.</p>",
+          "button_label": "Shop Now",
+          "bg": "#FFFFFF",
+          "bg2": "#FFF3EA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "4",
+          "title_1": "Home, Beauty &",
+          "title_2": "Daily Essentials",
+          "text": "<p>Body Care, Bath & Body, Oral Care, Hair Care, Kitchen Tools, Home Cleaners and Everyday Must-Haves.</p>",
+          "button_label": "Shop Now",
+          "bg": "#F7F9FC",
+          "bg2": "#EEF3FA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "5",
+          "title_1": "Baby & Kids",
+          "title_2": "Essentials",
+          "text": "<p>Baby Care, Feeding, Diapers, Clothing, Toys and Everyday Needs.</p>",
+          "button_label": "Shop Now",
+          "bg": "#FFFFFF",
+          "bg2": "#FFF3EA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "6",
+          "title_1": "Pet Care",
+          "title_2": "Essentials",
+          "text": "<p>Food, Treats, Grooming, Toys, Accessories and More for Your Pets.</p>",
+          "button_label": "Shop Now",
+          "bg": "#F7F9FC",
+          "bg2": "#EAF6EE",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "7",
+          "title_1": "Home & Kitchen",
+          "title_2": "Essentials",
+          "text": "<p>Cook, Serve, Store and Organize – Everything for Your Home.</p>",
+          "button_label": "Shop Now",
+          "bg": "#F7F9FC",
+          "bg2": "#EEF3FA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "art": "8",
+          "title_1": "Fashion for",
+          "title_2": "Every Occasion",
+          "text": "<p>Ethnic Wear, Casuals, Footwear, Accessories and More.</p>",
+          "button_label": "Shop Now",
+          "bg": "#FFFFFF",
+          "bg2": "#FFF3EA",
+          "brands_label": "Top Brands:",
+          "more_label": "+ More",
+          "show_brands": true
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "banner",
-    "settings": {
-     "art": "1",
-     "title_1": "Indian Grocery & Food",
-     "title_2": "Favourites",
-     "text": "<p>Atta, Rice, Dal, Spices, Baking & Cooking Ingredients, Honey, Nuts and more from your trusted Indian brands.</p>",
-     "button_label": "Shop Now",
-     "bg": "#F7F9FC",
-     "bg2": "#EEF3FA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "2",
-     "title_1": "Health & Wellness",
-     "title_2": "for a Better Lifestyle",
-     "text": "<p>Ayurvedic Supplements, Medicinal Products, Homeopathy, Sports & Fitness and Daily Wellness Essentials.</p>",
-     "button_label": "Shop Now",
-     "bg": "#F7F9FC",
-     "bg2": "#EAF6EE",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "3",
-     "title_1": "Snacks, Beverages &",
-     "title_2": "Breakfast Essentials",
-     "text": "<p>Beverages, Snacks & Confectionery, chai & coffee, cereals, spreads and everyday favourites.</p>",
-     "button_label": "Shop Now",
-     "bg": "#FFFFFF",
-     "bg2": "#FFF3EA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "4",
-     "title_1": "Home, Beauty &",
-     "title_2": "Daily Essentials",
-     "text": "<p>Body Care, Bath & Body, Oral Care, Hair Care, Kitchen Tools, Home Cleaners and Everyday Must-Haves.</p>",
-     "button_label": "Shop Now",
-     "bg": "#F7F9FC",
-     "bg2": "#EEF3FA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "5",
-     "title_1": "Baby & Kids",
-     "title_2": "Essentials",
-     "text": "<p>Baby Care, Feeding, Diapers, Clothing, Toys and Everyday Needs.</p>",
-     "button_label": "Shop Now",
-     "bg": "#FFFFFF",
-     "bg2": "#FFF3EA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "6",
-     "title_1": "Pet Care",
-     "title_2": "Essentials",
-     "text": "<p>Food, Treats, Grooming, Toys, Accessories and More for Your Pets.</p>",
-     "button_label": "Shop Now",
-     "bg": "#F7F9FC",
-     "bg2": "#EAF6EE",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "7",
-     "title_1": "Home & Kitchen",
-     "title_2": "Essentials",
-     "text": "<p>Cook, Serve, Store and Organize – Everything for Your Home.</p>",
-     "button_label": "Shop Now",
-     "bg": "#F7F9FC",
-     "bg2": "#EEF3FA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "art": "8",
-     "title_1": "Fashion for",
-     "title_2": "Every Occasion",
-     "text": "<p>Ethnic Wear, Casuals, Footwear, Accessories and More.</p>",
-     "button_label": "Shop Now",
-     "bg": "#FFFFFF",
-     "bg2": "#FFF3EA",
-     "brands_label": "Top Brands:",
-     "more_label": "+ More",
-     "show_brands": true
-    }
-   }
-  ]
- },
- {
-  "id": "features",
-  "type": "yd-features",
-  "settings": {},
-  "blocks": [
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "plane",
-     "title": "International Shipping",
-     "text": "Worldwide"
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "shield",
-     "title": "100% Genuine Products",
-     "text": "From Trusted Indian Brands"
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "returns",
-     "title": "Easy Returns",
-     "text": "Simple & Hassle-Free"
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "support",
-     "title": "Dedicated Support",
-     "text": "Quick & Friendly Assistance"
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "lock",
-     "title": "Secure Payments",
-     "text": "Safe & Encrypted"
-    }
-   }
-  ]
- },
- {
-  "id": "categories",
-  "type": "yd-categories",
-  "settings": {
-   "view_all_label": "View All Categories",
-   "view_all_link": "/collections",
-   "per_row": 7,
-   "pt": 36
+  {
+    "id": "features",
+    "type": "yd-features",
+    "settings": {},
+    "blocks": [
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "plane",
+          "title": "Delivery Across Europe",
+          "text": "UK & Europe"
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "shield",
+          "title": "100% Genuine Products",
+          "text": "From Trusted Indian Brands"
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "returns",
+          "title": "Easy Returns",
+          "text": "Simple & Hassle-Free"
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "support",
+          "title": "Dedicated Support",
+          "text": "Quick & Friendly Assistance"
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "lock",
+          "title": "Secure Payments",
+          "text": "Safe & Encrypted"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "category",
+  {
+    "id": "categories",
+    "type": "yd-categories",
     "settings": {
-     "title": "Grocery & Food"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Beauty & Personal Care"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Baby & Kids"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Home & Kitchen"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Pooja Essentials"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Snacks & Namkeen"
-    }
-   },
-   {
-    "type": "category",
-    "settings": {
-     "title": "Ayurveda & Wellness"
-    }
-   }
-  ]
- },
- {
-  "id": "promos",
-  "type": "yd-promo-banners",
-  "settings": {
-   "pt": 24
+      "view_all_label": "View All Categories",
+      "view_all_link": "/collections",
+      "per_row": 7,
+      "pt": 36
+    },
+    "blocks": [
+      {
+        "type": "category",
+        "settings": {
+          "title": "Grocery & Food"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Beauty & Personal Care"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Baby & Kids"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Home & Kitchen"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Pooja Essentials"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Snacks & Namkeen"
+        }
+      },
+      {
+        "type": "category",
+        "settings": {
+          "title": "Ayurveda & Wellness"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "banner",
+  {
+    "id": "promos",
+    "type": "yd-promo-banners",
     "settings": {
-     "bg": "#FFF3EA",
-     "heading": "Indian Grocery\nEssentials",
-     "text": "Atta, Rice, Dal & More",
-     "button_label": "Shop Now",
-     "button_style": "orange"
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "bg": "#FFF3EA",
-     "heading": "Beauty &\nPersonal Care",
-     "text": "Top Indian & Global Brands",
-     "button_label": "Shop Now",
-     "button_style": "orange"
-    }
-   },
-   {
-    "type": "banner",
-    "settings": {
-     "bg": "#DDE4EC",
-     "heading": "Ayurveda &\nHerbal Care",
-     "text": "Natural Wellness from India",
-     "button_label": "Shop Now",
-     "badge": "Up to 30% Off"
-    }
-   }
-  ]
- },
- {
-  "id": "bestsellers",
-  "type": "yd-products",
-  "settings": {
-   "heading": "Bestsellers",
-   "card_layout": "grid",
-   "pt": 36
+      "pt": 24
+    },
+    "blocks": [
+      {
+        "type": "banner",
+        "settings": {
+          "bg": "#FFF3EA",
+          "heading": "Indian Grocery\nEssentials",
+          "text": "Atta, Rice, Dal & More",
+          "button_label": "Shop Now",
+          "button_style": "orange"
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "bg": "#FFF3EA",
+          "heading": "Beauty &\nPersonal Care",
+          "text": "Top Indian & Global Brands",
+          "button_label": "Shop Now",
+          "button_style": "orange"
+        }
+      },
+      {
+        "type": "banner",
+        "settings": {
+          "bg": "#DDE4EC",
+          "heading": "Ayurveda &\nHerbal Care",
+          "text": "Natural Wellness from India",
+          "button_label": "Shop Now",
+          "badge": "Up to 30% Off"
+        }
+      }
+    ]
   },
-  "blocks": []
- },
- {
-  "id": "trending",
-  "type": "yd-collections",
-  "settings": {
-   "pt": 36
+  {
+    "id": "bestsellers",
+    "type": "yd-products",
+    "settings": {
+      "heading": "Bestsellers",
+      "card_layout": "grid",
+      "pt": 36
+    },
+    "blocks": []
   },
-  "blocks": [
-   {
-    "type": "collection",
+  {
+    "id": "trending",
+    "type": "yd-collections",
     "settings": {
-     "title": "Festive\nSpecials",
-     "text": "Sweets, snacks & gift hampers",
-     "button_label": "Explore Now",
-     "bg": "#031B3D",
-     "tone": "light"
-    }
-   },
-   {
-    "type": "collection",
-    "settings": {
-     "title": "Kids &\nBaby Care",
-     "text": "Gentle Care for Your Little Ones",
-     "badge": "Up to 25% Off",
-     "bg": "#FFF3EA",
-     "tone": "dark"
-    }
-   },
-   {
-    "type": "collection",
-    "settings": {
-     "title": "Home &\nKitchen",
-     "text": "Cookware, storage & more",
-     "button_label": "Explore Now",
-     "bg": "#FFF3EA",
-     "tone": "dark"
-    }
-   },
-   {
-    "type": "collection",
-    "settings": {
-     "title": "Pooja\nEssentials",
-     "text": "Everything for Your Daily Pooja",
-     "button_label": "Shop Now",
-     "bg": "#FFF3EA",
-     "tone": "dark"
-    }
-   }
-  ]
- },
- {
-  "id": "brands",
-  "type": "yd-brands",
-  "settings": {
-   "view_all_link": "/pages/brands",
-   "pt": 36
+      "pt": 36
+    },
+    "blocks": [
+      {
+        "type": "collection",
+        "settings": {
+          "title": "Festive\nSpecials",
+          "text": "Sweets, snacks & gift hampers",
+          "button_label": "Explore Now",
+          "bg": "#031B3D",
+          "tone": "light"
+        }
+      },
+      {
+        "type": "collection",
+        "settings": {
+          "title": "Kids &\nBaby Care",
+          "text": "Gentle Care for Your Little Ones",
+          "badge": "Up to 25% Off",
+          "bg": "#FFF3EA",
+          "tone": "dark"
+        }
+      },
+      {
+        "type": "collection",
+        "settings": {
+          "title": "Home &\nKitchen",
+          "text": "Cookware, storage & more",
+          "button_label": "Explore Now",
+          "bg": "#FFF3EA",
+          "tone": "dark"
+        }
+      },
+      {
+        "type": "collection",
+        "settings": {
+          "title": "Pooja\nEssentials",
+          "text": "Everything for Your Daily Pooja",
+          "button_label": "Shop Now",
+          "bg": "#FFF3EA",
+          "tone": "dark"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "brand",
+  {
+    "id": "brands",
+    "type": "yd-brands",
     "settings": {
-     "name": "Patanjali"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Haldiram's"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Aashirvaad"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "MDH"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Tata"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Dabur"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Himalaya"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Amul"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Bikano"
-    }
-   },
-   {
-    "type": "brand",
-    "settings": {
-     "name": "Vicco"
-    }
-   }
-  ]
- },
- {
-  "id": "reviews",
-  "type": "yd-testimonials",
-  "settings": {
-   "style": "light",
-   "top_stars": true,
-   "pt": 24,
-   "light_bg": "#F7F9FC",
-   "pb": 4
+      "view_all_link": "/pages/brands",
+      "pt": 36
+    },
+    "blocks": [
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Patanjali"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Haldiram's"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Aashirvaad"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "MDH"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Tata"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Dabur"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Himalaya"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Amul"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Bikano"
+        }
+      },
+      {
+        "type": "brand",
+        "settings": {
+          "name": "Vicco"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "review",
+  {
+    "id": "reviews",
+    "type": "yd-testimonials",
     "settings": {
-     "name": "Aarav S.",
-     "place": "New York, NY",
-     "text": "Fast delivery to my door and everything was perfectly packed!"
-    }
-   },
-   {
-    "type": "review",
-    "settings": {
-     "name": "Priya M.",
-     "place": "San Francisco, CA",
-     "text": "Tastes just like back home! The Aashirvaad Atta is always fresh."
-    }
-   },
-   {
-    "type": "review",
-    "settings": {
-     "name": "Rahul K.",
-     "place": "Chicago, IL",
-     "text": "Loved the quick response and genuine products."
-    }
-   }
-  ]
- },
- {
-  "id": "story",
-  "type": "yd-story",
-  "settings": {
-   "bg": "#F7F9FC",
-   "mandala": true,
-   "pt": 12,
-   "pb": 16,
-   "heading_accent": "Bringing India",
-   "heading_italic": "India"
+      "style": "light",
+      "top_stars": true,
+      "pt": 24,
+      "light_bg": "#F7F9FC",
+      "pb": 4
+    },
+    "blocks": [
+      {
+        "type": "review",
+        "settings": {
+          "name": "Aarav S.",
+          "place": "New York, NY",
+          "text": "Fast delivery to my door and everything was perfectly packed!"
+        }
+      },
+      {
+        "type": "review",
+        "settings": {
+          "name": "Priya M.",
+          "place": "San Francisco, CA",
+          "text": "Tastes just like back home! The Aashirvaad Atta is always fresh."
+        }
+      },
+      {
+        "type": "review",
+        "settings": {
+          "name": "Rahul K.",
+          "place": "Chicago, IL",
+          "text": "Loved the quick response and genuine products."
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "item",
+  {
+    "id": "story",
+    "type": "yd-story",
     "settings": {
-     "label": "Traditional Spices"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "label": "Handmade Handicrafts"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "label": "Herbal Teas"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "label": "Ayurvedic Products"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "label": "Indian Snacks"
-    }
-   }
-  ]
- }
+      "bg": "#F7F9FC",
+      "mandala": true,
+      "pt": 12,
+      "pb": 16,
+      "heading_accent": "Bringing India",
+      "heading_italic": "India"
+    },
+    "blocks": [
+      {
+        "type": "item",
+        "settings": {
+          "label": "Traditional Spices"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "label": "Handmade Handicrafts"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "label": "Herbal Teas"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "label": "Ayurvedic Products"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "label": "Indian Snacks"
+        }
+      }
+    ]
+  }
 ]

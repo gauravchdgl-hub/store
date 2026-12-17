@@ -1,177 +1,177 @@
 [
- {
-  "id": "world",
-  "type": "yd-world",
-  "settings": {
-   "layout": "full",
-   "pt": 0,
-   "pb": 32
+  {
+    "id": "world",
+    "type": "yd-world",
+    "settings": {
+      "layout": "full",
+      "pt": 0,
+      "pb": 32
+    },
+    "blocks": [
+      {
+        "type": "item",
+        "settings": {
+          "icon": "truck",
+          "title": "International\nShipping"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "shield",
+          "title": "100% Genuine\nProducts"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "returns",
+          "title": "Easy\nReturns"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "support",
+          "title": "Dedicated\nSupport"
+        }
+      },
+      {
+        "type": "item",
+        "settings": {
+          "icon": "users",
+          "title": "Customers\nAcross Europe"
+        }
+      }
+    ]
   },
-  "blocks": [
-   {
-    "type": "item",
+  {
+    "id": "main",
+    "type": "yd-why",
     "settings": {
-     "icon": "truck",
-     "title": "International\nShipping"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "shield",
-     "title": "100% Genuine\nProducts"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "returns",
-     "title": "Easy\nReturns"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "support",
-     "title": "Dedicated\nSupport"
-    }
-   },
-   {
-    "type": "item",
-    "settings": {
-     "icon": "users",
-     "title": "Customers\nWorldwide"
-    }
-   }
-  ]
- },
- {
-  "id": "main",
-  "type": "yd-why",
-  "settings": {
-   "show_hero": false
-  },
-  "blocks": [
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "award",
-     "title": "Authentic\nIndian Products",
-     "text": "Wide range of genuine and trusted Indian brands.",
-     "default_image": "yd-why2-1.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "plane",
-     "title": "Ship\nWorldwide",
-     "text": "Fast, safe and reliable delivery to your country.",
-     "default_image": "yd-why2-2.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "returns",
-     "title": "Easy\nReturns",
-     "text": "Hassle-free returns and refunds for a worry-free shopping.",
-     "default_image": "yd-why2-3.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "support",
-     "title": "Dedicated\nCustomer Support",
-     "text": "Friendly and quick support, always ready to help.",
-     "default_image": "yd-why2-4.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "lock",
-     "title": "Secure\nPayments",
-     "text": "Shop with confidence using safe and encrypted payment options.",
-     "default_image": "yd-why2-5.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "leaf",
-     "title": "Wide Selection",
-     "text": "Groceries, spices, snacks, wellness, beauty, home essentials and more.",
-     "default_image": "yd-why2-6.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "award",
-     "title": "100% Genuine & Fresh",
-     "text": "Quality assured products with long shelf life.",
-     "default_image": "yd-why2-7.png",
-     "stars": false
-    }
-   },
-   {
-    "type": "feature",
-    "settings": {
-     "icon": "heart",
-     "title": "Loved by Customers",
-     "text": "Thousands of happy customers worldwide.",
-     "default_image": "",
-     "stars": true
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "truck",
-     "title": "Ships to",
-     "text": "Worldwide"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "shield",
-     "title": "100%",
-     "text": "Genuine Products"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "returns",
-     "title": "Easy",
-     "text": "Returns"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "support",
-     "title": "Dedicated",
-     "text": "Support"
-    }
-   },
-   {
-    "type": "trust",
-    "settings": {
-     "icon": "card",
-     "title": "Secure",
-     "text": "Payments"
-    }
-   }
-  ]
- }
+      "show_hero": false
+    },
+    "blocks": [
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "award",
+          "title": "Authentic\nIndian Products",
+          "text": "Wide range of genuine and trusted Indian brands.",
+          "default_image": "yd-why2-1.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "plane",
+          "title": "Ship\nAcross Europe",
+          "text": "Fast, safe and reliable delivery to your country.",
+          "default_image": "yd-why2-2.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "returns",
+          "title": "Easy\nReturns",
+          "text": "Hassle-free returns and refunds for a worry-free shopping.",
+          "default_image": "yd-why2-3.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "support",
+          "title": "Dedicated\nCustomer Support",
+          "text": "Friendly and quick support, always ready to help.",
+          "default_image": "yd-why2-4.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "lock",
+          "title": "Secure\nPayments",
+          "text": "Shop with confidence using safe and encrypted payment options.",
+          "default_image": "yd-why2-5.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "leaf",
+          "title": "Wide Selection",
+          "text": "Groceries, spices, snacks, wellness, beauty, home essentials and more.",
+          "default_image": "yd-why2-6.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "award",
+          "title": "100% Genuine & Fresh",
+          "text": "Quality assured products with long shelf life.",
+          "default_image": "yd-why2-7.png",
+          "stars": false
+        }
+      },
+      {
+        "type": "feature",
+        "settings": {
+          "icon": "heart",
+          "title": "Loved by Customers",
+          "text": "Thousands of happy customers across the UK & Europe.",
+          "default_image": "",
+          "stars": true
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "truck",
+          "title": "Ships to",
+          "text": "UK & Europe"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "shield",
+          "title": "100%",
+          "text": "Genuine Products"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "returns",
+          "title": "Easy",
+          "text": "Returns"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "support",
+          "title": "Dedicated",
+          "text": "Support"
+        }
+      },
+      {
+        "type": "trust",
+        "settings": {
+          "icon": "card",
+          "title": "Secure",
+          "text": "Payments"
+        }
+      }
+    ]
+  }
 ]

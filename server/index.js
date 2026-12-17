@@ -22,6 +22,7 @@ import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { ensureEurope, startFxJobs } from './fx.js';
 import { moveToDefaultDomain } from './domain.js';
+import { applyEuText } from './eutext.js';
 import QRCode from 'qrcode';
 import { startShipGlobalJobs } from './shipglobal.js';
 import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
@@ -47,6 +48,7 @@ try {
   try { await demoProducts(); } catch (e) { console.error('Demo products skipped:', e.message); }
   await loadStore();
   await moveToDefaultDomain().catch((e) => console.error('[domain]', e.message));
+  await applyEuText().catch((e) => console.error('[eu-text]', e.message));
   if (!fs.existsSync(path.join(ROOT, 'dist', 'ssr.mjs'))) throw new Error('Build missing – the build command must be: npm run build');
   ssr = await import(path.join(ROOT, 'dist', 'ssr.mjs'));
   manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'build', 'manifest.json'), 'utf8'));
@@ -115,7 +117,7 @@ function headTags(seo, s, lay) {
   if (seo.description) t.push(`<meta name="description" content="${esc(seo.description)}">`);
   if (seo.canonical && !seo.noindex) t.push(`<link rel="canonical" href="${esc(seo.canonical)}">`);
   if (seo.noindex) t.push('<meta name="robots" content="noindex,follow">');
-  t.push(`<meta property="og:site_name" content="${esc(s.store_name)}"><meta property="og:type" content="${seo.type || 'website'}"><meta property="og:title" content="${esc(seo.title)}">`);
+  t.push(`<meta property="og:site_name" content="${esc(s.store_name)}"><meta property="og:locale" content="en_GB"><meta property="og:type" content="${seo.type || 'website'}"><meta property="og:title" content="${esc(seo.title)}">`);
   if (seo.description) t.push(`<meta property="og:description" content="${esc(seo.description)}">`);
   if (seo.canonical) t.push(`<meta property="og:url" content="${esc(seo.canonical)}">`);
   if (seo.image) t.push(`<meta property="og:image" content="${esc(seo.image)}"><meta name="twitter:card" content="summary_large_image">`);

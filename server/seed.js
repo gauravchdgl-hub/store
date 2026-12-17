@@ -13,13 +13,13 @@ export const DEFAULT_SETTINGS = {
   // customer chat + AI assistant (keys go in env: AI_API_KEY / AI_PROVIDER / AI_MODEL)
   chat_enabled: '1', chat_bot: '1', chat_wa_bot: '1', ai_enabled: '1', ai_provider: '', ai_model: '', ai_key: '',
   chat_greeting: 'Namaste! 👋 Ask me about products, prices, shipping or your order.',
-  chat_faq: 'Q: Are your products genuine?\nA: Yes – we only sell 100% genuine products, bought directly from the brands or their authorised distributors in India.\n\nQ: How long does delivery take?\nA: Most orders arrive in 6–12 working days. You get a tracking link by e-mail as soon as your parcel ships.\n\nQ: Do you ship to my country?\nA: We ship worldwide. Choose your country at the top of the page to see prices in your currency, with tax and shipping.',
+  chat_faq: 'Q: Are your products genuine?\nA: Yes – we only sell 100% genuine products, bought directly from the brands or their authorised distributors in India.\n\nQ: How long does delivery take?\nA: Most orders arrive in 6–12 working days. You get a tracking link by e-mail as soon as your parcel ships.\n\nQ: Do you ship to my country?\nA: We deliver across the UK and Europe. Choose your country at the top of the page to see prices in your currency, with tax and shipping.',
   // e-mail design (same look as the store's e-mail templates). Pictures live in /t/email/
-  email_support: 'support@desistore.eu', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
+  email_support: 'support@desistore.eu', email_location: 'Yamuna Nagar, India', email_areas: 'United Kingdom, Europe', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
   social_facebook: '', social_instagram: '', social_youtube: '', social_pinterest: '',
   invoice_prefix: 'INV-{year}-', invoice_start: '1', invoice_yearly: '1', invoice_footer: 'Thank you for shopping with us!',
   store_name: 'Desi Store', public_url: '', menu_auto: '1', hide_empty_categories: '1', geo_google: '1',
-  store_tagline: 'Authentic Indian products, delivered worldwide',
+  store_tagline: 'Authentic Indian products, delivered across the UK & Europe',
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',
   logo: '', logo_white: '', favicon: '',
   base_currency: 'USD', default_country: 'US', order_prefix: 'DS', ship_from: 'India',
@@ -29,8 +29,8 @@ export const DEFAULT_SETTINGS = {
   stripe_public: '', stripe_secret: '', stripe_webhook: '', manual_payment: '1',
   manual_payment_text: 'Bank transfer – we email you the bank details after the order.',
   // SEO
-  seo_title: 'Desi Store – Indian Groceries, Ayurveda & Beauty Delivered Worldwide',
-  seo_description: 'Shop 100% genuine Indian groceries, spices, snacks, Ayurvedic and beauty products from trusted brands, shipped worldwide.',
+  seo_title: 'Desi Store – Indian Grocery Store Online in UK & Europe',
+  seo_description: 'Authentic Indian groceries delivered across the UK & Europe – atta, rice, dals, spices, snacks, tea & home essentials from brands you trust.',
   og_image: '', google_verification: '', bing_verification: '', robots_extra: '', head_html: '', body_html: '',
   // marketing
   meta_pixel_id: '', meta_capi_token: '', meta_test_code: '', ga4_id: '', gtm_id: '', google_ads_id: '',
