@@ -5,10 +5,10 @@ import { readJSON, readBody, parseMultipart, json, fail, limit, clientIp, hashPa
 import { invalidate, settings, setting, siteBase, siteHost } from './store.js';
 import { refreshProduct, refreshCounts, setProductCategory } from './products.js';
 import { rebuildMainMenu } from './seed.js';
-import { importShopify, importBrands, seedFile, exportShopify } from './importer.js';
+import { importShopify, importBrands, seedFile, exportShopify, requestImportStop } from './importer.js';
 import { saveFile, resetImageHosts } from './files.js';
 import { updateRates, fxStatus } from './fx.js';
-import { copyImages, jobStatus, brandLogosFromShopify } from './media.js';
+import { copyImages, jobStatus, brandLogosFromShopify, stopImages } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
 import { notify, notifyLater, STATUS_EVENT, EVENTS as NOTIFY_EVENTS, CHANNELS as NOTIFY_CHANNELS, VARIABLES as NOTIFY_VARS, allTemplates, saveTemplate, resetTemplate, preview as notifyPreview, BLOCKS as NOTIFY_BLOCKS } from './notify.js';
 import { ICONS as EMAIL_ICONS } from './email-design.js';
@@ -804,8 +804,11 @@ route('POST', '/import/shopify', async ({ req }) => {
   if (fields.copy === '1' && stats.ids.length) stats.copying = copyImages({ productIds: stats.ids, force: true });
   return stats;
 });
+route('POST', '/import/stop', async () => ({ ok: true, stopping: await requestImportStop() }));
+route('GET', '/import/status', async () => ({ job: await jobStatus('import') }));
+route('POST', '/media/stop', async () => ({ ok: true, stopping: await stopImages() }));
 route('POST', '/media/copy', async ({ body }) => ({ started: copyImages({ force: !!body.force }) }));
-route('GET', '/media/status', async () => ({ job: await jobStatus('images'), external: Number(await db.val("SELECT COUNT(DISTINCT url) FROM product_images WHERE url LIKE 'http%' AND url NOT LIKE '%/files/%'")), noLogo: Number(await db.val("SELECT COUNT(*) FROM brands WHERE logo IS NULL OR logo = ''")) }));
+route('GET', '/media/status', async () => ({ job: await jobStatus('images'), external: Number(await db.val("SELECT COUNT(DISTINCT url) FROM product_images WHERE url LIKE 'http%' AND url NOT LIKE '%/files/%'")), noLogo: Number(await db.val("SELECT COUNT(*) FROM brands WHERE (logo IS NULL OR logo = '') AND product_count > 0")) }));
 route('POST', '/media/brand-logos', async ({ body }) => brandLogosFromShopify(body.url));
 route('POST', '/import/brands', async ({ req }) => {
   const { files } = parseMultipart(await readBody(req, 20 * 1024 * 1024), req.headers['content-type']);

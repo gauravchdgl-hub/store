@@ -967,8 +967,15 @@ function Importer() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
+  const [job, setJob] = useState(null);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const t = setInterval(() => call('/import/status').then((r) => setJob(r.job)).catch(() => {}), 2000);
+    return () => clearInterval(t);
+  }, [busy]);
+  const stop = async () => { if (!confirm('Stop the import? Products already imported stay saved.')) return; try { await call('/import/stop', {}); toast('Stopping after the current product…'); } catch (x) { toast(x.message, true); } };
   const run = async (e) => {
-    e.preventDefault(); setBusy(true); setRes(null);
+    e.preventDefault(); setBusy(true); setRes(null); setJob(null);
     try { const r = await call('/import/shopify', new FormData(e.target), true); setRes(r); toast('Import finished'); } catch (x) { toast(x.message, true); } finally { setBusy(false); }
   };
   return (
@@ -983,8 +990,11 @@ function Importer() {
             <Field label="Price factor" help="Shopify price × factor = your base-currency price. Same currency = 1."><input name="fx" defaultValue="1" /></Field>
             <label className="check"><input type="checkbox" name="brands" value="1" defaultChecked /> <span>Also import the brand list (logos, banners, texts)</span></label>
             <label className="check"><input type="checkbox" name="copy" value="1" defaultChecked /> <span>Copy this file's pictures to my server right after the import</span></label>
-            <button className="btn primary" disabled={busy}>{busy ? 'Importing… (keep this page open)' : 'Start import'}</button>
+            <div className="row"><button className="btn primary" disabled={busy}>{busy ? 'Importing… (keep this page open)' : 'Start import'}</button>
+              {busy ? <button type="button" className="btn danger" disabled={job?.status === 'stopping'} onClick={stop}>{job?.status === 'stopping' ? 'Stopping…' : 'Stop import'}</button> : null}</div>
+            {busy && job?.total ? <><p className="small">{job.status === 'stopping' ? 'Stopping…' : 'Importing…'} {job.done} / {job.total} products</p><div className="progress"><i style={{ width: `${(job.done / job.total) * 100}%` }} /></div></> : null}
           </form>
+          {res?.stopped ? <p className="err">Stopped by you – the products below were saved. Import the same file again to continue (nothing is doubled).</p> : null}
           {res ? <p className="ok">✓ {res.created} new · {res.updated} updated · {res.variants} variants · {res.images} pictures{res.brands ? ` · ${res.brands} brands` : ''}{res.copying ? ' · copying pictures in the background…' : ''}</p> : null}
         </Card>
         <Card title="Export products">
@@ -1007,14 +1017,15 @@ function MediaTools() {
   const j = st?.job;
   return (
     <Card title="Pictures on your own server">
-      <p className="muted small">Imported products still load their pictures from Shopify's CDN. Copy them once into your own database so the store keeps working after you close Shopify.</p>
-      {st ? <p><b>{st.external}</b> product pictures still on Shopify · <b>{st.noLogo}</b> brands without logo</p> : null}
-      {j ? <p className={j.status === 'error' ? 'err' : 'ok'}>{j.status === 'running' ? `Copying… ${j.done} / ${j.total}` : j.status === 'done' ? `✓ Done – ${j.message}` : j.message}</p> : null}
-      {j?.status === 'running' ? <div className="progress"><i style={{ width: `${j.total ? (j.done / j.total) * 100 : 0}%` }} /></div> : null}
+      <p className="muted small">Imported products still load their pictures from other websites (e.g. yamunadesistore.com). Copying downloads them once into your own database – nothing is sent anywhere, and the store no longer depends on those websites.</p>
+      {st ? <p><b>{st.external}</b> product pictures still on other websites · <b>{st.noLogo}</b> brands with products but no logo</p> : null}
+      {j ? <p className={j.status === 'error' || j.status === 'stopped' ? 'err' : 'ok'}>{j.status === 'running' ? `Copying… ${j.done} / ${j.total}` : j.status === 'stopping' ? `Stopping… ${j.done} / ${j.total}` : j.status === 'done' ? `✓ Done – ${j.message}` : j.message}</p> : null}
+      {j?.status === 'running' || j?.status === 'stopping' ? <div className="progress"><i style={{ width: `${j.total ? (j.done / j.total) * 100 : 0}%` }} /></div> : null}
       <div className="row"><button className="btn primary" disabled={j?.status === 'running'} onClick={async () => { try { await call('/media/copy', {}); toast('Copying started – you can keep working'); load(); } catch (e) { toast(e.message, true); } }}>Copy all pictures to my server</button>
+        {j?.status === 'running' || j?.status === 'stopping' ? <button className="btn danger" disabled={j.status === 'stopping'} onClick={async () => { try { await call('/media/stop', {}); toast('Stopping…'); load(); } catch (e) { toast(e.message, true); } }}>{j.status === 'stopping' ? 'Stopping…' : 'Stop copying'}</button> : null}
         <button className="btn" title="Start again even if a copy looks stuck; retries every picture still on another website" onClick={async () => { try { await call('/media/copy', { force: true }); toast('Force copy started'); load(); } catch (e) { toast(e.message, true); } }}>Force copy</button></div>
       <p className="muted small">Pictures not copied yet are still shown from your own address (/img), resized and compressed on the fly.</p>
-      <h4 className="sch">Brand logos from your old Shopify store</h4>
+      <h4 className="sch">Brand logos from your old Shopify store (optional – only reads its brand page)</h4>
       <div className="row"><Input label="Shopify store address" value={url} onChange={setUrl} /><button className="btn" onClick={async () => { try { const r = await call('/media/brand-logos', { url }); toast(`Found ${r.found} logos, added ${r.updated}`); load(); } catch (e) { toast(e.message, true); } }}>Get logos</button></div>
       <p className="muted small">Then press “Copy all pictures” again so the logos are stored on your server too.</p>
     </Card>

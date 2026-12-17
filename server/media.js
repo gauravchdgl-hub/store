@@ -7,6 +7,8 @@ import { refreshProduct } from './products.js';
 import { fetchImage } from './fetch-image.js';
 
 let running = false;
+/** Stop button for "Copy all pictures": workers finish the picture they are on, then stop */
+export async function stopImages() { return (await db.run("UPDATE jobs SET status = 'stopping', updated_at = ? WHERE k = 'images' AND status = 'running'", [now()])).changes > 0; }
 async function job(k, patch) { await db.upsert('jobs', { k, updated_at: now(), ...patch }, ['k']); }
 export const jobStatus = (k) => db.get('SELECT * FROM jobs WHERE k = ?', [k]);
 
@@ -37,23 +39,26 @@ export function copyImages(opts = {}) {
     ];
     const all = [...new Set([...imgs, ...more].map((r) => r.url).filter(Boolean))];
     await job('images', { status: 'running', done: 0, total: all.length, message: '' });
-    let done = 0, failed = 0; const bad = [];
+    let done = 0, failed = 0; const bad = []; let stop = false;
     const touched = new Set();
     const queue = [...all];
     const worker = async () => {
       for (let url; (url = queue.shift());) {
+        if (stop) break;
         try {
           const mine = await download(url);
           for (const [t, c] of [['product_images', 'url'], ['variants', 'image'], ['brands', 'logo'], ['brands', 'banner'], ['categories', 'image'], ['categories', 'banner']]) await db.run(`UPDATE ${t} SET ${c} = ? WHERE ${c} = ?`, [mine, url]);
           for (const r of await db.all('SELECT product_id FROM product_images WHERE url = ?', [mine])) touched.add(r.product_id);
         } catch (e) { failed++; if (bad.length < 5) bad.push(`${url.split('/').pop().slice(0, 40)} (${e.message})`); }
-        if (++done % 10 === 0) await job('images', { status: 'running', done, total: all.length, message: `${failed} failed` });
+        if (++done % 10 === 0) await db.run('UPDATE jobs SET done = ?, message = ?, updated_at = ? WHERE k = ?', [done, `${failed} failed`, now(), 'images']); // keeps a Stop
       }
     };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    // the Stop button sets the job to "stopping"; every worker sees it within 2 seconds
+    const watch = setInterval(async () => { try { if ((await db.val("SELECT status FROM jobs WHERE k = 'images'")) === 'stopping') stop = true; } catch { /* */ } }, 2000);
+    try { await Promise.all([worker(), worker(), worker(), worker()]); } finally { clearInterval(watch); }
     for (const id of touched) await refreshProduct(id);
     await invalidate();
-    await job('images', { status: 'done', done, total: all.length, message: `${all.length - failed} copied, ${failed} failed${bad.length ? ` – e.g. ${bad.join('; ')}` : ''}` });
+    await job('images', { status: stop ? 'stopped' : 'done', done, total: all.length, message: `${done - failed} copied, ${failed} failed${stop ? ` – stopped by you (${all.length - done} left; press Copy again to continue)` : ''}${bad.length ? ` – e.g. ${bad.join('; ')}` : ''}` });
   })().catch(async (e) => { console.error('copyImages', e); await job('images', { status: 'error', message: e.message }); }).finally(() => { running = false; });
   return true;
 }

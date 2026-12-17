@@ -45,6 +45,10 @@ const INFO_KEYS = ['subtitle', 'highlights', 'ingredients', 'key_points', 'speci
  * @param mapText optional CSV: handle, category, subcategory, sub_subcategory, brand
  * @param fx price factor (Shopify price × fx = base currency price)
  */
+/** Stop button: the running import finishes the product it is on, then stops. Works across app processes (DB flag). */
+export async function requestImportStop() { return (await db.run("UPDATE jobs SET status = 'stopping', updated_at = ? WHERE k = 'import' AND status = 'running'", [now()])).changes > 0; }
+const stopAsked = async () => (await db.val("SELECT status FROM jobs WHERE k = 'import'")) === 'stopping';
+
 export async function importShopify(csvText, mapText = null, fx = 1, onProgress = () => {}) {
   const map = new Map();
   if (mapText) for (const r of parseCSV(mapText)) map.set(r.handle || r.Handle, r);
@@ -54,9 +58,11 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
   const ids = [];
   Object.defineProperty(stats, 'ids', { value: ids, enumerable: false }); // product ids touched (not sent to the browser)
   let n = 0;
+  await db.upsert('jobs', { k: 'import', status: 'running', done: 0, total: groups.size, message: '', updated_at: now() }, ['k']);
   for (const [handle, rows] of groups) {
+    if (n % 20 === 0 && (await stopAsked())) { stats.stopped = true; break; }
     const f = rows[0];
-    if (!f.Title) continue;
+    if (!f.Title) { n++; continue; }
     const m = map.get(handle) || {};
     const info = {};
     for (const [k, v] of Object.entries(f)) { const mm = /\(product\.metafields\.(?:custom|reviews)\.([a-z_]+)\)/.exec(k); if (mm && v && INFO_KEYS.includes(mm[1])) info[mm[1]] = v; }
@@ -105,9 +111,12 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
       await refreshProduct(id, t);
       ids.push(id);
     });
-    if (++n % 200 === 0) onProgress(n, groups.size);
+    if (++n % 20 === 0) await db.run('UPDATE jobs SET done = ?, updated_at = ? WHERE k = ?', [n, now(), 'import']); // progress only – never overwrite a Stop
+    if (n % 200 === 0) onProgress(n, groups.size);
   }
   await refreshCounts();
+  await db.upsert('jobs', { k: 'import', status: stats.stopped ? 'stopped' : 'done', done: n, total: groups.size,
+    message: `${stats.created} new · ${stats.updated} updated${stats.stopped ? ' – stopped by you' : ''}`, updated_at: now() }, ['k']);
   return stats;
 }
 const round = (x) => Math.round(x * 100) / 100;
