@@ -9,6 +9,8 @@ import { importShopify, importBrands, seedFile, exportShopify, requestImportStop
 import { saveFile, resetImageHosts } from './files.js';
 import { updateRates, fxStatus } from './fx.js';
 import { deleteAllProducts } from './cleanup.js';
+import { r2Status, moveToR2, stopR2Move, deleteFromR2 } from './r2move.js';
+import { r2Enabled, r2Test } from './r2.js';
 import { changeDomain } from './domain.js';
 import { copyImages, jobStatus, brandLogosFromShopify, stopImages, setDownloads, downloadsOn } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
@@ -756,6 +758,7 @@ route('GET', '/media', async ({ q }) => {
 });
 route('POST', '/media/delete', async ({ body }) => {
   const ids = (body.ids || []).map(String).filter((x) => /^[A-Za-z0-9_-]{6,40}$/.test(x)).slice(0, 200);
+  if (ids.length) await deleteFromR2(`id IN (${ids.map(() => '?').join(',')})`, ids);
   for (const id of ids) await db.run('DELETE FROM files WHERE id = ?', [id]);
   return { ok: true, deleted: ids.length };
 });
@@ -780,6 +783,11 @@ route('POST', '/products/delete-all', async ({ body, admin }) => {
   await rebuildMainMenu(setting('menu_auto', '1') === '1'); await invalidate();
   return { ok: true, ...r };
 });
+// ---------- Cloudflare R2 picture storage ----------
+route('GET', '/r2/status', async () => r2Status());
+route('POST', '/r2/test', async () => { if (!r2Enabled()) fail(400, 'R2 is not set up yet (environment variables).'); try { return { ok: await r2Test() }; } catch (e) { fail(400, `R2 error: ${e.message}`); } });
+route('POST', '/r2/move', async () => ({ started: moveToR2() }));
+route('POST', '/r2/stop', async () => ({ ok: true, stopping: await stopR2Move() }));
 route('POST', '/import/stop', async () => ({ ok: true, stopping: await requestImportStop(false) }));
 route('GET', '/import/status', async () => ({ job: await jobStatus('import') }));
 route('POST', '/media/stop', async () => ({ ok: true, stopping: await stopImages() }));

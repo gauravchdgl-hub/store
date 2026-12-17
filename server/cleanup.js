@@ -3,6 +3,7 @@
 // history, invoices and reports stay correct. Brands, categories, pages, theme, customers and settings are not touched.
 import { db, driver } from './db.js';
 import { refreshCounts } from './products.js';
+import { deleteFromR2 } from './r2move.js';
 
 const fileId = (u) => { const m = /\/files\/([A-Za-z0-9_-]+)\.[a-z0-9]+/.exec(String(u || '')); return m ? m[1] : null; };
 
@@ -29,9 +30,11 @@ export async function deleteAllProducts() {
   const ids = [...used];
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
+    await deleteFromR2(`id IN (${part.map(() => '?').join(',')})`, part);
     out.files += (await db.run(`DELETE FROM files WHERE id IN (${part.map(() => '?').join(',')})`, part)).changes || 0;
   }
   // 2. pictures cached by /img (downloaded from other websites) – they are re-downloaded when needed
+  await deleteFromR2("id LIKE 'r%' AND name LIKE '[web]%'");
   out.cache = (await db.run("DELETE FROM files WHERE id LIKE 'r%' AND name LIKE '[web]%'")).changes || 0;
   // 3. the products themselves
   out.reviews = (await db.run('DELETE FROM reviews')).changes || 0;

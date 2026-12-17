@@ -1005,10 +1005,34 @@ function Importer() {
           <div className="row"><a className="btn primary" href="/api/admin/products/export" download>All products</a><a className="btn" href="/api/admin/products/export?status=active" download>Active only</a><a className="btn" href="/api/admin/products/export?status=draft" download>Drafts only</a></div>
         </Card>
         <MediaTools />
+        <R2Card />
         <DeleteAllProducts />
         <Card title="Very big catalogs (50,000+ products)"><p>Upload the CSV to the server and run:</p><pre>npm run import -- products_export.csv 1</pre><p className="muted small">The last number is the price factor. This runs without browser time-outs.</p></Card>
       </div>
     </>
+  );
+}
+
+function R2Card() {
+  const toast = useToast();
+  const [st, setSt] = useState(null);
+  const load = () => call('/r2/status').then(setSt).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, []);
+  const j = st?.job; const run = j?.status === 'running' || j?.status === 'stopping';
+  const act = async (path, msg) => { try { const r = await call(path, {}); if (r.ok === false) throw new Error('Test failed'); toast(msg); load(); } catch (e) { toast(e.message, true); } };
+  return (
+    <Card title="Picture storage: Cloudflare R2">
+      <p className="muted small">With R2 set up, new pictures go to Cloudflare R2 instead of the database (no size worries for 1 lakh+ pictures). Picture links stay the same.</p>
+      {st ? <p><b style={{ color: st.enabled ? '#13803b' : '#b4541a' }}>{st.enabled ? '✓ R2 connected' : 'R2 not set up'}</b> · <b>{st.inDb}</b> pictures in the database ({st.dbMB} MB) · <b>{st.inR2}</b> in R2 ({st.r2MB} MB)</p> : null}
+      {!st?.enabled ? <p className="small">Add to the server environment and restart: <code>R2_ACCOUNT_ID</code>, <code>R2_ACCESS_KEY_ID</code>, <code>R2_SECRET_ACCESS_KEY</code>, <code>R2_BUCKET</code> (see docs/21-r2-pictures.md).</p> : null}
+      {j ? <p className={j.status === 'error' || j.status === 'stopped' ? 'err' : 'ok'}>{run ? `${j.status === 'stopping' ? 'Stopping' : 'Moving'}… ${j.done} / ${j.total}` : j.message}</p> : null}
+      {run ? <div className="progress"><i style={{ width: `${j.total ? (j.done / j.total) * 100 : 0}%` }} /></div> : null}
+      <div className="row">
+        <button type="button" className="btn" disabled={!st?.enabled} onClick={() => act('/r2/test', 'R2 works ✓')}>Test R2</button>
+        <button type="button" className="btn primary" disabled={!st?.enabled || run || !st?.inDb} onClick={() => act('/r2/move', 'Moving pictures to R2 – you can keep working')}>Move database pictures to R2</button>
+        {run ? <button type="button" className="btn danger" disabled={j.status === 'stopping'} onClick={() => act('/r2/stop', 'Stopping…')}>Stop</button> : null}
+      </div>
+    </Card>
   );
 }
 

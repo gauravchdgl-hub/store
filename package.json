@@ -2,7 +2,7 @@
   "name": "desi-store",
   "version": "1.0.0",
   "private": true,
-  "description": "Desi Store – custom e-commerce (Node.js + React, server-rendered, MySQL)",
+  "description": "Desi Store \u2013 custom e-commerce (Node.js + React, server-rendered, MySQL)",
   "main": "server.js",
   "engines": {
     "node": ">=20.10"
@@ -13,9 +13,11 @@
     "dev": "node server.js",
     "import": "node scripts/import.mjs",
     "admin": "node scripts/admin.mjs",
-    "fx": "node scripts/fx.mjs"
+    "fx": "node scripts/fx.mjs",
+    "r2-move": "node scripts/r2-move.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1192.0",
     "esbuild": "^0.28.2",
     "mysql2": "^3.11.0",
     "qrcode": "^1.5.4",

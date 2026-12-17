@@ -4,6 +4,8 @@ import crypto from 'node:crypto';
 import { db, now } from './db.js';
 import { fail, LRU } from './util.js';
 import { fetchImage } from './fetch-image.js';
+import { r2Enabled, r2Key, r2Put, r2Get } from './r2.js';
+export const EXT_OF = (mime) => OK[mime] || 'bin';
 
 let sharp = null;
 import('sharp').then((m) => { sharp = m.default; }).catch(() => { /* optional */ });
@@ -19,7 +21,13 @@ export async function saveFile(f) {
     try { data = await sharp(data).rotate().resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(); mime = 'image/webp'; } catch { /* keep original */ }
   }
   const id = f.id || crypto.randomBytes(9).toString('base64url');
-  await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data, created_at: now() });
+  if (r2Enabled()) {
+    // picture → Cloudflare R2; the database keeps only the record
+    await r2Put(r2Key(id, OK[mime]), data, mime);
+    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data: Buffer.alloc(0), storage: 'r2', created_at: now() });
+  } else {
+    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data, created_at: now() });
+  }
   return { url: `/files/${id}.${OK[mime]}`, name: f.filename, size: data.length };
 }
 
@@ -30,9 +38,11 @@ export async function serveFile(res, idWithExt, w) {
   const key = `${id}:${width}`;
   let hit = mem.get(key);
   if (!hit) {
-    const row = await db.get('SELECT mime, data FROM files WHERE id = ?', [id]);
+    const row = await db.get('SELECT mime, storage, data FROM files WHERE id = ?', [id]);
     if (!row) { res.writeHead(404); return res.end(); }
-    let data = Buffer.from(row.data), mime = row.mime;
+    let data = row.storage === 'r2' ? await r2Get(r2Key(id, OK[row.mime])).catch((e) => { console.error('[r2] read', id, e.message); return null; }) : Buffer.from(row.data);
+    if (!data) { res.writeHead(row.storage === 'r2' ? 503 : 404, { 'Cache-Control': 'no-store' }); return res.end(); }
+    let mime = row.mime;
     if (sharp && width && !['image/svg+xml', 'image/gif', 'image/x-icon'].includes(mime)) {
       try { data = await sharp(data).resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(); mime = 'image/webp'; } catch { /* original */ }
     }
