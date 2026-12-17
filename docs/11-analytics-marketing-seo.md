@@ -18,7 +18,7 @@
 Bots are not counted. Raw visit data is kept for 13 months.
 
 Add UTM tags to ads and WhatsApp links so campaigns show up:
-`https://desistoreeurope.store/?utm_source=facebook&utm_medium=paid_social&utm_campaign=diwali`
+`https://desistore.eu/?utm_source=facebook&utm_medium=paid_social&utm_campaign=diwali`
 
 ## Google Analytics 4
 1. Admin → Settings → **Marketing & Ads** → GA4 Measurement ID. Yours is `G-ZG5C6NSPSS`.
@@ -26,7 +26,7 @@ Add UTM tags to ads and WhatsApp links so campaigns show up:
 
 ## Google Search Console
 1. Admin → Settings → **SEO** → the verification code.
-2. In Search Console, submit `https://desistoreeurope.store/sitemap.xml`.
+2. In Search Console, submit `https://desistore.eu/sitemap.xml`.
 
 Every product, collection and page has its own title, description and handle. Structured data is added automatically.
 
@@ -35,7 +35,7 @@ Every product, collection and page has its own title, description and handle. St
 2. Events Manager → Pixel → Settings → Conversions API → **Generate access token**. Put it in `META_CAPI_TOKEN`.
    - Browser and server events are de-duplicated automatically.
 3. While testing, use the **Test event code** and check Events Manager → Test events. Remove the code afterwards.
-4. **Catalog feed:** Commerce Manager → Catalog → Data source → **Scheduled feed** → `https://desistoreeurope.store/feeds/meta.csv?country=US`. Make one feed per market by changing `country=`.
+4. **Catalog feed:** Commerce Manager → Catalog → Data source → **Scheduled feed** → `https://desistore.eu/feeds/meta.csv?country=US`. Make one feed per market by changing `country=`.
 
 ## Discounts (coupon codes)
 Admin → Sales → **Discounts**. Click a row to edit it.
@@ -57,4 +57,4 @@ Admin → Sales → **Discounts**. Click a row to edit it.
 
 **At checkout:** if a code no longer applies (for example a second order with WELCOME10), the order is **not** placed silently without the discount. The customer sees the reason ("This code is for your first order only. Remove the code to continue.") and decides.
 
-Codes can be shared as links: `https://desistoreeurope.store/discount/SAVE10?redirect=/cart` puts the code on the cart.
+Codes can be shared as links: `https://desistore.eu/discount/SAVE10?redirect=/cart` puts the code on the cart.

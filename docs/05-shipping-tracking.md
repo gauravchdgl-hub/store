@@ -30,7 +30,7 @@ Each shipment gets its updates from one of three sources:
 
 1. Create an account at **17track.net → API** and copy the **Security key**.
 2. Put it in Hostinger → Environment variables as `TRACK17_KEY`, or in Admin → Settings → **Tracking**. Then restart.
-3. In the 17TRACK dashboard → **Webhook**, set the URL to `https://desistoreeurope.store/hooks/17track` and save.
+3. In the 17TRACK dashboard → **Webhook**, set the URL to `https://desistore.eu/hooks/17track` and save.
 4. Admin → Settings → Tracking:
    - **Back-up check:** every 3, 6 or 12 hours, for parcels without news.
    - **Logistics partners:** the list is only visible to staff.
@@ -43,7 +43,7 @@ From then on: add a shipment with the AWB number, and every scan appears on the 
 1. Admin → Settings → Tracking → set a long random **push secret**, or use the env var `TRACKING_PUSH_SECRET`.
 2. Your app sends:
 ```http
-POST https://desistoreeurope.store/hooks/tracking
+POST https://desistore.eu/hooks/tracking
 Authorization: Bearer <push secret>
 Content-Type: application/json
 

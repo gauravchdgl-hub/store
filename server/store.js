@@ -30,12 +30,16 @@ export async function loadStore() {
 }
 /** the store's public address, e.g. https://desistore.eu (Admin → Settings → General; else PUBLIC_URL in .env; else the request host) */
 let HOST_SEEN = '';
-export const rememberHost = (h) => { if (h && !HOST_SEEN) HOST_SEEN = h; };
+export const rememberHost = (h) => { if (h) HOST_SEEN = h; }; // last request host – only used when no domain is set anywhere
 export function siteBase() {
   const v = String((S && S.public_url) || process.env.PUBLIC_URL || HOST_SEEN || '').trim().replace(/\/+$/, '');
   return v && !/^https?:\/\//.test(v) ? `https://${v}` : v;
 }
 export const siteHost = () => { try { return new URL(siteBase()).host; } catch { return ''; } };
+/** a domain was set on purpose (admin or .env) – not just guessed from a request */
+export const domainSet = () => !!String((S && S.public_url) || process.env.PUBLIC_URL || '').trim();
+/** Hostinger / Vercel / Render… preview addresses that should forward to the real domain */
+export const isTempHost = (h) => /\.(hostingersite\.com|hostinger\.site|vercel\.app|onrender\.com|herokuapp\.com|netlify\.app)$/i.test(String(h || '').split(':')[0]);
 /** call after any admin change */
 export async function invalidate() { cache.clear(); version = Date.now(); await loadStore(); }
 

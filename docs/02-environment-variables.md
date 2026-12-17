@@ -14,7 +14,7 @@ After you add or change a variable, **restart / redeploy** the app.
 |---|---|
 | `DATABASE_URL` | `mysql://USER:PASSWORD@127.0.0.1:3306/u178283279_desistores` |
 | `APP_SECRET` | 40+ random characters. Signs the login cookies. Do not change it later, or everybody is logged out. |
-| `PUBLIC_URL` | `https://desistoreeurope.store`. Used in e-mails, invoices, sitemaps and feeds. |
+| `PUBLIC_URL` | `https://desistore.eu`. Used in e-mails, invoices, sitemaps and feeds. |
 | `NODE_ENV` | `production` |
 
 ## Payments (Stripe)
@@ -30,9 +30,9 @@ The publishable key (`pk_…`) is not secret. It goes in Admin → Settings → 
 |---|---|
 | `SMTP_HOST` | `smtp.hostinger.com` |
 | `SMTP_PORT` | `465` |
-| `SMTP_USER` | `support@desistoreeurope.store` |
+| `SMTP_USER` | `support@desistore.eu` |
 | `SMTP_PASS` | the mailbox password |
-| `SMTP_FROM` | `support@desistoreeurope.store` |
+| `SMTP_FROM` | `support@desistore.eu` |
 
 ## WhatsApp Cloud API
 | Variable | Where to find it |

@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
   chat_greeting: 'Namaste! 👋 Ask me about products, prices, shipping or your order.',
   chat_faq: 'Q: Are your products genuine?\nA: Yes – we only sell 100% genuine products, bought directly from the brands or their authorised distributors in India.\n\nQ: How long does delivery take?\nA: Most orders arrive in 6–12 working days. You get a tracking link by e-mail as soon as your parcel ships.\n\nQ: Do you ship to my country?\nA: We ship worldwide. Choose your country at the top of the page to see prices in your currency, with tax and shipping.',
   // e-mail design (same look as the store's e-mail templates). Pictures live in /t/email/
-  email_support: 'support@desistoreeurope.store', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
+  email_support: 'support@desistore.eu', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
   social_facebook: '', social_instagram: '', social_youtube: '', social_pinterest: '',
   invoice_prefix: 'INV-{year}-', invoice_start: '1', invoice_yearly: '1', invoice_footer: 'Thank you for shopping with us!',
   store_name: 'Desi Store', public_url: '', menu_auto: '1', hide_empty_categories: '1', geo_google: '1',

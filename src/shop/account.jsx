@@ -210,7 +210,7 @@ function SignIn({ page }) {
             ) : null}
             {!a.email && !a.phone ? <p className="ds-err">Sign-in is not set up yet.</p> : null}
             {a.google ? <><div className="ds-or"><span>or continue with</span></div><button type="button" className="ds-google" onClick={google}>{GoogleG} Google</button></> : null}
-            <div className="ds-auth-new">{mode === 'in' ? <><p>New to DesiStore Europe?</p><button type="button" onClick={() => setMode('up')}>Create an Account</button></> : <><p>Already have an account?</p><button type="button" onClick={() => setMode('in')}>Sign In</button></>}</div>
+            <div className="ds-auth-new">{mode === 'in' ? <><p>New to {layout.store.name || 'Desi Store'}?</p><button type="button" onClick={() => setMode('up')}>Create an Account</button></> : <><p>Already have an account?</p><button type="button" onClick={() => setMode('in')}>Sign In</button></>}</div>
             <ul className="ds-auth-feats">{[['truck', 'Track Orders'], ['pin', 'Save Addresses'], ['heart', 'My Wishlist'], ['gift', 'Exclusive Offers']].map(([i, t]) => <li key={t}><Icon name={i} size={30} /><span>{t}</span></li>)}</ul>
             <p className="ds-auth-legal"><Icon name="lock" size={14} /> Secure OTP login · By continuing you agree to our <a href="/pages/terms-of-service">Terms</a> and <a href="/pages/privacy-policy">Privacy Policy</a>.</p>
             <div id="ya-recaptcha" />

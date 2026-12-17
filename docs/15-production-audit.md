@@ -56,7 +56,7 @@ These must be checked once on the live site (see "Before launch").
    - All old customer passwords are cleared once, so customers sign in with one-time codes only.
 2. **Fake WhatsApp webhooks.** Without `WHATSAPP_APP_SECRET`, anyone could post fake "customer messages". The bot then answered real phone numbers.
    - Unsigned webhooks are now refused.
-3. **Admin origin check.** A look-alike domain (for example `evil-desistoreeurope.store`) passed the "same site" test.
+3. **Admin origin check.** A look-alike domain (for example `evil-desistore.eu`) passed the "same site" test.
    - It now has to be exactly your domain.
 4. **17TRACK events.** An event can now only change the shipment whose tracking number it carries.
 5. **Security headers** on every response: `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security` on HTTPS. www → main domain redirect.
@@ -109,7 +109,7 @@ These must be checked once on the live site (see "Before launch").
    - a merged event list for fast display,
    - plus every event once in `shipment_events`.
 9. **17TRACK integration.** Adding a shipment registers the number with 17TRACK (carrier code from the partner list, or auto-detect).
-10. **Automatic updates.** Yes. 17TRACK calls `https://desistoreeurope.store/hooks/17track` on every change, signed with your key. The store also checks every 3, 6 or 12 hours in case a webhook is late or lost.
+10. **Automatic updates.** Yes. 17TRACK calls `https://desistore.eu/hooks/17track` on every change, signed with your key. The store also checks every 3, 6 or 12 hours in case a webhook is late or lost.
 11. **API → database.** Webhook → check signature → find the shipment by tracking number → merge new events (duplicates skipped) → update status and ETA.
 12. **Events → Order Details.** After the shipment is saved, the order status follows the parcels (all delivered → Delivered). The customer page shows it on the next load or when they press Refresh.
 13. **Customer notifications** fire once per step per parcel (`shipments.notified`): shipped, out for delivery, delivered, failed delivery, delay.
@@ -122,7 +122,7 @@ These must be checked once on the live site (see "Before launch").
 18. **SEO** is built on the server: title, description, canonical URL, OG/Twitter tags and JSON-LD per page. Private pages are `noindex`.
 19. **sitemap.xml** is an index of `sitemap-pages`, `sitemap-collections`, `sitemap-brands` and `sitemap-products-N`. It is built live from the database, so new products appear automatically.
 20. **robots.txt** allows everything public, blocks private and filter URLs, and lists the sitemap.
-21. **Search Console:** add the property for `https://desistoreeurope.store` → copy the HTML-tag code into Admin → Settings → SEO → verify → submit `sitemap.xml`.
+21. **Search Console:** add the property for `https://desistore.eu` → copy the HTML-tag code into Admin → Settings → SEO → verify → submit `sitemap.xml`.
 22. **HTTPS:** Hostinger's free SSL plus **Force HTTPS** in hPanel. In production the app adds HSTS and Secure cookies. Set `FORCE_HTTPS=1` only if Hostinger's redirect is off.
 
 ## Before launch – your list
@@ -148,7 +148,7 @@ These must be checked once on the live site (see "Before launch").
    - **`TRACK17_KEY`**,
    - **`WHATSAPP_TOKEN` (permanent) + `WHATSAPP_APP_SECRET`**.
 5. hPanel → SSL → **Force HTTPS** on.
-6. 17TRACK dashboard → webhook URL `https://desistoreeurope.store/hooks/17track`.
+6. 17TRACK dashboard → webhook URL `https://desistore.eu/hooks/17track`.
 7. Test once on the live site, with your own e-mail and phone:
    - sign in with an e-mail code and a phone code,
    - place an order,

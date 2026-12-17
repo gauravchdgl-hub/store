@@ -9,18 +9,18 @@ Variables can be clicked into any text: `{{customer_name}} {{first_name}} {{orde
 **Sent log:** every message is listed as **sent** or **failed**, with the reason. The order page shows the same list under *Messages to the customer*.
 
 ## E-mail (SMTP)
-1. Hostinger → Emails → create `support@desistoreeurope.store`.
+1. Hostinger → Emails → create `support@desistore.eu`.
 2. Set the environment variables:
    - `SMTP_HOST=smtp.hostinger.com`
    - `SMTP_PORT=465`
-   - `SMTP_USER=support@desistoreeurope.store`
+   - `SMTP_USER=support@desistore.eu`
    - `SMTP_PASS=…`
-   - `SMTP_FROM=support@desistoreeurope.store`
+   - `SMTP_FROM=support@desistore.eu`
 3. Restart, then Admin → Settings → E-mail → **Send test e-mail**.
 4. To reach inboxes instead of spam, add these DNS records for your domain in hPanel → Domains → DNS:
    - **SPF:** Hostinger shows the value under Emails → *Connect domain*.
    - **DKIM:** turn it on in Hostinger Emails.
-   - **DMARC:** `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:support@desistoreeurope.store`.
+   - **DMARC:** `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:support@desistore.eu`.
 5. Admin e-mails (new orders, chats, returns) go to the address in **E-mail templates → Header, footer & contact → Admin alerts go to**.
 
 ## WhatsApp Cloud API
@@ -55,7 +55,7 @@ Inside 24 hours after a customer writes to you, normal text replies work without
 
 ### 4. Incoming messages (Inbox)
 Meta → WhatsApp → Configuration → **Webhook**:
-- URL: `https://desistoreeurope.store/hooks/whatsapp`
+- URL: `https://desistore.eu/hooks/whatsapp`
 - Verify token: your `WHATSAPP_VERIFY_TOKEN`
 - Subscribe to **messages**.
 

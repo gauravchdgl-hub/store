@@ -8,7 +8,8 @@ import { connect, db } from './db.js';
 import { migrate } from './schema.js';
 import { seed } from './seed.js';
 import { demoProducts } from './demo.js';
-import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version, siteHost } from './store.js';
+import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version, siteHost, siteBase, domainSet, isTempHost } from './store.js';
+let QR_CACHE = { url: '', svg: '' };
 import { loadPage, layout, setHost } from './loaders.js';
 import { getCustomer, getAdmin, cleanupSessions, startSession } from './auth.js';
 import { getCart, saveCart, totals } from './cart.js';
@@ -19,6 +20,8 @@ import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from 
 import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { ensureEurope, startFxJobs } from './fx.js';
+import { moveToDefaultDomain } from './domain.js';
+import QRCode from 'qrcode';
 import { startShipGlobalJobs } from './shipglobal.js';
 import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
 import { collect, startAnalyticsJobs } from './analytics.js';
@@ -42,6 +45,7 @@ try {
   await ensureEurope();
   try { await demoProducts(); } catch (e) { console.error('Demo products skipped:', e.message); }
   await loadStore();
+  await moveToDefaultDomain().catch((e) => console.error('[domain]', e.message));
   if (!fs.existsSync(path.join(ROOT, 'dist', 'ssr.mjs'))) throw new Error('Build missing – the build command must be: npm run build');
   ssr = await import(path.join(ROOT, 'dist', 'ssr.mjs'));
   manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'build', 'manifest.json'), 'utf8'));
@@ -194,7 +198,9 @@ async function handleRequest(req, res) {
     // www ↔ bare domain, and any earlier domain of the store (Admin → Change domain) → the current one
     const oldDomain = want && host !== want && String(setting('old_domains') || '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
       .some((d) => host === d || host === `www.${d}`);
-    const otherWww = want && (host === `www.${want}` || want === `www.${host}` || oldDomain);
+    // the temporary Hostinger address → the real domain (admin, API and webhooks stay reachable there, in case the domain is not ready)
+    const tempHost = domainSet() && want && host !== want && isTempHost(host) && !isTempHost(want) && !/^\/(admin|api|hooks|stripe|paypal|cashfree)(\/|$)/.test(p);
+    const otherWww = want && (host === `www.${want}` || want === `www.${host}` || oldDomain || tempHost);
     const isHook = p.startsWith('/hooks/') || p.startsWith('/stripe/') || p === '/paypal/webhook' || p === '/cashfree/webhook';
     // http → https here only with FORCE_HTTPS=1 (normally Hostinger's own "Force HTTPS" does it – two redirects could loop)
     if (!isHook && ((proto === 'http' && process.env.FORCE_HTTPS === '1') || otherWww) && ['GET', 'HEAD'].includes(req.method)) return redirect(res, `https://${otherWww ? want : host}${req.url}`, 301);
@@ -202,6 +208,13 @@ async function handleRequest(req, res) {
   }
   if (p.length > 1 && p.endsWith('/')) return redirect(res, p.replace(/\/+$/, '') + u.search, 301);
   if (p.startsWith('/t/') || p.startsWith('/build/')) { if (serveStatic(req, res, p)) return; res.writeHead(404); return res.end(); }
+  // QR code of the store's own address (footer) – follows "Change domain" automatically
+  if (p === '/qr.svg') {
+    const url = `${siteBase() || `https://${req.headers.host}`}/`;
+    if (QR_CACHE.url !== url) QR_CACHE = { url, svg: await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) };
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' });
+    return res.end(QR_CACHE.svg);
+  }
   if (p.startsWith('/files/')) return serveFile(res, p.slice(7), query.w);
   if (p === '/img') return serveRemote(res, query.u, query.w);
   // installable apps (PWA)
@@ -259,7 +272,7 @@ async function handleRequest(req, res) {
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
   if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);
   if (p === '/admin' || p.startsWith('/admin/')) return adminShell(req, res);
-  // Firebase sign-in helper on our own domain, so the Google sign-in window shows desistoreeurope.store
+  // Firebase sign-in helper on our own domain, so the Google sign-in window shows desistore.eu
   // (set authDomain = your domain in Admin → Settings → Login, and add https://<domain>/__/auth/handler as a redirect URI in Google Cloud)
   if (p.startsWith('/__/auth/') || p.startsWith('/__/firebase/')) return firebaseProxy(req, res);
   if (p === '/favicon.ico') return redirect(res, setting('favicon') || '/t/yd-logo-icon-filled.png?v=ds2', 302);

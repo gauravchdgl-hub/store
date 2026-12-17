@@ -1,6 +1,6 @@
 # Desi Store
 
-Desi Store is a complete online store, built for the shop at **https://desistoreeurope.store**. It sells authentic Indian groceries and household products worldwide.
+Desi Store is a complete online store, built for the shop at **https://desistore.eu**. It sells authentic Indian groceries and household products worldwide.
 
 - **Storefront:** React 19, rendered on the server and then hydrated in the browser.
 - **Backend:** Node.js 22 (`node:http`, no framework) with MySQL. SQLite is used for local tests.

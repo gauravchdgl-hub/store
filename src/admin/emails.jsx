@@ -111,7 +111,7 @@ function DesignSettings() {
         <ImageField label="“Secure payments” picture (optional)" value={s.email_payments_image} onChange={up('email_payments_image')} />
       </Card>
       <Card title="Contact block (“Need Help?”)">
-        <Input label="Support e-mail" value={s.email_support} onChange={up('email_support')} placeholder="support@desistoreeurope.store" />
+        <Input label="Support e-mail" value={s.email_support} onChange={up('email_support')} placeholder="support@desistore.eu" />
         <Input label="Location" value={s.email_location} onChange={up('email_location')} />
         <Input label="Service areas" value={s.email_areas} onChange={up('email_areas')} />
         <Input label="WhatsApp number (digits with country code)" value={s.whatsapp} onChange={up('whatsapp')} />
@@ -121,7 +121,7 @@ function DesignSettings() {
         {['facebook', 'instagram', 'youtube', 'pinterest'].map((k) => <Input key={k} label={k[0].toUpperCase() + k.slice(1)} value={s[`social_${k}`]} onChange={up(`social_${k}`)} placeholder="https://… (empty = link to the store)" />)}
       </Card>
       <Card title="Sender">
-        <p className="small">E-mails are sent from <b>{s.smtp_from || s.smtp_user || 'support@desistoreeurope.store'}</b> through your SMTP server. Put the password in Hostinger → Environment variables as <code>SMTP_PASS</code> (with <code>SMTP_HOST=smtp.hostinger.com</code>, <code>SMTP_PORT=465</code>, <code>SMTP_USER</code> and <code>SMTP_FROM=support@desistoreeurope.store</code>).</p>
+        <p className="small">E-mails are sent from <b>{s.smtp_from || s.smtp_user || 'support@desistore.eu'}</b> through your SMTP server. Put the password in Hostinger → Environment variables as <code>SMTP_PASS</code> (with <code>SMTP_HOST=smtp.hostinger.com</code>, <code>SMTP_PORT=465</code>, <code>SMTP_USER</code> and <code>SMTP_FROM=support@desistore.eu</code>).</p>
       </Card>
       <div className="savebar static" style={{ gridColumn: '1/-1' }}><span /><button className="btn primary" onClick={save}>Save</button></div>
     </div>

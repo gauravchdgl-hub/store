@@ -129,8 +129,8 @@ export async function migrate() {
       ['"word_1": "Yamuna", "word_2": "Desi Store"', '"word_1": "Desi", "word_2": "Store"'],
       ['Yamuna Desi Store', 'Desi Store'], ['Yamuna Store', 'Desi Store'], ['YamunaDesi', 'DesiStore'],
       ['Yamuna kitchen', 'Desi Store kitchen'], ['Yamuna app', 'Desi Store app'],
-      ['yamunadesistore@gmail.com', 'support@desistoreeurope.store'], ['support@yamunadesistore.com', 'support@desistoreeurope.store'],
-      ['https://yamunadesistore.com', 'https://desistoreeurope.store'],
+      ['yamunadesistore@gmail.com', 'support@desistore.eu'], ['support@yamunadesistore.com', 'support@desistore.eu'],
+      ['https://yamunadesistore.com', 'https://desistore.eu'],
     ];
     const cols = { settings: ['v'], templates: ['data'], drafts: ['data'], pages: ['title', 'body', 'sections', 'seo_title', 'seo_description'], menus: ['items'],
       notify_templates: ['subject', 'body'], products: ['title', 'body_html', 'seo_title', 'seo_description', 'info'], brands: ['description', 'tagline', 'seo_title', 'seo_description', 'data'],

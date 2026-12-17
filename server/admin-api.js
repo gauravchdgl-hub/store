@@ -9,6 +9,7 @@ import { importShopify, importBrands, seedFile, exportShopify, requestImportStop
 import { saveFile, resetImageHosts } from './files.js';
 import { updateRates, fxStatus } from './fx.js';
 import { deleteAllProducts } from './cleanup.js';
+import { changeDomain } from './domain.js';
 import { copyImages, jobStatus, brandLogosFromShopify, stopImages, setDownloads, downloadsOn } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
 import { notify, notifyLater, STATUS_EVENT, EVENTS as NOTIFY_EVENTS, CHANNELS as NOTIFY_CHANNELS, VARIABLES as NOTIFY_VARS, allTemplates, saveTemplate, resetTemplate, preview as notifyPreview, BLOCKS as NOTIFY_BLOCKS } from './notify.js';
@@ -604,42 +605,9 @@ route('POST', '/currencies/update-rates', async () => {
 });
 route('GET', '/fx/status', async () => fxStatus());
 
-// ---------- change the store's domain everywhere ----------
-// Saves the new address, rewrites links to the old domain in pages, theme, menus, e-mails, products…,
-// and keeps the old domain as a 301 redirect to the new one (SEO + old links keep working).
-const DOMAIN_COLS = { settings: ['v'], templates: ['data'], drafts: ['data'], pages: ['title', 'body', 'sections', 'seo_title', 'seo_description'], menus: ['items'],
-  notify_templates: ['subject', 'body'], products: ['body_html', 'seo_description', 'info'], brands: ['description', 'data'], categories: ['description'] };
+// ---------- change the store's domain everywhere (logic in server/domain.js) ----------
 route('GET', '/domain', async () => ({ url: siteBase(), host: siteHost(), env: process.env.PUBLIC_URL || '', old: String(setting('old_domains') || '').split(',').filter(Boolean) }));
-route('POST', '/domain', async ({ body }) => {
-  let next;
-  try { next = new URL(/^https?:\/\//.test(String(body.url || '').trim()) ? String(body.url).trim() : `https://${String(body.url || '').trim()}`); } catch { fail(400, 'Enter the address, e.g. https://desistore.eu'); }
-  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(next.hostname)) fail(400, 'Enter the address, e.g. https://desistore.eu');
-  const newBase = `https://${next.host.toLowerCase()}`;
-  const oldBase = siteBase();
-  let oldHost = ''; try { oldHost = new URL(oldBase).host.toLowerCase(); } catch { /* first time */ }
-  const newHost = next.host.toLowerCase();
-  const bare = (h) => h.replace(/^www\./, '');
-  let changed = 0;
-  if (oldHost && bare(oldHost) !== bare(newHost)) {
-    const swaps = [];
-    for (const h of [...new Set([oldHost, bare(oldHost), `www.${bare(oldHost)}`])]) swaps.push([`https://${h}`, newBase], [`http://${h}`, newBase]);
-    if (body.emails) swaps.push([`@${bare(oldHost)}`, `@${bare(newHost)}`]);
-    const keep = [...SECRET_KEYS, 'old_domains', 'public_url', 'fx_source', 'fx_last_error'];
-    for (const [t, list] of Object.entries(DOMAIN_COLS)) for (const c of list) for (const [from, to] of swaps) {
-      try {
-        const extra = t === 'settings' ? ` AND k NOT IN (${keep.map(() => '?').join(',')})` : '';
-        const r = await db.run(`UPDATE ${t} SET ${c} = REPLACE(${c}, ?, ?) WHERE ${c} LIKE ?${extra}`, [from, to, `%${from}%`, ...(t === 'settings' ? keep : [])]);
-        changed += r?.changes || 0;
-      } catch { /* column not in this table */ }
-    }
-    const old = new Set(String(setting('old_domains') || '').split(',').map((d) => d.trim()).filter(Boolean));
-    old.add(bare(oldHost)); old.delete(bare(newHost));
-    await db.upsert('settings', { k: 'old_domains', v: [...old].join(',') }, ['k']);
-  }
-  await db.upsert('settings', { k: 'public_url', v: newBase }, ['k']);
-  await invalidate();
-  return { ok: true, url: newBase, old: oldHost || null, changed, envDiffers: !!process.env.PUBLIC_URL && process.env.PUBLIC_URL.replace(/\/$/, '') !== newBase };
-});
+route('POST', '/domain', async ({ body }) => changeDomain(body.url, { emails: !!body.emails }));
 route('GET', '/settings', async () => {
   const s = { ...settings() };
   for (const k of SECRET_KEYS) s[k] = s[k] ? '••••••••' : '';

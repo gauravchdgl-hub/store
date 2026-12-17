@@ -8,7 +8,7 @@ The store and the admin can both be **installed** like an app.
 The installed app opens full screen, has the Desi Store icon, and shows an offline page when there is no internet.
 
 ### Publishing the PWA on Google Play
-1. Go to pwabuilder.com and enter `https://desistoreeurope.store`. Download the **Android package**.
+1. Go to pwabuilder.com and enter `https://desistore.eu`. Download the **Android package**.
 2. In Play Console ($25 one-time fee), create an app with package name `com.desistore.europe` and upload the `.aab` file.
 3. Paste the `assetlinks.json` content that PWABuilder gives you into Admin → Settings → Advanced → **Mobile apps**. It is served at `/.well-known/assetlinks.json`, which removes the browser bar from the app.
 

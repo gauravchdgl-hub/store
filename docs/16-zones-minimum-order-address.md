@@ -40,7 +40,7 @@ Use the **Min. order** column (base currency; 0 = no minimum).
    2. **Billing:** link a billing account. Google gives a monthly free credit; small stores usually stay inside it.
    3. **APIs & Services → Library**: enable **Places API (New)** and **Maps JavaScript API**.
    4. **Credentials → Create credentials → API key.** Edit the key:
-      - **Website restrictions:** `https://desistoreeurope.store/*` and `https://www.desistoreeurope.store/*`.
+      - **Website restrictions:** `https://desistore.eu/*` and `https://www.desistore.eu/*`.
       - **API restrictions:** only *Places API (New)* and *Maps JavaScript API*.
 2. Admin → Settings → Countries → **Address suggestions at checkout** → paste the key → **Save key**.
 3. At checkout, the customer starts typing the street and picks a suggestion. The store then fills in street, apartment, city, state, postcode and country by itself.

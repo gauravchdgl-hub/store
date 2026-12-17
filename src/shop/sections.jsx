@@ -104,7 +104,7 @@ function Header({ s }) {
                 {layout.customer ? (
                   <><p className="ds-acc-hi">Hello, <b>{layout.customer.name}</b></p><a href="/account">My Account</a><a href="/account#orders">My Orders</a><a href="/pages/wishlist">My Wishlist</a><a href="#" className="ds-acc-out" onClick={async (e) => { e.preventDefault(); await api('/account/logout', {}); location.href = '/'; }}>Logout</a></>
                 ) : (
-                  <><p className="ds-acc-hi">Welcome to <b>DesiStore Europe</b></p><a className="ds-acc-btn" href="/account/login">Sign In</a><p className="ds-acc-new">New customer? <a href="/account/register">Create account</a></p><hr /><a href="/pages/track-order">Track Your Order</a><a href="/pages/wishlist">My Wishlist</a></>
+                  <><p className="ds-acc-hi">Welcome to <b>{layout.store.name || 'Desi Store'}</b></p><a className="ds-acc-btn" href="/account/login">Sign In</a><p className="ds-acc-new">New customer? <a href="/account/register">Create account</a></p><hr /><a href="/pages/track-order">Track Your Order</a><a href="/pages/wishlist">My Wishlist</a></>
                 )}
               </div>
             </div>
@@ -670,13 +670,15 @@ function CtaBanner({ s, blocks }) {
 
 // ---------- footer ----------
 export function WhyEurope({ name }) {
+  const { layout } = useApp();
+  const brand = name || layout?.store?.name || 'Desi Store';
   const items = [['cart', 'Wide Range', 'Indian & Global Products'], ['award', 'Authentic', '& Trusted Brands'], ['leaf', 'Quality', 'Assured'], ['euro', 'Made for Europe', 'Fast & Reliable Delivery']];
   return (
     <section className="ds-why">
       <img className="ds-why-l" src={asset('ds-why-left.webp')} alt="" loading="lazy" />
       <img className="ds-why-r" src={asset('ds-why-right.webp')} alt="" loading="lazy" />
       <div className="ds-why-in">
-        <h2>Why Shop from DesiStore Europe?</h2>
+        <h2>Why Shop from {brand}?</h2>
         <ul>{items.map(([ic, t, d], i) => <li key={i}><Icon name={ic} size={30} /><b>{t}</b><span>{d}</span></li>)}</ul>
       </div>
     </section>
@@ -740,7 +742,7 @@ function Footer({ s }) {
         <div className="ds-wrap ds-foot-grid">
           <div className="ds-foot-brand">
             <div className="ds-foot-logorow"><a href="/" className="ds-foot-logo"><img src={siteLogoWhite(layout.store)} alt={layout.store.name} width="190" height="55" /></a><span className="ds-foot-tag">Indian Products<br />Across Europe</span></div>
-            <p>DesiStore Europe brings you a wide range of authentic Indian groceries, daily essentials, beauty, wellness and more — delivered across Europe.</p>
+            <p>{layout.store.name || 'Desi Store'} brings you a wide range of authentic Indian groceries, daily essentials, beauty, wellness and more — delivered across Europe.</p>
             <div className="ds-social">{socials.map(([k, u]) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" aria-label={k}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={SOCIAL[k]} /></svg></a>)}</div>
           </div>
           {cols.map(([h, links], i) => (
@@ -753,7 +755,7 @@ function Footer({ s }) {
             <b className="ds-fcol-title">Download Our App</b>
             <p>Shop anytime, anywhere!</p>
             <div className="ds-fapp-row">
-              <img className="ds-qr" src={asset('ds-qr.svg')} alt="QR code to open DesiStore Europe" width="96" height="96" loading="lazy" />
+              <img className="ds-qr" src="/qr.svg" alt={`QR code to open ${layout.store.name || 'Desi Store'}`} width="96" height="96" loading="lazy" />
               <div className="ds-stores">
                 <a className="ds-store" href={android} target={android === '#' ? undefined : '_blank'} rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#34A853" d="M3.6 2.2 13.4 12l-9.8 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1z" /><path fill="#FBBC04" d="m16.7 15.3-3.3-3.3 3.3-3.3 3.8 2.2c.9.5.9 1.8 0 2.3z" /><path fill="#EA4335" d="m13.4 12 3.3 3.3-11.6 6.7c-.5.3-1 .2-1.5-.2z" /><path fill="#4285F4" d="M3.6 2.2c.5-.4 1-.5 1.5-.2l11.6 6.7-3.3 3.3z" /></svg><span><small>GET IT ON</small>Google Play</span></a>
                 <a className="ds-store" href={ios} target={ios === '#' ? undefined : '_blank'} rel="noopener noreferrer"><svg viewBox="0 0 14 17" width="20" height="22" aria-hidden="true"><path fill="currentColor" d="M11.6 9c0-2 1.7-3 1.8-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.7-2.7-.7C3.1 4.5 1.8 5.3 1 6.6c-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.1-.8-2.1-3.7zM9.6 3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z" /></svg><span><small>Download on the</small>App Store</span></a>
@@ -762,7 +764,7 @@ function Footer({ s }) {
           </div>
         </div>
         <div className="ds-foot-bar"><div className="ds-wrap ds-foot-bar-row">
-          <span>© {yr} DesiStore Europe. All Rights Reserved.</span>
+          <span>© {yr} {layout.store.name || 'Desi Store'}. All Rights Reserved.</span>
           {layout.fx?.credit ? <a className="ds-fx-credit" href="https://www.exchangerate-api.com" rel="noopener" target="_blank" style={{ fontSize: 11, opacity: 0.7, color: 'inherit' }}>Rates By Exchange Rate API</a> : null}
           {s.show_payment !== false ? <div className="ds-pay"><span>We Accept</span><PayIcons list="visa,master,paypal,apple_pay,google_pay,klarna" /></div> : null}
         </div></div>

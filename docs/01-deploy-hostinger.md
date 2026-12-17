@@ -27,13 +27,13 @@
    |---|---|
    | `DATABASE_URL` | `mysql://USER:PASSWORD@127.0.0.1:3306/u178283279_desistores` |
    | `APP_SECRET` | 40+ random characters (keeps logins safe; never change it later) |
-   | `PUBLIC_URL` | `https://desistoreeurope.store` |
+   | `PUBLIC_URL` | `https://desistore.eu` |
    | `NODE_ENV` | `production` |
 
    If the password contains special characters, URL-encode them: `@` → `%40`, `#` → `%23`, `:` → `%3A`, `/` → `%2F`.
 4. Press **Deploy**. On its first start, the app creates all the database tables.
-5. **Domain and SSL:** connect `desistoreeurope.store` (and `www.`) to the app and turn on the free SSL certificate.
-6. Open `https://desistoreeurope.store/admin` and create your admin account.
+5. **Domain and SSL:** connect `desistore.eu` (and `www.`) to the app and turn on the free SSL certificate.
+6. Open `https://desistore.eu/admin` and create your admin account.
 7. Optional: **Admin → Settings → Import** loads a Shopify product CSV.
 
 ## Updating the live site

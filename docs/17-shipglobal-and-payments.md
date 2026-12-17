@@ -79,7 +79,7 @@ Example: Card for US and CA; Klarna for DE, AT, NL, SE…; PayPal for all countr
 ### PayPal
 
 1. developer.paypal.com → Apps & Credentials → **Live** → create an app → copy the Client ID and Secret.
-2. In the same app → Webhooks → add `https://desistoreeurope.store/paypal/webhook` with these events:
+2. In the same app → Webhooks → add `https://desistore.eu/paypal/webhook` with these events:
    - Checkout order approved
    - Payment capture completed
    - Payment capture denied
