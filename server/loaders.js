@@ -7,7 +7,7 @@ import { setting, settings, template, menu, countries, regions, showPrice, money
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
-import { payMethods, capturePaypal } from './payments.js';
+import { payMethods, capturePaypal, checkCashfree } from './payments.js';
 import { overlay, inPreview } from './preview.js';
 import { reviewData, paymentHistory, prefsOf } from './account-extra.js';
 import DEFAULTS from '../src/shared/defaults.json' with { type: 'json' };
@@ -267,6 +267,7 @@ export async function loadPage(path, query, ctx, user) {
     // back from Stripe: ask Stripe directly instead of waiting for the webhook
     if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'stripe') o = (await verifyStripeOrder(o).catch((e) => { console.error('stripe check', e.message); return null; })) || o;
     if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'paypal') o = (await capturePaypal(o).catch((e) => { console.error('paypal check', e.message); return null; })) || o;
+    if (query.paid === '1' && o.payment_status === 'pending' && o.payment_method === 'cashfree') o = (await checkCashfree(o).catch((e) => { console.error('cashfree check', e.message); return null; })) || o;
     const items = await db.all('SELECT title, variant_title, qty, price, total, image, tax_rate FROM order_items WHERE order_id = ?', [o.id]);
     // customers only get the plain status history – internal notes and shipment/courier lines stay in the admin
     const events = await db.all("SELECT kind, created_at FROM order_events WHERE order_id = ? AND kind IN ('created','paid','new','confirmed','processing','packed','shipped','out_for_delivery','delivered','cancelled','refunded','failed') ORDER BY id", [o.id]);

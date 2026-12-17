@@ -5,7 +5,7 @@ import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, s
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest, productCards } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
-import { payMethods, paypalCheckout } from './payments.js';
+import { payMethods, paypalCheckout, cashfreeCheckout } from './payments.js';
 import { createOrder, stripeCheckout, verifyStripe, markPaid, markFailed, refundOrder, metaEvent, sendMail } from './orders.js';
 import { notifyLater } from './notify.js';
 import { conversationFor, messagesOf, onCustomerMessage, addMessage } from './chat.js';
@@ -169,7 +169,7 @@ export async function handleShopApi(req, res, path, query) {
         c.items = []; c.code = ''; await saveCart(c);
         if (pay !== 'manual') {
           try {
-            const redirect = pay === 'paypal' ? await paypalCheckout(order, t, sctx, siteBase(req)) : await stripeCheckout(order, t, sctx, siteBase(req), pay === 'klarna' ? { only: 'klarna' } : {});
+            const redirect = pay === 'paypal' ? await paypalCheckout(order, t, sctx, siteBase(req)) : pay === 'cashfree' ? await cashfreeCheckout(order, t, sctx, siteBase(req), { email, phone: addr.phone, name: `${addr.first_name} ${addr.last_name}`.trim() }) : await stripeCheckout(order, t, sctx, siteBase(req), pay === 'klarna' ? { only: 'klarna' } : {});
             PLACED.set(c.id, { redirect, at: Date.now() }); return send({ redirect });
           } catch (e) { console.error('payment start', pay, order.number, e.message); fail(502, 'The payment page could not be opened. Please try again or choose another payment method.'); }
         }

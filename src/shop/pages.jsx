@@ -728,9 +728,9 @@ export function Checkout({ page }) {
               <label key={m.id} className={`dx-opt dx-pay-opt${pay === m.id || pms.length <= 1 ? ' is-on' : ''}`}>
                 <input type="radio" name="pay" checked={pay === m.id || pms.length <= 1} onChange={() => setPay(m.id)} />
                 <span><b>{m.label}</b>{m.note ? <small>{m.note}</small> : null}</span>
-                {m.id === 'manual' ? null : <span className="dx-opt-logos"><PayIcons list={m.id === 'paypal' ? 'paypal' : m.id === 'klarna' ? 'klarna' : 'visa,master,american_express,discover'} /></span>}
+                {m.id === 'manual' ? null : <span className="dx-opt-logos"><PayIcons list={m.id === 'paypal' ? 'paypal' : m.id === 'klarna' ? 'klarna' : m.id === 'cashfree' ? 'upi,visa,master' : 'visa,master,american_express,discover'} /></span>}
               </label>))}</div>
-            <p className="dx-pay-note">{pay === 'paypal' ? 'After you click Proceed to Payment you go to PayPal to pay securely, then come back here.'
+            <p className="dx-pay-note">{pay === 'cashfree' ? 'After you click Proceed to Payment you go to Cashfree\'s secure page to pay by UPI, card, net banking or wallet, then come back here.' : pay === 'paypal' ? 'After you click Proceed to Payment you go to PayPal to pay securely, then come back here.'
               : pay === 'klarna' ? 'After you click Proceed to Payment you choose your Klarna plan on our secure payment page.'
               : online ? 'After you click Proceed to Payment you go to our secure payment page (Stripe) – card, Apple Pay, Google Pay and local payment methods.'
               : page.manualText}</p>

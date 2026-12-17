@@ -12,6 +12,7 @@ const PAY = [
   ['stripe', 'Card (Stripe)', 'pay_stripe_countries', () => !!setting('stripe_secret')],
   ['klarna', 'Klarna (Stripe)', 'pay_klarna_countries', () => !!setting('stripe_secret') && setting('pay_klarna') === '1'],
   ['paypal', 'PayPal', 'pay_paypal_countries', () => !!(setting('paypal_client_id') && setting('paypal_secret'))],
+  ['cashfree', 'Cashfree (UPI / cards, India)', 'pay_cashfree_countries', () => !!(setting('cashfree_app_id') && setting('cashfree_secret'))],
   ['manual', 'Bank transfer', 'pay_manual_countries', () => setting('manual_payment') === '1'],
 ];
 const list = (v) => String(v || '').toUpperCase().split(/[\s,;]+/).filter(Boolean);
@@ -109,6 +110,7 @@ export async function savePayment(country, id, on) {
   const allOn = activeCodes.every((c) => l.includes(c)) && id !== 'klarna';
   await db.upsert('settings', { k: m[2], v: allOn ? '' : l.join(', ') }, ['k']);
   if (on && id === 'paypal' && setting('pay_paypal') === '0') await db.upsert('settings', { k: 'pay_paypal', v: '1' }, ['k']);
+  if (on && id === 'cashfree' && setting('pay_cashfree') === '0') await db.upsert('settings', { k: 'pay_cashfree', v: '1' }, ['k']);
   if (on && id === 'stripe' && setting('pay_stripe') === '0') await db.upsert('settings', { k: 'pay_stripe', v: '1' }, ['k']);
   await invalidate();
   return { ok: true };

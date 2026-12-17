@@ -12,9 +12,10 @@ export const ENV_SECRETS = {
   api_app_key: 'APP_API_KEY',
   shipglobal_user: 'SHIPGLOBAL_EMAIL', shipglobal_pass: 'SHIPGLOBAL_PASSWORD',
   paypal_client_id: 'PAYPAL_CLIENT_ID', paypal_secret: 'PAYPAL_CLIENT_SECRET', paypal_webhook_id: 'PAYPAL_WEBHOOK_ID',
+  cashfree_app_id: 'CASHFREE_APP_ID', cashfree_secret: 'CASHFREE_SECRET_KEY',
 };
 // these are never shown back in the admin (only "••••")
 export const SECRET_KEYS = ['stripe_secret', 'stripe_webhook', 'meta_capi_token', 'smtp_pass', 'track17_key', 'tracking_push_secret',
-  'wa_token', 'wa_app_secret', 'wa_verify_token', 'twilio_token', 'vonage_secret', 'sms_http_token', 'ai_key', 'api_app_key', 'shipglobal_pass', 'paypal_secret'];
+  'wa_token', 'wa_app_secret', 'wa_verify_token', 'twilio_token', 'vonage_secret', 'sms_http_token', 'ai_key', 'api_app_key', 'shipglobal_pass', 'paypal_secret', 'cashfree_secret'];
 export const fromEnv = () => Object.entries(ENV_SECRETS).filter(([, e]) => process.env[e]).map(([k]) => k);
 export function applyEnv(S) { for (const [k, e] of Object.entries(ENV_SECRETS)) if (process.env[e]) S[k] = process.env[e]; return S; }

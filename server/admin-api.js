@@ -18,7 +18,7 @@ import { overview as aOverview, report as aReport, orderSources } from './analyt
 import { SHIP_STATUSES_ADMIN, partners, DEFAULT_PARTNERS, adminLink, addShipment, updateShipment, deleteShipment, addEvent, sync17, syncDue, getShipment, orderShipments } from './tracking.js';
 
 import { SECRET_KEYS, fromEnv } from './secrets.js';
-import { capturePaypal, paypalReady, testPaypal } from './payments.js';
+import { capturePaypal, paypalReady, testPaypal, checkCashfree, cashfreeReady, testCashfree } from './payments.js';
 import { marketsData, saveCountry, saveRules, savePayment, saveMethod, preview as marketPreview, productSearch, exportMarkets, importMarkets } from './markets.js';
 import { sgReady, sendToShipGlobal, cancelAtShipGlobal, shipGlobalInfo, syncShipGlobal, syncShipGlobalDue, testLogin as sgTestLogin } from './shipglobal.js';
 import { dashboard as dashboardData } from './dashboard.js';
@@ -99,7 +99,7 @@ route('GET', '/orders/:id', async ({ params }) => {
     messages: await db.all('SELECT id, event, channel, recipient, status, error, created_at FROM notify_log WHERE order_id = ? ORDER BY id DESC LIMIT 60', [o.id]),
     notifyEvents: Object.fromEntries(Object.entries(NOTIFY_EVENTS).filter(([, e]) => ['Orders', 'Delivery', 'Payments'].includes(e.group)).map(([k, e]) => [k, e.label])),
     channels: { email: !!(setting('smtp_host') && setting('smtp_pass')), whatsapp: !!(setting('wa_token') && setting('wa_phone_id')), sms: !!(setting('twilio_sid') || setting('vonage_key') || setting('sms_http_url')) },
-    stripe: !!setting('stripe_secret'), paypal: paypalReady() };
+    stripe: !!setting('stripe_secret'), paypal: paypalReady(), cashfree: cashfreeReady() };
 });
 route('POST', '/orders/:id', async ({ params, body, admin }) => {
   const o = await db.get('SELECT * FROM orders WHERE id = ?', [params.id]) || fail(404, 'Order not found');
@@ -108,6 +108,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (body.action === 'mark_paid') {
     if (o.payment_method === 'stripe') fail(400, 'Card orders are marked paid automatically by Stripe. Use "Check payment with Stripe".');
     if (o.payment_method === 'paypal') fail(400, 'PayPal orders are marked paid automatically. Use "Check payment with PayPal".');
+    if (o.payment_method === 'cashfree') fail(400, 'Cashfree orders are marked paid automatically. Use "Check payment with Cashfree".');
     const ref = String(body.reference || '').trim();
     if (ref.length < 3 || !body.confirm) fail(400, 'Enter the bank transfer / receipt reference and tick the confirmation box.');
     if (body.amount !== undefined && body.amount !== '' && body.amount !== null) {
@@ -118,7 +119,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
     await markPaid(o.number, ref, `Payment confirmed by ${admin.email} – ref. ${ref}`, { provider: o.payment_method || 'manual', amount: Number(body.amount) > 0 ? Number(body.amount) : undefined, by: admin.email });
     return { ok: true };
   }
-  if (body.action === 'check_payment') { const r = o.payment_method === 'paypal' ? await capturePaypal(o, `checked by ${admin.email}`) : await verifyStripeOrder(o); return { ok: true, payment_status: r?.payment_status }; }
+  if (body.action === 'check_payment') { const r = o.payment_method === 'paypal' ? await capturePaypal(o, `checked by ${admin.email}`) : o.payment_method === 'cashfree' ? await checkCashfree(o, `checked by ${admin.email}`) : await verifyStripeOrder(o); return { ok: true, payment_status: r?.payment_status }; }
   if (body.action === 'refund') { await refundOrder(o, { amount: body.amount, reason: body.reason, by: admin.email, restock: body.restock !== false }); return { ok: true }; }
   if (body.action === 'create_invoice') { return { ok: true, invoice: await assignInvoice(o.id) }; }
   if (body.action === 'send_invoice') return sendInvoice(o, body.channels || ['email']);
@@ -126,7 +127,7 @@ route('POST', '/orders/:id', async ({ params, body, admin }) => {
   if (st && st !== o.status && ORDER_STATUSES[st]) {
     if (st === 'refunded') { await refundOrder(o, { reason: body.reason || 'Order refunded', by: admin.email }); return { ok: true }; }
     if (st === 'pending' || st === 'new') fail(400, 'An order cannot go back to "new" or "pending payment".');
-    if (SALE.includes(st) && !['paid', 'cod'].includes(o.payment_status) && ['stripe', 'paypal'].includes(o.payment_method)) fail(400, 'This online order is not paid yet. Check the payment first.');
+    if (SALE.includes(st) && !['paid', 'cod'].includes(o.payment_status) && ['stripe', 'paypal', 'cashfree'].includes(o.payment_method)) fail(400, 'This online order is not paid yet. Check the payment first.');
     // stock goes back when a paid order that has not left is cancelled
     if (st === 'cancelled' && o.paid_at && TO_SHIP.includes(o.status)) await restockOrder(o.id);
     await db.update('orders', { status: st }, 'id = ?', [o.id]);
@@ -621,6 +622,7 @@ route('GET', '/auth-check', async ({ req }) => {
   return out;
 });
 route('POST', '/settings/test-paypal', async () => testPaypal());
+route('POST', '/settings/test-cashfree', async () => testCashfree());
 route('POST', '/settings/test-mail', async ({ admin }) => {
   const ok = await sendMail(setting('notify_email') || admin.email, `Test e-mail from ${setting('store_name')}`, '<p>Your store e-mail works.</p>');
   if (!ok) fail(400, 'Fill in the SMTP settings first.');

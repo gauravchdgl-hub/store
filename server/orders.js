@@ -14,9 +14,9 @@ export { ORDER_STATUSES, PAYMENT_STATUSES } from '../src/shared/order-status.js'
 const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'XAF', 'XOF']);
 
 export async function createOrder({ cart, t, ctx, addr, email, phone, note, customerId, req, cookies, visitSid, pay }) {
-  // pay = method chosen at checkout (stripe / klarna / paypal / manual); older callers: Stripe when set up
+  // pay = method chosen at checkout (stripe / klarna / paypal / cashfree / manual); older callers: Stripe when set up
   const method = pay || (setting('stripe_secret') ? 'stripe' : 'manual');
-  const online = ['stripe', 'klarna', 'paypal'].includes(method);
+  const online = ['stripe', 'klarna', 'paypal', 'cashfree'].includes(method);
   if (!t.lines.length) fail(400, 'Your cart is empty.');
   const prefix = setting('order_prefix', 'DS');
   const number = `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
@@ -30,7 +30,7 @@ export async function createOrder({ cart, t, ctx, addr, email, phone, note, cust
       fbp: cookies._fbp || null, fbc: cookies._fbc || null, visit_sid: /^[A-Za-z0-9_-]{12,40}$/.test(String(visitSid || '')) ? visitSid : null, created_at: now(),
     }, tx);
     for (const l of t.lines) await db.insert('order_items', { order_id: id, product_id: l.productId, variant_id: l.variantId, title: l.title, variant_title: l.variant, sku: l.sku, image: l.image, qty: l.qty, price: l.unit, tax_rate: l.rate, total: l.total }, tx);
-    await db.insert('order_events', { source: 'customer', order_id: id, kind: 'created', message: `Order placed${method === 'klarna' ? ' – customer chose Klarna' : method === 'paypal' ? ' – customer chose PayPal' : ''}`, created_at: now() }, tx);
+    await db.insert('order_events', { source: 'customer', order_id: id, kind: 'created', message: `Order placed${method === 'klarna' ? ' – customer chose Klarna' : method === 'paypal' ? ' – customer chose PayPal' : method === 'cashfree' ? ' – customer chose Cashfree' : ''}`, created_at: now() }, tx);
     return id;
   });
   return { id: orderId, number, token };
@@ -165,6 +165,10 @@ export async function refundOrder(o, { amount, reason, by, restock = true, provi
   if (!providerRefund && o.payment_method === 'paypal' && o.payment_ref) {
     const { paypalRefund, paypalReady } = await import('./payments.js');
     if (paypalReady()) txn = (await paypalRefund(o, amt, reason)).id;
+  }
+  if (!providerRefund && o.payment_method === 'cashfree' && o.payment_ref) {
+    const { cashfreeRefund, cashfreeReady } = await import('./payments.js');
+    if (cashfreeReady()) txn = (await cashfreeRefund(o, amt, reason)).id;
   }
   if (txn && await db.val("SELECT COUNT(*) FROM payments WHERE kind = 'refund' AND txn_id = ?", [txn])) return o;
   const full = amt >= left;

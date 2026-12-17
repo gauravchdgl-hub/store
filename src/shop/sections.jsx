@@ -775,6 +775,7 @@ export function PayIcons({ list }) {
     apple_pay: <b className="pm pm-apple"><svg viewBox="0 0 14 17" width="12" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 9c0-2 1.7-3 1.8-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.7-2.7-.7C3.1 4.5 1.8 5.3 1 6.6c-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.1-.8-2.1-3.7zM9.6 3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z" /></svg>Pay</b>,
     google_pay: <b className="pm pm-gpay"><span>G</span>Pay</b>,
     klarna: <b className="pm pm-klarna">Klarna.</b>,
+    upi: <b className="pm pm-upi">UPI</b>,
     discover: <b className="pm pm-disc">DISCOVER</b>,
   };
   return <>{names.map((n) => <span key={n} className="yd-paytxt dx-pay">{mark[n] || n}</span>)}</>;

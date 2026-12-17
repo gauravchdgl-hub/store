@@ -19,7 +19,7 @@ import { robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from 
 import { esc, redirect, LRU, sha256 } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { startShipGlobalJobs } from './shipglobal.js';
-import { paypalReturn, paypalWebhook } from './payments.js';
+import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
 import { collect, startAnalyticsJobs } from './analytics.js';
 import { invoiceHtml, invoicePdf, invoiceFileName } from './invoice.js';
 import { als, loadDrafts, inPreview } from './preview.js';
@@ -183,13 +183,13 @@ async function handleRequest(req, res) {
   // security headers on every answer; HTTPS + one host (www / non-www) in production
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com" "https://www.paypal.com")');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com" "https://www.paypal.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://sandbox.cashfree.com")');
   if (config.isProd) {
     const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
     const want = (() => { try { return new URL(setting('public_url') || config.publicUrl || '').host; } catch { return ''; } })();
     const host = String(req.headers.host || '');
     const otherWww = want && (host === `www.${want}` || want === `www.${host}`);
-    const isHook = p.startsWith('/hooks/') || p.startsWith('/stripe/') || p === '/paypal/webhook';
+    const isHook = p.startsWith('/hooks/') || p.startsWith('/stripe/') || p === '/paypal/webhook' || p === '/cashfree/webhook';
     // http → https here only with FORCE_HTTPS=1 (normally Hostinger's own "Force HTTPS" does it – two redirects could loop)
     if (!isHook && ((proto === 'http' && process.env.FORCE_HTTPS === '1') || otherWww) && ['GET', 'HEAD'].includes(req.method)) return redirect(res, `https://${otherWww ? want : host}${req.url}`, 301);
     if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -223,6 +223,9 @@ async function handleRequest(req, res) {
   if (p === '/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
   if (p === '/paypal/webhook' && req.method === 'POST') return paypalWebhook(req, res);
   if (p === '/paypal/return' && req.method === 'GET') return paypalReturn(req, res, query);
+  if (p === '/cashfree/webhook' && req.method === 'POST') return cashfreeWebhook(req, res);
+  if (p === '/cashfree/return' && req.method === 'GET') return cashfreeReturn(req, res, query);
+  if (p === '/cashfree/pay' && req.method === 'GET') return cashfreePay(req, res, query);
   if (p === '/a' && req.method === 'POST') return collect(req, res);
   if (p === '/account/magic') {
     // one-time sign-in link from the "forgot / reset" e-mail

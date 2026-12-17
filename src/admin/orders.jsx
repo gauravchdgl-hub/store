@@ -34,8 +34,8 @@ export function StatusCard({ id, o, reload, hasShipments }) {
   );
 }
 
-export function PaymentCard({ id, o, payments, statuses, stripe, paypal, reload }) {
-  const online = ['stripe', 'paypal'].includes(o.payment_method);
+export function PaymentCard({ id, o, payments, statuses, stripe, paypal, cashfree, reload }) {
+  const online = ['stripe', 'paypal', 'cashfree'].includes(o.payment_method);
   const toast = useToast();
   const [mode, setMode] = useState('');
   const [f, setF] = useState({ reference: '', amount: '', confirm: false, reason: '', restock: true });
@@ -48,7 +48,7 @@ export function PaymentCard({ id, o, payments, statuses, stripe, paypal, reload 
   return (
     <Card title="Payment" actions={<Badge s={`pay-${o.payment_status || 'pending'}`} />}>
       <dl className="kv">
-        <div><dt>Method</dt><dd>{o.payment_method === 'stripe' ? 'Card / Klarna (Stripe)' : o.payment_method === 'paypal' ? 'PayPal' : o.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer / manual'}</dd></div>
+        <div><dt>Method</dt><dd>{o.payment_method === 'stripe' ? 'Card / Klarna (Stripe)' : o.payment_method === 'paypal' ? 'PayPal' : o.payment_method === 'cashfree' ? 'Cashfree (UPI / cards)' : o.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer / manual'}</dd></div>
         <div><dt>Amount</dt><dd>{fmt(o.total, o.currency)}</dd></div>
         {charges ? <div><dt>Received</dt><dd>{fmt(charges, o.currency)}</dd></div> : null}
         {refunds ? <div><dt>Refunded</dt><dd className="red">−{fmt(refunds, o.currency)}</dd></div> : null}
@@ -58,6 +58,7 @@ export function PaymentCard({ id, o, payments, statuses, stripe, paypal, reload 
       <div className="row wrap">
         {o.payment_status === 'pending' && o.payment_method === 'stripe' && stripe ? <button className="btn" disabled={busy} onClick={() => act({ action: 'check_payment' }, 'Checked with Stripe')}>Check payment with Stripe</button> : null}
         {o.payment_status === 'pending' && o.payment_method === 'paypal' && paypal ? <button className="btn" disabled={busy} onClick={() => act({ action: 'check_payment' }, 'Checked with PayPal')}>Check payment with PayPal</button> : null}
+        {o.payment_status === 'pending' && o.payment_method === 'cashfree' && cashfree ? <button className="btn" disabled={busy} onClick={() => act({ action: 'check_payment' }, 'Checked with Cashfree')}>Check payment with Cashfree</button> : null}
         {['pending', 'failed', 'cod'].includes(o.payment_status) && !online ? <button className="btn primary" onClick={() => setMode(mode === 'paid' ? '' : 'paid')}>Confirm payment received…</button> : null}
         {paid && left > 0 ? <button className="btn danger ghost" onClick={() => setMode(mode === 'refund' ? '' : 'refund')}>Refund…</button> : null}
       </div>
