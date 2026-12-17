@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { db, now } from './db.js';
 import { fail, LRU } from './util.js';
 import { fetchImage } from './fetch-image.js';
-import { r2Enabled, r2Key, r2Put, r2Get } from './r2.js';
+import { r2Enabled, r2Key, r2Put, r2Get, SIZE_W, r2SizeKey } from './r2.js';
 export const EXT_OF = (mime) => OK[mime] || 'bin';
 
 let sharp = null;
@@ -12,6 +12,16 @@ import('sharp').then((m) => { sharp = m.default; }).catch(() => { /* optional */
 const OK = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico' };
 const sniff = (b) => (b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : b.slice(0, 3).toString() === 'GIF' ? 'image/gif' : /<svg[\s>]/i.test(b.slice(0, 500).toString()) ? 'image/svg+xml' : b.slice(4, 12).toString().includes('ftypavif') ? 'image/avif' : b[0] === 0 && b[1] === 0 && b[2] === 1 ? 'image/x-icon' : null);
 
+/** puts the smaller WebP copies of a picture into R2; 1 = done (or not needed), 0 = could not make them */
+export async function makeSizes(id, data, mime) {
+  if (['image/svg+xml', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon'].includes(mime)) return 1; // served as they are
+  if (!sharp) return 0;
+  for (const w of SIZE_W) {
+    const b = await sharp(data).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+    await r2Put(r2SizeKey(id, w), b, 'image/webp');
+  }
+  return 1;
+}
 export async function saveFile(f) {
   let mime = sniff(f.data);
   if (!mime || !OK[mime]) fail(400, `${f.filename}: only JPG, PNG, WEBP, GIF, SVG or ICO pictures.`);
@@ -24,7 +34,8 @@ export async function saveFile(f) {
   if (r2Enabled()) {
     // picture → Cloudflare R2; the database keeps only the record
     await r2Put(r2Key(id, OK[mime]), data, mime);
-    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data: Buffer.alloc(0), storage: 'r2', created_at: now() });
+    const sizes = await makeSizes(id, data, mime).catch((e) => { console.error('[r2] sizes', id, e.message); return 0; });
+    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data: Buffer.alloc(0), storage: 'r2', sizes, created_at: now() });
   } else {
     await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data, created_at: now() });
   }
@@ -46,9 +57,9 @@ export async function serveFile(res, idWithExt, w) {
     if (sharp && width && !['image/svg+xml', 'image/gif', 'image/x-icon'].includes(mime)) {
       try { data = await sharp(data).resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(); mime = 'image/webp'; } catch { /* original */ }
     }
-    hit = mem.set(key, { data, mime });
+    hit = mem.set(key, { data, mime, store: row.storage === 'r2' ? 'r2' : 'database' });
   }
-  res.writeHead(200, { 'Content-Type': hit.mime, 'Content-Length': hit.data.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', ...(hit.mime === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}) });
+  res.writeHead(200, { 'Content-Type': hit.mime, 'Content-Length': hit.data.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'X-Storage': hit.store || 'database', ...(hit.mime === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}) });
   res.end(hit.data);
 }
 

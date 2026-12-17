@@ -7,10 +7,12 @@ import { Sections, MobileMenu, CartDrawer } from './sections.jsx';
 import * as P from './pages.jsx';
 import Account from './account.jsx';
 import { autoCountry } from './geo.js';
+import { setCdn } from '../shared/img.js';
 
 const PAGES = { home: P.Home, collection: P.Collection, collections: P.CollectionsList, product: P.Product, brands: P.Brands, brand: P.Brand, search: P.Search, cart: P.Cart, checkout: P.Checkout, account: Account, order: P.Order, page: P.Page, wishlist: P.Wishlist, 404: P.NotFound };
 
 export default function App({ initial }) {
+  setCdn(initial && initial.cdn);
   const [st, setSt] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [mobile, setMobile] = useState(false);

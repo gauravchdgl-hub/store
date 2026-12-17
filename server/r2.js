@@ -25,6 +25,10 @@ function s3() {
   return client;
 }
 export const r2Key = (id, ext) => `files/${id}.${ext}`;
+/** ready-made smaller copies kept next to each picture, so a public CDN address (R2_PUBLIC_URL) can serve them directly */
+export const SIZE_W = [200, 400, 600, 800, 1200, 1600];
+export const r2SizeKey = (id, w) => `files/${id}-w${w}.webp`;
+export const r2AllKeys = (id, ext) => [r2Key(id, ext), ...SIZE_W.map((w) => r2SizeKey(id, w))];
 
 export async function r2Put(key, data, mime) {
   await s3().send(new PutObjectCommand({ Bucket: env().bucket, Key: key, Body: data, ContentType: mime, CacheControl: 'public, max-age=31536000, immutable' }));

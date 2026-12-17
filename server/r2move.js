@@ -1,8 +1,14 @@
 // Move the pictures that are still inside the database to Cloudflare R2 (runs in the background, can be stopped),
 // and remove pictures from R2 when their records are deleted.
 import { db, driver, now } from './db.js';
-import { r2Enabled, r2Key, r2Put, r2Delete, r2Test } from './r2.js';
-import { EXT_OF } from './files.js';
+import { r2Enabled, r2Key, r2Put, r2Get, r2Delete, r2Test, r2AllKeys } from './r2.js';
+import { EXT_OF, makeSizes } from './files.js';
+import { setting } from './store.js';
+
+/** public CDN address for pictures (R2 custom domain, e.g. https://cdn.desistore.eu) – only once switched on in the admin */
+export const cdnUrl = () => String(process.env.R2_PUBLIC_URL || '').trim().replace(/\/+$/, '').replace(/^(?!https?:\/\/)(?=.)/, 'https://');
+export const cdnBase = () => (r2Enabled() && cdnUrl() && setting('r2_cdn') === '1' ? cdnUrl() : '');
+const TODO = "(storage IS NULL OR storage <> 'r2' OR COALESCE(sizes, 0) = 0)";
 
 let running = false; let stopNow = false;
 const job = (patch) => db.upsert('jobs', { k: 'r2move', updated_at: now(), ...patch }, ['k']);
@@ -10,7 +16,9 @@ const job = (patch) => db.upsert('jobs', { k: 'r2move', updated_at: now(), ...pa
 export async function r2Status() {
   const inDb = await db.get("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM files WHERE storage IS NULL OR storage <> 'r2'");
   const inR2 = await db.get("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM files WHERE storage = 'r2'");
+  const noSizes = Number(await db.val("SELECT COUNT(*) FROM files WHERE storage = 'r2' AND COALESCE(sizes, 0) = 0"));
   return { enabled: r2Enabled(), inDb: Number(inDb.n), dbMB: Math.round(Number(inDb.b) / 1048576), inR2: Number(inR2.n), r2MB: Math.round(Number(inR2.b) / 1048576),
+    noSizes, cdnUrl: cdnUrl(), cdnOn: !!cdnBase(),
     job: await db.get("SELECT status, done, total, message, updated_at FROM jobs WHERE k = 'r2move'") };
 }
 
@@ -20,22 +28,25 @@ export function moveToR2() {
   running = true; stopNow = false;
   (async () => {
     if (!(await r2Test())) throw new Error('R2 test write/read failed – check the bucket name and the API token permissions (Object Read & Write).');
-    const total = Number(await db.val("SELECT COUNT(*) FROM files WHERE storage IS NULL OR storage <> 'r2'"));
+    const total = Number(await db.val(`SELECT COUNT(*) FROM files WHERE ${TODO}`));
     await job({ status: 'running', done: 0, total, message: '' });
     let done = 0, failed = 0; const bad = []; const skip = new Set();   // failed pictures stay in the database, not retried in this run
     for (;;) {
       if (stopNow || (await db.val("SELECT status FROM jobs WHERE k = 'r2move'")) === 'stopping') { stopNow = true; break; }
       if (skip.size > 500) throw new Error(`Too many pictures failed (${bad.join('; ')}) – stopped. Check R2 and try again.`);
       const ex = [...skip];
-      const rows = await db.all(`SELECT id, mime, data FROM files WHERE (storage IS NULL OR storage <> 'r2')${ex.length ? ` AND id NOT IN (${ex.map(() => '?').join(',')})` : ''} ORDER BY id LIMIT 25`, ex);
+      const rows = await db.all(`SELECT id, mime, storage, data FROM files WHERE ${TODO}${ex.length ? ` AND id NOT IN (${ex.map(() => '?').join(',')})` : ''} ORDER BY id LIMIT 25`, ex);
       if (!rows.length) break;
       await Promise.all(rows.map(async (r) => {
         try {
-          const data = Buffer.from(r.data || []);
-          if (!data.length) throw new Error('empty');
-          await r2Put(r2Key(r.id, EXT_OF(r.mime)), data, r.mime);
+          const inR2 = r.storage === 'r2';
+          const data = inR2 ? await r2Get(r2Key(r.id, EXT_OF(r.mime))) : Buffer.from(r.data || []);
+          if (!data || !data.length) throw new Error(inR2 ? 'missing in R2' : 'empty');
+          if (!inR2) await r2Put(r2Key(r.id, EXT_OF(r.mime)), data, r.mime);
+          const sizes = await makeSizes(r.id, data, r.mime);
+          if (!sizes) throw new Error('smaller copies need the sharp package on the server');
           // only after the upload worked: empty the database copy
-          await db.run("UPDATE files SET storage = 'r2', data = ? WHERE id = ?", [Buffer.alloc(0), r.id]);
+          await db.run("UPDATE files SET storage = 'r2', sizes = 1, data = ? WHERE id = ?", [Buffer.alloc(0), r.id]);
         } catch (e) {
           failed++; skip.add(r.id); if (bad.length < 5) bad.push(`${r.id}: ${e.message}`);
         }
@@ -46,7 +57,7 @@ export function moveToR2() {
     // give the freed space back to the server
     try { if (driver === 'mysql') await db.run('OPTIMIZE TABLE files'); else await db.exec('VACUUM'); } catch { /* not allowed on every host */ }
     await job({ status: stopNow ? 'stopped' : 'done', done, total,
-      message: `${done - failed} pictures moved to R2${failed ? `, ${failed} failed (${bad.join('; ')})` : ''}${stopNow ? ' – stopped by you, press Move again to continue' : ''}` });
+      message: `${done - failed} pictures in R2 with all sizes${failed ? `, ${failed} failed (${bad.join('; ')})` : ''}${stopNow ? ' – stopped by you, press Move again to continue' : ''}` });
   })().catch(async (e) => { console.error('[r2move]', e.message); await job({ status: 'error', message: e.message }); }).finally(() => { running = false; });
   return true;
 }
@@ -60,6 +71,6 @@ export async function deleteFromR2(where, params = []) {
   if (!r2Enabled()) return 0;
   const rows = await db.all(`SELECT id, mime FROM files WHERE storage = 'r2' AND (${where})`, params);
   if (!rows.length) return 0;
-  try { await r2Delete(rows.map((r) => r2Key(r.id, EXT_OF(r.mime)))); } catch (e) { console.error('[r2] delete', e.message); }
+  try { await r2Delete(rows.flatMap((r) => r2AllKeys(r.id, EXT_OF(r.mime)))); } catch (e) { console.error('[r2] delete', e.message); }
   return rows.length;
 }

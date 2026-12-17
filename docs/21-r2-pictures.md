@@ -31,3 +31,11 @@ From now on every new picture (uploads, "Copy all pictures", /img cache) goes st
 - If R2 is unreachable, pictures already cached by Cloudflare keep showing; the rest come back when R2 answers.
 - Back-up: R2 keeps the pictures, the database keeps the list. Back up both (R2: Cloudflare dashboard or `rclone`).
 - To stop using R2: remove the four variables. New pictures go to the database again; pictures already in R2 still need R2.
+
+## Pictures from a CDN address (cdn.desistore.eu)
+
+1. Cloudflare → R2 → bucket → **Settings → Custom Domains → Connect domain** → `cdn.desistore.eu` (Cloudflare adds the DNS record itself).
+2. Server environment: `R2_PUBLIC_URL=https://cdn.desistore.eu` → Redeploy.
+3. Admin → Settings → Import → Picture storage: press **Move pictures to R2** (it also makes the smaller copies 200–1600 px for every picture).
+4. Press **Use CDN links**. Pictures on the shop now load from `https://cdn.desistore.eu/files/<id>-w400.webp` straight from Cloudflare.
+   New pictures get their smaller copies automatically. **Turn off** switches back to `/files/…` on the shop's own domain at once.

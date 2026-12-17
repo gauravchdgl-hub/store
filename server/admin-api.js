@@ -619,7 +619,7 @@ route('POST', '/settings', async ({ body }) => {
   for (const [k, v] of Object.entries(body.settings || {})) {
     if (SECRET_KEYS.includes(k) && (v === '••••••••' || v === undefined)) continue;
     if (!/^[a-z0-9_]{1,100}$/.test(k)) continue;
-    if (k === 'base_currency' || k.startsWith('fx_') || k === 'old_domains' || k === 'public_url') continue; // public_url: Change domain button // base is always USD; fx_* are written by the rate job
+    if (k === 'base_currency' || k.startsWith('fx_') || k === 'old_domains' || k === 'public_url' || k === 'r2_cdn') continue; // public_url: Change domain button // base is always USD; fx_* are written by the rate job
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();
@@ -787,6 +787,18 @@ route('POST', '/products/delete-all', async ({ body, admin }) => {
 route('GET', '/r2/status', async () => r2Status());
 route('POST', '/r2/test', async () => { if (!r2Enabled()) fail(400, 'R2 is not set up yet (environment variables).'); try { return { ok: await r2Test() }; } catch (e) { fail(400, `R2 error: ${e.message}`); } });
 route('POST', '/r2/move', async () => ({ started: moveToR2() }));
+route('POST', '/r2/cdn', async ({ body }) => {
+  const on = !!body.on;
+  if (on) {
+    const st = await r2Status();
+    if (!st.enabled) fail(400, 'Set up R2 first.');
+    if (!st.cdnUrl) fail(400, 'Add R2_PUBLIC_URL (e.g. https://cdn.desistore.eu) to the server environment and redeploy.');
+    if (st.inDb || st.noSizes) fail(400, `First press "Move pictures to R2" – ${st.inDb + st.noSizes} pictures still need it.`);
+  }
+  await db.upsert('settings', { k: 'r2_cdn', v: on ? '1' : '0' }, ['k']);
+  await invalidate();
+  return { ok: true, on };
+});
 route('POST', '/r2/stop', async () => ({ ok: true, stopping: await stopR2Move() }));
 route('POST', '/import/stop', async () => ({ ok: true, stopping: await requestImportStop(false) }));
 route('GET', '/import/status', async () => ({ job: await jobStatus('import') }));

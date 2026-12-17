@@ -30,8 +30,8 @@ function Announcement() {
   );
 }
 /** the logo from Admin → Settings → Brand (falls back to the built-in DesiStore Europe logo) */
-export const siteLogo = (st, s = {}) => pic(st.logo) || pic(s.logo) || asset('yd-logo-europe.svg');
-export const siteLogoWhite = (st) => pic(st.logoWhite) || pic(st.logo) || asset('yd-logo-europe-white.svg');
+export const siteLogo = (st, s = {}) => imgUrl(pic(st.logo) || pic(s.logo), 600) || asset('yd-logo-europe.svg'); // small copy (logo shows ~200px wide)
+export const siteLogoWhite = (st) => imgUrl(pic(st.logoWhite) || pic(st.logo), 600) || asset('yd-logo-europe-white.svg');
 const fmtShort = (v, ctx) => `${ctx.symbol}${Number(v) % 1 ? Number(v).toFixed(2) : Number(v)}`;
 const NAV_ICON = [[/grocer|food|atta|rice/i, 'basket'], [/beauty|personal|care\b/i, 'sparkle'], [/baby|kid/i, 'baby'], [/kitchen|home/i, 'pot'], [/pet/i, 'paw'], [/household|clean/i, 'spray'], [/fashion|cloth|wear/i, 'shirt'], [/health|well|ayur/i, 'heartpulse'], [/brand/i, 'tagbrand'], [/pooja|puja/i, 'flame'], [/snack|namkeen|sweet/i, 'gift']];
 const navIcon = (t) => (NAV_ICON.find(([r]) => r.test(t)) || [0, 'grid'])[1];

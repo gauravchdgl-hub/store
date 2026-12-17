@@ -1025,11 +1025,20 @@ function R2Card() {
       <p className="muted small">With R2 set up, new pictures go to Cloudflare R2 instead of the database (no size worries for 1 lakh+ pictures). Picture links stay the same.</p>
       {st ? <p><b style={{ color: st.enabled ? '#13803b' : '#b4541a' }}>{st.enabled ? '✓ R2 connected' : 'R2 not set up'}</b> · <b>{st.inDb}</b> pictures in the database ({st.dbMB} MB) · <b>{st.inR2}</b> in R2 ({st.r2MB} MB)</p> : null}
       {!st?.enabled ? <p className="small">Add to the server environment and restart: <code>R2_ACCOUNT_ID</code>, <code>R2_ACCESS_KEY_ID</code>, <code>R2_SECRET_ACCESS_KEY</code>, <code>R2_BUCKET</code> (see docs/21-r2-pictures.md).</p> : null}
+      {st?.enabled ? <div className="box" style={{ margin: '10px 0' }}>
+        <b>Picture links on a CDN address</b> {st.cdnOn ? <span style={{ color: '#13803b' }}>✓ ON – pictures load from {st.cdnUrl}</span> : <span className="muted">off – pictures load from /files/ on this site</span>}
+        {!st.cdnUrl ? <p className="small">To use it: Cloudflare → R2 → your bucket → Settings → Custom Domains → add <code>cdn.desistore.eu</code>. Then add <code>R2_PUBLIC_URL=https://cdn.desistore.eu</code> to the server environment and redeploy.</p> : null}
+        <div className="row">
+          {st.cdnOn
+            ? <button type="button" className="btn" onClick={async () => { try { await call('/r2/cdn', { on: false }); toast('CDN links off'); load(); } catch (e) { toast(e.message, true); } }}>Turn off</button>
+            : <button type="button" className="btn primary" disabled={!st.cdnUrl || run} onClick={async () => { try { await call('/r2/cdn', { on: true }); toast('Pictures now load from the CDN'); load(); } catch (e) { toast(e.message, true); } }}>Use CDN links</button>}
+        </div>
+      </div> : null}
       {j ? <p className={j.status === 'error' || j.status === 'stopped' ? 'err' : 'ok'}>{run ? `${j.status === 'stopping' ? 'Stopping' : 'Moving'}… ${j.done} / ${j.total}` : j.message}</p> : null}
       {run ? <div className="progress"><i style={{ width: `${j.total ? (j.done / j.total) * 100 : 0}%` }} /></div> : null}
       <div className="row">
         <button type="button" className="btn" disabled={!st?.enabled} onClick={() => act('/r2/test', 'R2 works ✓')}>Test R2</button>
-        <button type="button" className="btn primary" disabled={!st?.enabled || run || !st?.inDb} onClick={() => act('/r2/move', 'Moving pictures to R2 – you can keep working')}>Move database pictures to R2</button>
+        <button type="button" className="btn primary" disabled={!st?.enabled || run || !(st?.inDb || st?.noSizes)} onClick={() => act('/r2/move', 'Moving pictures to R2 – you can keep working')}>Move pictures to R2{st?.noSizes ? ` (+ sizes for ${st.noSizes})` : ''}</button>
         {run ? <button type="button" className="btn danger" disabled={j.status === 'stopping'} onClick={() => act('/r2/stop', 'Stopping…')}>Stop</button> : null}
       </div>
     </Card>
