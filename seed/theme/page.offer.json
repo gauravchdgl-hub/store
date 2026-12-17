@@ -1,0 +1,288 @@
+[
+ {
+  "id": "showcase",
+  "type": "yd-offer-showcase",
+  "settings": {
+   "show_logo": true,
+   "line_1": "Bringing Authentic",
+   "line_2": "Indian Groceries",
+   "line_3": "to [countries]",
+   "sub": "Food • Beauty • Home • Lifestyle\nAll in One Place",
+   "button": "Shop Now",
+   "script": "Taste the Tradition,\nAnywhere in the World",
+   "checks": "Authentic Indian Brands\nWide Product Range\nEasy Returns\nShop with Confidence",
+   "ribbon": "Your Trusted Indian Store\nAcross [countries]",
+   "pt": 0,
+   "pb": 24
+  },
+  "blocks": [
+   {
+    "type": "item",
+    "settings": {
+     "icon": "plane",
+     "title": "International\nShipping"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "shield",
+     "title": "100% Genuine\nProducts"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "truck",
+     "title": "Fast & Secure\nDelivery"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "support",
+     "title": "Dedicated\nSupport"
+    }
+   },
+   {
+    "type": "item",
+    "settings": {
+     "icon": "users",
+     "title": "Loved by\nCustomers"
+    }
+   }
+  ]
+ },
+ {
+  "id": "hero",
+  "type": "yd-offer-hero",
+  "settings": {},
+  "blocks": []
+ },
+ {
+  "id": "features",
+  "type": "yd-features",
+  "settings": {
+   "style": "plain",
+   "show_on": "all"
+  },
+  "blocks": [
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "truck",
+     "title": "International Shipping",
+     "text": "Worldwide"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "shield",
+     "title": "100% Genuine Products",
+     "text": "From Trusted Indian Brands"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "returns",
+     "title": "Easy Returns",
+     "text": "Subject to Policy"
+    }
+   },
+   {
+    "type": "feature",
+    "settings": {
+     "icon": "support",
+     "title": "Dedicated Support",
+     "text": "Quick & Friendly Assistance"
+    }
+   }
+  ]
+ },
+ {
+  "id": "coupons",
+  "type": "yd-offer-coupons",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "coupon",
+    "settings": {
+     "title": "FLAT 10% OFF",
+     "subtitle": "on Orders Above $49",
+     "code": "SAVE10"
+    }
+   },
+   {
+    "type": "coupon",
+    "settings": {
+     "title": "FLAT 15% OFF",
+     "subtitle": "on Orders Above $99",
+     "code": "SAVE15"
+    }
+   },
+   {
+    "type": "coupon",
+    "settings": {
+     "title": "FLAT 20% OFF",
+     "subtitle": "on Orders Above $149",
+     "code": "SAVE20"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deals",
+  "type": "yd-offer-deals",
+  "settings": {},
+  "blocks": []
+ },
+ {
+  "id": "cats",
+  "type": "yd-offer-cats",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Grocery & Food",
+     "offer": "Up to 50% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-1.png"
+    }
+   },
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Beauty & Personal Care",
+     "offer": "Up to 40% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-2.png"
+    }
+   },
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Baby & Kids",
+     "offer": "Up to 35% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-3.png"
+    }
+   },
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Home & Kitchen",
+     "offer": "Up to 40% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-4.png"
+    }
+   },
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Pooja Essentials",
+     "offer": "Up to 30% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-5.png"
+    }
+   },
+   {
+    "type": "tile",
+    "settings": {
+     "title": "Festive Specials",
+     "offer": "Up to 30% Off",
+     "bg": "#FFF3EA",
+     "default_image": "yd-off-cat-6.png"
+    }
+   }
+  ]
+ },
+ {
+  "id": "promos",
+  "type": "yd-offer-promos",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "promo",
+    "settings": {
+     "tone": "green",
+     "title": "Healthy Choices\nat Great Prices",
+     "text": "On Health & Wellness Range",
+     "button": "Shop Now",
+     "badge_top": "Save up to",
+     "badge_big": "40%",
+     "badge_bottom": "OFF",
+     "default_image": "yd-off-promo-1.png"
+    }
+   },
+   {
+    "type": "promo",
+    "settings": {
+     "tone": "pink",
+     "title": "Festive\nOffers",
+     "text": "Make Your Celebrations More Special",
+     "button": "Shop Festive Deals",
+     "badge_top": "UP TO",
+     "badge_big": "50%",
+     "badge_bottom": "OFF",
+     "default_image": "yd-off-promo-2.png"
+    }
+   }
+  ]
+ },
+ {
+  "id": "brands",
+  "type": "yd-brands",
+  "settings": {
+   "heading": "Offers from Top Brands",
+   "source": "all",
+   "limit": 16,
+   "view_all_label": "View All Brands",
+   "view_all_link": "/pages/brands"
+  },
+  "blocks": []
+ },
+ {
+  "id": "faq",
+  "type": "yd-faq",
+  "settings": {},
+  "blocks": [
+   {
+    "type": "q",
+    "settings": {
+     "q": "How do I use a coupon code?",
+     "a": "<p>Copy the code from the Coupon Zone and paste it in your cart or at checkout under “Discount code”.</p>"
+    }
+   },
+   {
+    "type": "q",
+    "settings": {
+     "q": "Can I combine multiple offers?",
+     "a": "<p>Usually one coupon code can be used per order. Product discounts shown on this page are already applied to the price.</p>"
+    }
+   },
+   {
+    "type": "q",
+    "settings": {
+     "q": "Are these offers available in my country?",
+     "a": "<p>Yes, offers are available in every country we ship to.</p>"
+    }
+   },
+   {
+    "type": "q",
+    "settings": {
+     "q": "How often are new offers added?",
+     "a": "<p>We add new deals every week and special offers during festivals. Subscribe below to hear first.</p>"
+    }
+   }
+  ]
+ },
+ {
+  "id": "newsletter",
+  "type": "yd-offer-newsletter",
+  "settings": {},
+  "blocks": []
+ }
+]
