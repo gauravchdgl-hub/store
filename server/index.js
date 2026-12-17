@@ -8,7 +8,7 @@ import { connect, db } from './db.js';
 import { migrate } from './schema.js';
 import { seed } from './seed.js';
 import { demoProducts } from './demo.js';
-import { cdnBase } from './r2move.js';
+import { cdnBase, syncThemeToR2, themeOnCdn } from './r2move.js';
 import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version, siteHost, siteBase, domainSet, isTempHost } from './store.js';
 let QR_CACHE = { url: '', svg: '' };
 import { loadPage, layout, setHost } from './loaders.js';
@@ -64,6 +64,7 @@ if (startError) {
 setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
 startTrackingJobs();
 startFxJobs();
+syncThemeToR2().catch((e) => console.error('[r2] theme pictures', e.message));
 startShipGlobalJobs();
 startAnalyticsJobs();
 
@@ -131,6 +132,7 @@ function headTags(seo, s, lay) {
 function page(req, res, status, state, seo) {
   const s = settings();
   state.cdn = cdnBase();
+  state.cdnT = !!(state.cdn && themeOnCdn());
   const html = ssr.render(state);
   const bc = (k, d) => brandColor(s[k] || d);
   const colors = `:root{--yd-navy:${bc('color_navy', '#031B3D')};--ys-navy:${bc('color_navy', '#031B3D')};--yd-orange:${bc('color_orange', '#FF6B00')};--ys-orange:${bc('color_orange', '#FF6B00')};--yd-red:${bc('color_orange', '#FF6B00')};--yd-cream-2:${bc('color_cream', '#F7F9FC')};--yd-text:${bc('color_text', '#172033')}}html body .yd-news{background:${bc('color_navy', '#031B3D')}}`;

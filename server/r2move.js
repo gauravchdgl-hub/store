@@ -4,6 +4,9 @@ import { db, driver, now } from './db.js';
 import { r2Enabled, r2Key, r2Put, r2Get, r2Delete, r2Test, r2AllKeys } from './r2.js';
 import { EXT_OF, makeSizes } from './files.js';
 import { setting } from './store.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from './config.js';
 
 /** public CDN address for pictures (R2 custom domain, e.g. https://cdn.desistore.eu) – only once switched on in the admin */
 export const cdnUrl = () => String(process.env.R2_PUBLIC_URL || '').trim().replace(/\/+$/, '').replace(/^(?!https?:\/\/)(?=.)/, 'https://');
@@ -74,3 +77,27 @@ export async function deleteFromR2(where, params = []) {
   try { await r2Delete(rows.flatMap((r) => r2AllKeys(r.id, EXT_OF(r.mime)))); } catch (e) { console.error('[r2] delete', e.message); }
   return rows.length;
 }
+
+// ---------- theme pictures (public/t) → R2 under t/, so they can load from the CDN address too ----------
+const T_DIR = path.join(ROOT, 'public', 't');
+const T_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif', ico: 'image/x-icon', avif: 'image/avif' };
+let T_SIG = ''; let tReady = false;
+function themeFiles() {
+  try { return fs.readdirSync(T_DIR).filter((f) => T_MIME[f.split('.').pop().toLowerCase()]).sort(); } catch { return []; }
+}
+const themeSig = (files) => files.map((f) => { try { const st = fs.statSync(path.join(T_DIR, f)); return `${f}:${st.size}`; } catch { return f; } }).join('|');
+/** true when the theme pictures of this deploy are in R2 (asset() may then use the CDN address) */
+export const themeOnCdn = () => tReady;
+/** runs at start-up: uploads the theme pictures once per deploy (only when R2 and R2_PUBLIC_URL are set) */
+export async function syncThemeToR2() {
+  if (!r2Enabled() || !cdnUrl()) return;
+  const files = themeFiles(); T_SIG = String(files.length) + ':' + require_hash(themeSig(files));
+  if (setting('r2_theme_sig') === T_SIG) { tReady = true; return; }
+  let n = 0;
+  for (const f of files) { await r2Put(`t/${f}`, fs.readFileSync(path.join(T_DIR, f)), T_MIME[f.split('.').pop().toLowerCase()]); n++; }
+  await db.upsert('settings', { k: 'r2_theme_sig', v: T_SIG }, ['k']);
+  tReady = true;
+  console.log(`[r2] ${n} theme pictures uploaded for the CDN`);
+}
+import crypto from 'node:crypto';
+function require_hash(s) { return crypto.createHash('sha1').update(s).digest('hex').slice(0, 16); }
