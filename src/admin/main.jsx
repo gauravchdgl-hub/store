@@ -1069,12 +1069,13 @@ function MediaTools() {
   const toast = useToast();
   const [st, setSt] = useState(null);
   const [url, setUrl] = useState('https://yamunadesistore.myshopify.com');
+  const [zipBusy, setZipBusy] = useState(false);
   const load = async () => { try { setSt(await call('/media/status')); } catch { /* */ } };
   useEffect(() => { load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, []);
-  const j = st?.job;
+  const j = st?.job; const run = j?.status === 'running' || j?.status === 'stopping';
   return (
     <Card title="Pictures on your own server">
-      <p className="muted small">Imported products still load their pictures from other websites (e.g. yamunadesistore.com). Copying downloads them once into your own database – nothing is sent anywhere, and the store no longer depends on those websites.</p>
+      <p className="muted small">Imported products still load their pictures from other websites (e.g. yamunadesistore.com). Copying downloads them once into your own picture storage (Cloudflare R2 / CDN when set up, else the database) – nothing is sent anywhere, and the store no longer depends on those websites.</p>
       {st ? <label className="check"><input type="checkbox" checked={st.downloads} onChange={async (e) => { const on = e.target.checked; if (!on && !confirm('Switch picture downloads OFF?\n\nCopying stops at once and /img stops downloading – pictures not copied yet load from the original website.')) return; try { await call('/media/downloads', { on }); toast(on ? 'Picture downloads ON' : 'Picture downloads OFF'); load(); } catch (x) { toast(x.message, true); } }} /> <span><b>Picture downloads {st.downloads ? 'ON' : 'OFF'}</b> – copying and on-the-fly downloads (/img)</span></label> : null}
       {st ? <p><b>{st.external}</b> product pictures still on other websites · <b>{st.noLogo}</b> brands with products but no logo</p> : null}
       {j ? <p className={j.status === 'error' || j.status === 'stopped' ? 'err' : 'ok'}>{j.status === 'running' ? `Copying… ${j.done} / ${j.total}` : j.status === 'stopping' ? `Stopping… ${j.done} / ${j.total}` : j.status === 'done' ? `✓ Done – ${j.message}` : j.message}</p> : null}
@@ -1083,9 +1084,12 @@ function MediaTools() {
         {j?.status === 'running' || j?.status === 'stopping' ? <button className="btn danger" disabled={j.status === 'stopping'} onClick={async () => { try { await call('/media/stop', {}); toast('Stopping…'); load(); } catch (e) { toast(e.message, true); } }}>{j.status === 'stopping' ? 'Stopping…' : 'Stop copying'}</button> : null}
         <button className="btn" disabled={st?.downloads === false} title="Start again even if a copy looks stuck; retries every picture still on another website" onClick={async () => { try { await call('/media/copy', { force: true }); toast('Force copy started'); load(); } catch (e) { toast(e.message, true); } }}>Force copy</button></div>
       <p className="muted small">Pictures not copied yet are still shown from your own address (/img), resized and compressed on the fly.</p>
-      <h4 className="sch">Brand logos from your old Shopify store (optional – only reads its brand page)</h4>
-      <div className="row"><Input label="Shopify store address" value={url} onChange={setUrl} /><button className="btn" onClick={async () => { try { const r = await call('/media/brand-logos', { url }); toast(`Found ${r.found} logos, added ${r.updated}`); load(); } catch (e) { toast(e.message, true); } }}>Get logos</button></div>
-      <p className="muted small">Then press “Copy all pictures” again so the logos are stored on your server too.</p>
+      <h4 className="sch">Upload pictures as a .zip (when the old website blocks the server – HTTP 403)</h4>
+      <p className="muted small">Run <code>scripts/download-pictures.ps1</code> on your own computer: it downloads the pictures from the import files and makes zips. Upload them here one by one – each picture replaces the outside link with the same file path and goes to your picture storage (R2 / CDN).</p>
+      <form className="row" onSubmit={async (e) => { e.preventDefault(); const fd = new FormData(e.target); if (!fd.get('file')?.size) return toast('Choose a .zip file', true); setZipBusy(true); try { const r = await call('/media/upload-zip', fd, true); toast(`${r.files} pictures received – adding them now`); e.target.reset(); load(); } catch (x) { toast(x.message, true); } finally { setZipBusy(false); } }}>
+        <input type="file" name="file" accept=".zip,application/zip" /><button className="btn primary" disabled={zipBusy || run}>{zipBusy ? 'Uploading… (keep this page open)' : 'Upload zip'}</button>
+      </form>
+      {/* Brand logos from an old Shopify store: removed from the screen (not used). API /media/brand-logos still exists. */}
     </Card>
   );
 }

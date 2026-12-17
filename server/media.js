@@ -95,3 +95,59 @@ export async function brandLogosFromShopify(base) {
   await invalidate();
   return { found: found.size, updated: n };
 }
+
+// ---------- pictures uploaded as a .zip (downloaded on the owner's own computer, e.g. when the old site blocks servers) ----------
+import zlib from 'node:zlib';
+/** small .zip reader (stored + deflate, what Windows / PowerShell make); returns [{ name, data }] */
+export function readZip(buf) {
+  let e = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (buf.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw Object.assign(new Error('This is not a .zip file.'), { status: 400 });
+  const count = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16);
+  const out = [];
+  for (let n = 0; n < count; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nlen).toString('utf8').replace(/\\/g, '/');
+    p += 46 + nlen + xlen + clen;
+    if (name.endsWith('/')) continue;
+    const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28);
+    const raw = buf.slice(start, start + csize);
+    try { out.push({ name, data: method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw) : null }); } catch { /* broken entry */ }
+  }
+  return out.filter((f) => f.data);
+}
+const PIC_COLS = [['product_images', 'url'], ['variants', 'image'], ['brands', 'logo'], ['brands', 'banner'], ['categories', 'image'], ['categories', 'banner']];
+/**
+ * every picture in the zip replaces the outside link that ends with the same path
+ * (e.g. 2025/01/abc.jpg ↔ https://old-site.com/wp-content/uploads/2025/01/abc.jpg). Runs in the background (job "images").
+ */
+export async function importPictureZip(buf) {
+  if (running) throw Object.assign(new Error('A picture copy is running – wait until it is done or press Stop.'), { status: 409 });
+  const files = readZip(buf).filter((f) => /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name));
+  if (!files.length) throw Object.assign(new Error('No pictures (.jpg .png .webp .gif) found in the zip.'), { status: 400 });
+  running = true;
+  (async () => {
+    await job('images', { status: 'running', done: 0, total: files.length, message: 'From zip' });
+    let done = 0, used = 0, unused = 0; const touched = new Set();
+    for (const f of files) {
+      const rel = f.name.replace(/^.*?(?:wp-content\/uploads\/|files\/|^)/, '').replace(/^\/+/, '');
+      const tail = `/${rel}`;
+      const urls = new Set();
+      for (const [t, c] of PIC_COLS) for (const r of await db.all(`SELECT DISTINCT ${c} AS u FROM ${t} WHERE ${c} LIKE ? OR ${c} LIKE ?`, [`%${tail}`, `%${tail}?%`])) if (r.u && /^https?:/.test(r.u) && !r.u.includes('/files/')) urls.add(r.u);
+      if (urls.size) {
+        try {
+          const mine = (await saveFile({ filename: rel.split('/').pop(), data: f.data })).url;
+          for (const u of urls) for (const [t, c] of PIC_COLS) await db.run(`UPDATE ${t} SET ${c} = ? WHERE ${c} = ?`, [mine, u]);
+          for (const r of await db.all('SELECT product_id FROM product_images WHERE url = ?', [mine])) touched.add(r.product_id);
+          used++;
+        } catch (e) { console.error('[zip picture]', rel, e.message); unused++; }
+      } else unused++;
+      if (++done % 10 === 0) await db.run('UPDATE jobs SET done = ? , updated_at = ? WHERE k = ?', [done, now(), 'images']);
+    }
+    for (const id of touched) await refreshProduct(id);
+    await invalidate();
+    await job('images', { status: 'done', done, total: files.length, message: `From zip: ${used} pictures added${unused ? `, ${unused} not used (no product links to them yet, or unreadable)` : ''}` });
+  })().catch(async (e) => { console.error('importPictureZip', e); await job('images', { status: 'error', message: e.message }); }).finally(() => { running = false; });
+  return { files: files.length };
+}

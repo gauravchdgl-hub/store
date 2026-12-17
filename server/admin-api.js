@@ -12,7 +12,7 @@ import { deleteAllProducts } from './cleanup.js';
 import { r2Status, moveToR2, stopR2Move, deleteFromR2 } from './r2move.js';
 import { r2Enabled, r2Test } from './r2.js';
 import { changeDomain } from './domain.js';
-import { copyImages, jobStatus, brandLogosFromShopify, stopImages, setDownloads, downloadsOn } from './media.js';
+import { copyImages, jobStatus, brandLogosFromShopify, stopImages, setDownloads, downloadsOn, importPictureZip } from './media.js';
 import { ORDER_STATUSES, markPaid, stripe, sendMail, verifyStripeOrder, refundOrder, restockOrder } from './orders.js';
 import { notify, notifyLater, STATUS_EVENT, EVENTS as NOTIFY_EVENTS, CHANNELS as NOTIFY_CHANNELS, VARIABLES as NOTIFY_VARS, allTemplates, saveTemplate, resetTemplate, preview as notifyPreview, BLOCKS as NOTIFY_BLOCKS } from './notify.js';
 import { ICONS as EMAIL_ICONS } from './email-design.js';
@@ -804,6 +804,12 @@ route('POST', '/import/stop', async () => ({ ok: true, stopping: await requestIm
 route('GET', '/import/status', async () => ({ job: await jobStatus('import') }));
 route('POST', '/media/stop', async () => ({ ok: true, stopping: await stopImages() }));
 route('POST', '/media/downloads', async ({ body }) => { await setDownloads(!!body.on); return { ok: true, on: !!body.on }; });
+route('POST', '/media/upload-zip', async ({ req }) => {
+  const { files } = parseMultipart(await readBody(req, 220 * 1024 * 1024), req.headers['content-type']);
+  const f = files.find((x) => /\.zip$/i.test(x.filename || '')) || files[0];
+  if (!f) fail(400, 'Choose a .zip file.');
+  return importPictureZip(f.data);
+});
 route('POST', '/media/copy', async ({ body }) => ({ started: copyImages({ force: !!body.force }) }));
 route('GET', '/media/status', async () => ({ job: await jobStatus('images'), downloads: await downloadsOn(), external: Number(await db.val("SELECT COUNT(DISTINCT url) FROM product_images WHERE url LIKE 'http%' AND url NOT LIKE '%/files/%'")), noLogo: Number(await db.val("SELECT COUNT(*) FROM brands WHERE (logo IS NULL OR logo = '') AND product_count > 0")) }));
 route('POST', '/media/brand-logos', async ({ body }) => brandLogosFromShopify(body.url));
