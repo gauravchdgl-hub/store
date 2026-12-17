@@ -12,8 +12,18 @@ export async function connect() {
     driver = 'mysql';
     const mysql = await import('mysql2/promise');
     const u = new URL(config.databaseUrl);
+    // Shared hosting (Hostinger…) often lets apps reach MySQL on the same server only through a socket file,
+    // not TCP 127.0.0.1:3306. Use DB_SOCKET / ?socket=… when given, else the first socket file that exists
+    // when the host is localhost / 127.0.0.1.
+    const fs = await import('node:fs');
+    const local = ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+    const envSock = process.env.DB_SOCKET && process.env.DB_SOCKET !== 'off' ? process.env.DB_SOCKET : '';
+    const socketPath = envSock || u.searchParams.get('socket') || (local && process.env.DB_SOCKET !== 'off'
+      ? ['/var/lib/mysql/mysql.sock', '/run/mysqld/mysqld.sock', '/var/run/mysqld/mysqld.sock', '/tmp/mysql.sock', '/var/lib/mysql/mysqld.sock'].find((f) => { try { return fs.statSync(f).isSocket(); } catch { return false; } })
+      : undefined);
+    if (socketPath) console.log(`[db] MySQL through socket ${socketPath}`);
     const pool = mysql.createPool({
-      host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username),
+      ...(socketPath ? { socketPath } : { host: u.hostname, port: Number(u.port || 3306) }), user: decodeURIComponent(u.username),
       password: decodeURIComponent(u.password), database: u.pathname.slice(1),
       connectionLimit: Number(process.env.DB_POOL || 10), charset: 'utf8mb4', dateStrings: true,
       decimalNumbers: true, supportBigNumbers: true, enableKeepAlive: true,
