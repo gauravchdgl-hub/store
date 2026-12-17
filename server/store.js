@@ -31,13 +31,20 @@ export async function loadStore() {
 /** the store's public address, e.g. https://desistore.eu (Admin → Settings → General; else PUBLIC_URL in .env; else the request host) */
 let HOST_SEEN = '';
 export const rememberHost = (h) => { if (h) HOST_SEEN = h; }; // last request host – only used when no domain is set anywhere
+/** turns "https://https://desistore.eu/", " desistore.eu", "https//desistore.eu" into "https://desistore.eu"; '' when no real domain */
+export function cleanBase(v) {
+  let x = String(v || '').trim().replace(/\s+/g, '');
+  while (/^(https?:?\/*)+/i.test(x) && /^(https?:?\/*)+[^/]/i.test(x)) { const y = x.replace(/^https?:?\/*/i, ''); if (y === x) break; x = y; }
+  const host = x.split(/[/?#]/)[0].toLowerCase();
+  return /^([a-z0-9-]+(\.[a-z0-9-]+)+|localhost)(:\d+)?$/.test(host) ? `https://${host}` : '';
+}
 export function siteBase() {
-  const v = String((S && S.public_url) || process.env.PUBLIC_URL || HOST_SEEN || '').trim().replace(/\/+$/, '');
-  return v && !/^https?:\/\//.test(v) ? `https://${v}` : v;
+  for (const v of [S && S.public_url, process.env.PUBLIC_URL, HOST_SEEN]) { const b = cleanBase(v); if (b) return b; }
+  return '';
 }
 export const siteHost = () => { try { return new URL(siteBase()).host; } catch { return ''; } };
 /** a domain was set on purpose (admin or .env) – not just guessed from a request */
-export const domainSet = () => !!String((S && S.public_url) || process.env.PUBLIC_URL || '').trim();
+export const domainSet = () => !!(cleanBase(S && S.public_url) || cleanBase(process.env.PUBLIC_URL));
 /** Hostinger / Vercel / Render… preview addresses that should forward to the real domain */
 export const isTempHost = (h) => /\.(hostingersite\.com|hostinger\.site|vercel\.app|onrender\.com|herokuapp\.com|netlify\.app)$/i.test(String(h || '').split(':')[0]);
 /** call after any admin change */
