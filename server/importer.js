@@ -45,9 +45,25 @@ const INFO_KEYS = ['subtitle', 'highlights', 'ingredients', 'key_points', 'speci
  * @param mapText optional CSV: handle, category, subcategory, sub_subcategory, brand
  * @param fx price factor (Shopify price × fx = base currency price)
  */
-/** Stop button: the running import finishes the product it is on, then stops. Works across app processes (DB flag). */
-export async function requestImportStop() { return (await db.run("UPDATE jobs SET status = 'stopping', updated_at = ? WHERE k = 'import' AND status = 'running'", [now()])).changes > 0; }
-const stopAsked = async () => (await db.val("SELECT status FROM jobs WHERE k = 'import'")) === 'stopping';
+// ---------- Stop / Stop & undo ----------
+// Checked before every product, so the import stops at once (a product is never left half-written:
+// each one is saved in its own transaction). "undo" also deletes the products this run created.
+const LOCAL = { stop: null };   // same app process: instant
+export async function requestImportStop(undo = false) {
+  const st = undo ? 'stopping_undo' : 'stopping';
+  const r = await db.run("UPDATE jobs SET status = ?, updated_at = ? WHERE k = 'import' AND status IN ('running', 'stopping', 'stopping_undo')", [st, now()]);
+  if (r.changes > 0) LOCAL.stop = st;
+  return r.changes > 0;
+}
+const stopAsked = async () => { const s = await db.val("SELECT status FROM jobs WHERE k = 'import'"); return s === 'stopping' || s === 'stopping_undo' ? s : null; };
+
+async function deleteProducts(ids) {
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500); const q = part.map(() => '?').join(',');
+    for (const t of ['variants', 'product_images', 'product_categories']) await db.run(`DELETE FROM ${t} WHERE product_id IN (${q})`, part);
+    await db.run(`DELETE FROM products WHERE id IN (${q})`, part);
+  }
+}
 
 export async function importShopify(csvText, mapText = null, fx = 1, onProgress = () => {}) {
   const map = new Map();
@@ -55,12 +71,14 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
   const groups = new Map();
   for (const r of parseCSV(csvText)) { const h = r.Handle; if (!h) continue; if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r); }
   const stats = { created: 0, updated: 0, variants: 0, images: 0, total: groups.size };
-  const ids = [];
+  const ids = []; const createdIds = [];
+  LOCAL.stop = null;
   Object.defineProperty(stats, 'ids', { value: ids, enumerable: false }); // product ids touched (not sent to the browser)
   let n = 0;
   await db.upsert('jobs', { k: 'import', status: 'running', done: 0, total: groups.size, message: '', updated_at: now() }, ['k']);
   for (const [handle, rows] of groups) {
-    if (n % 20 === 0 && (await stopAsked())) { stats.stopped = true; break; }
+    const st = LOCAL.stop || (n % 10 === 0 ? await stopAsked() : null);
+    if (st) { stats.stopped = true; stats.undo = st === 'stopping_undo'; break; }
     const f = rows[0];
     if (!f.Title) { n++; continue; }
     const m = map.get(handle) || {};
@@ -88,7 +106,7 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
     await db.tx(async (t) => {
       const ex = await t.get('SELECT id FROM products WHERE handle = ?', [handle]);
       let id;
-      if (ex) { id = ex.id; await db.update('products', data, 'id = ?', [id], t); stats.updated++; } else { id = await db.insert('products', { ...data, handle, created_at: now() }, t); stats.created++; }
+      if (ex) { id = ex.id; await db.update('products', data, 'id = ?', [id], t); stats.updated++; } else { id = await db.insert('products', { ...data, handle, created_at: now() }, t); stats.created++; createdIds.push(id); }
       await setProductCategory(id, catId, t);
       await t.run('DELETE FROM variants WHERE product_id = ?', [id]);
       await t.run('DELETE FROM product_images WHERE product_id = ?', [id]);
@@ -114,9 +132,16 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
     if (++n % 20 === 0) await db.run('UPDATE jobs SET done = ?, updated_at = ? WHERE k = ?', [n, now(), 'import']); // progress only – never overwrite a Stop
     if (n % 200 === 0) onProgress(n, groups.size);
   }
+  if (stats.undo && createdIds.length) {
+    await deleteProducts(createdIds);
+    for (let k = ids.length - 1; k >= 0; k--) if (createdIds.includes(ids[k])) ids.splice(k, 1);
+    stats.removed = createdIds.length; stats.created = 0;
+  }
+  LOCAL.stop = null;
   await refreshCounts();
   await db.upsert('jobs', { k: 'import', status: stats.stopped ? 'stopped' : 'done', done: n, total: groups.size,
-    message: `${stats.created} new · ${stats.updated} updated${stats.stopped ? ' – stopped by you' : ''}`, updated_at: now() }, ['k']);
+    message: stats.undo ? `Stopped and undone – ${stats.removed || 0} new products removed${stats.updated ? ` (${stats.updated} existing products were already updated and stay updated)` : ''}`
+      : `${stats.created} new · ${stats.updated} updated${stats.stopped ? ' – stopped by you' : ''}`, updated_at: now() }, ['k']);
   return stats;
 }
 const round = (x) => Math.round(x * 100) / 100;

@@ -8,12 +8,22 @@ import { fetchImage } from './fetch-image.js';
 
 let running = false;
 /** Stop button for "Copy all pictures": workers finish the picture they are on, then stop */
-export async function stopImages() { return (await db.run("UPDATE jobs SET status = 'stopping', updated_at = ? WHERE k = 'images' AND status = 'running'", [now()])).changes > 0; }
+export async function stopImages() {
+  abort?.abort();   // this process: stop at once, also the pictures being downloaded right now
+  return (await db.run("UPDATE jobs SET status = 'stopping', updated_at = ? WHERE k = 'images' AND status = 'running'", [now()])).changes > 0;
+}
+export async function setDownloads(on) {
+  await db.upsert('settings', { k: 'pictures_download', v: on ? '1' : '0' }, ['k']);
+  if (!on) await stopImages();
+}
 async function job(k, patch) { await db.upsert('jobs', { k, updated_at: now(), ...patch }, ['k']); }
 export const jobStatus = (k) => db.get('SELECT * FROM jobs WHERE k = ?', [k]);
 
+/** Admin switch "Picture downloads": off = no copying and no new downloads through /img */
+export const downloadsOn = async () => (await db.val("SELECT v FROM settings WHERE k = 'pictures_download'")) !== '0';
+let abort = null;   // cuts the downloads that are in progress when Stop is pressed
 async function download(url) {
-  const { data, name } = await fetchImage(url);
+  const { data, name } = await fetchImage(url, { signal: abort?.signal });
   return (await saveFile({ filename: name, data })).url;
 }
 
@@ -25,7 +35,10 @@ async function download(url) {
 export function copyImages(opts = {}) {
   if (running && !opts.force) return false;
   running = true;
+  abort = new AbortController();
+  const ctl = abort;
   (async () => {
+    if (!(await downloadsOn())) { await job('images', { status: 'stopped', message: 'Picture downloads are switched off.' }); return; }
     const isExt = "(url LIKE 'http%' AND url NOT LIKE '%/files/%')";
     const ids = (opts.productIds || []).map(Number).filter(Boolean);
     const only = ids.length ? ` AND product_id IN (${ids.join(',')})` : '';
@@ -44,12 +57,12 @@ export function copyImages(opts = {}) {
     const queue = [...all];
     const worker = async () => {
       for (let url; (url = queue.shift());) {
-        if (stop) break;
+        if (stop || ctl.signal.aborted) { stop = true; break; }
         try {
           const mine = await download(url);
           for (const [t, c] of [['product_images', 'url'], ['variants', 'image'], ['brands', 'logo'], ['brands', 'banner'], ['categories', 'image'], ['categories', 'banner']]) await db.run(`UPDATE ${t} SET ${c} = ? WHERE ${c} = ?`, [mine, url]);
           for (const r of await db.all('SELECT product_id FROM product_images WHERE url = ?', [mine])) touched.add(r.product_id);
-        } catch (e) { failed++; if (bad.length < 5) bad.push(`${url.split('/').pop().slice(0, 40)} (${e.message})`); }
+        } catch (e) { if (ctl.signal.aborted) { stop = true; break; } failed++; if (bad.length < 5) bad.push(`${url.split('/').pop().slice(0, 40)} (${e.message})`); }
         if (++done % 10 === 0) await db.run('UPDATE jobs SET done = ?, message = ?, updated_at = ? WHERE k = ?', [done, `${failed} failed`, now(), 'images']); // keeps a Stop
       }
     };

@@ -75,6 +75,8 @@ export async function serveRemote(res, u, w) {
   const width = bucket(w || 1200);
   if (!known.get(id)) {
     if (!Number(await db.val('SELECT COUNT(*) FROM files WHERE id = ?', [id]))) {
+      // Admin → Import → Picture downloads OFF: no new downloads, the browser loads the original
+      if ((await db.val("SELECT v FROM settings WHERE k = 'pictures_download'")) === '0') { res.writeHead(302, { Location: u, 'Cache-Control': 'no-store' }); return res.end(); }
       // only websites our own catalog already points to (stops strangers using us as a free image host)
       if (!(await allowedHosts()).has(new URL(u).hostname)) { res.writeHead(302, { Location: u, 'Cache-Control': 'public, max-age=600' }); return res.end(); }
       if (failed.get(id)) { res.writeHead(302, { Location: u, 'Cache-Control': 'public, max-age=600' }); return res.end(); }

@@ -23,12 +23,12 @@ async function safeHost(u) {
   if (!ips.length || ips.some(privateIp)) throw new Error('address not allowed');
 }
 
-async function once(url, referer) {
+async function once(url, referer, signal) {
   let u = new URL(url.startsWith('//') ? `https:${url}` : url);
   for (let hop = 0; hop < 5; hop++) {
     await safeHost(u);
     const r = await fetch(u, {
-      redirect: 'manual', signal: AbortSignal.timeout(30000),
+      redirect: 'manual', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
       headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9', ...(referer ? { Referer: `${u.origin}/` } : {}) },
     });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { u = new URL(r.headers.get('location'), u); continue; }
@@ -43,11 +43,13 @@ async function once(url, referer) {
 }
 
 /** returns { data, name }; retries 3× and switches Referer on/off (hot-link protection) */
-export async function fetchImage(url) {
+export async function fetchImage(url, { signal } = {}) {
   let err;
   for (let i = 0; i < 3; i++) {
-    try { return await once(url, i !== 1); } catch (e) {
+    if (signal?.aborted) throw new Error('stopped');
+    try { return await once(url, i !== 1, signal); } catch (e) {
       err = e;
+      if (signal?.aborted) throw new Error('stopped');
       if (e.status === 404 || e.status === 410 || /not allowed|only http|too big/.test(e.message)) break;
       await new Promise((r) => setTimeout(r, 600 * (i + 1)));
     }

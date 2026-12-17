@@ -973,7 +973,10 @@ function Importer() {
     const t = setInterval(() => call('/import/status').then((r) => setJob(r.job)).catch(() => {}), 2000);
     return () => clearInterval(t);
   }, [busy]);
-  const stop = async () => { if (!confirm('Stop the import? Products already imported stay saved.')) return; try { await call('/import/stop', {}); toast('Stopping after the current product…'); } catch (x) { toast(x.message, true); } };
+  const stop = async () => {
+    if (!confirm('Stop the import now? Products already imported stay saved.')) return;
+    try { await call('/import/stop', {}); toast('Stopping…'); } catch (x) { toast(x.message, true); }
+  };
   const run = async (e) => {
     e.preventDefault(); setBusy(true); setRes(null); setJob(null);
     try { const r = await call('/import/shopify', new FormData(e.target), true); setRes(r); toast('Import finished'); } catch (x) { toast(x.message, true); } finally { setBusy(false); }
@@ -989,9 +992,9 @@ function Importer() {
             <Field label="Category map CSV (optional)" help="Columns: handle, category, subcategory, sub_subcategory, brand. Empty = the Category / Subcategory / Sub-subcategory columns of the products CSV."><input type="file" name="map" accept=".csv" /></Field>
             <Field label="Price factor" help="Shopify price × factor = your base-currency price. Same currency = 1."><input name="fx" defaultValue="1" /></Field>
             <label className="check"><input type="checkbox" name="brands" value="1" defaultChecked /> <span>Also import the brand list (logos, banners, texts)</span></label>
-            <label className="check"><input type="checkbox" name="copy" value="1" defaultChecked /> <span>Copy this file's pictures to my server right after the import</span></label>
+            <label className="check"><input type="checkbox" name="copy" value="1" /> <span>Copy this file's pictures to my server right after the import (off = only when you press “Copy all pictures”)</span></label>
             <div className="row"><button className="btn primary" disabled={busy}>{busy ? 'Importing… (keep this page open)' : 'Start import'}</button>
-              {busy ? <button type="button" className="btn danger" disabled={job?.status === 'stopping'} onClick={stop}>{job?.status === 'stopping' ? 'Stopping…' : 'Stop import'}</button> : null}</div>
+              {busy ? <button type="button" className="btn danger" disabled={/stopping/.test(job?.status || '')} onClick={stop}>{/stopping/.test(job?.status || '') ? 'Stopping…' : 'Stop import'}</button> : null}</div>
             {busy && job?.total ? <><p className="small">{job.status === 'stopping' ? 'Stopping…' : 'Importing…'} {job.done} / {job.total} products</p><div className="progress"><i style={{ width: `${(job.done / job.total) * 100}%` }} /></div></> : null}
           </form>
           {res?.stopped ? <p className="err">Stopped by you – the products below were saved. Import the same file again to continue (nothing is doubled).</p> : null}
@@ -1002,9 +1005,29 @@ function Importer() {
           <div className="row"><a className="btn primary" href="/api/admin/products/export" download>All products</a><a className="btn" href="/api/admin/products/export?status=active" download>Active only</a><a className="btn" href="/api/admin/products/export?status=draft" download>Drafts only</a></div>
         </Card>
         <MediaTools />
+        <DeleteAllProducts />
         <Card title="Very big catalogs (50,000+ products)"><p>Upload the CSV to the server and run:</p><pre>npm run import -- products_export.csv 1</pre><p className="muted small">The last number is the price factor. This runs without browser time-outs.</p></Card>
       </div>
     </>
+  );
+}
+
+function DeleteAllProducts() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState(null);
+  const run = async () => {
+    const typed = prompt('This deletes EVERY product, its variants, reviews and pictures (also the picture files in the database).\nOrders, customers, brands, categories, pages and settings stay.\n\nTip: Products → Export CSV first, as a backup.\n\nType DELETE ALL to continue:');
+    if (typed !== 'DELETE ALL') { if (typed !== null) toast('Not deleted – you must type DELETE ALL', true); return; }
+    setBusy(true); setRes(null);
+    try { const r = await call('/products/delete-all', { confirm: typed }); setRes(r); toast(`${r.products} products deleted`); } catch (x) { toast(x.message, true); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="Delete all products">
+      <p className="muted small">Starts the catalog from zero: all products, variants, reviews and their pictures (database + files) are removed. Orders, invoices, customers, brands, categories, pages, theme and settings are kept. Only the store owner can do this.</p>
+      <div className="row"><a className="btn" href="/api/admin/products/export" download>1. Download backup (CSV)</a><button type="button" className="btn danger" disabled={busy} onClick={run}>{busy ? 'Deleting…' : '2. Delete all products'}</button></div>
+      {res ? <p className="ok">✓ Deleted {res.products} products · {res.variants} variants · {res.images} pictures · {res.reviews} reviews · {res.files + res.cache} picture files</p> : null}
+    </Card>
   );
 }
 
@@ -1018,12 +1041,13 @@ function MediaTools() {
   return (
     <Card title="Pictures on your own server">
       <p className="muted small">Imported products still load their pictures from other websites (e.g. yamunadesistore.com). Copying downloads them once into your own database – nothing is sent anywhere, and the store no longer depends on those websites.</p>
+      {st ? <label className="check"><input type="checkbox" checked={st.downloads} onChange={async (e) => { const on = e.target.checked; if (!on && !confirm('Switch picture downloads OFF?\n\nCopying stops at once and /img stops downloading – pictures not copied yet load from the original website.')) return; try { await call('/media/downloads', { on }); toast(on ? 'Picture downloads ON' : 'Picture downloads OFF'); load(); } catch (x) { toast(x.message, true); } }} /> <span><b>Picture downloads {st.downloads ? 'ON' : 'OFF'}</b> – copying and on-the-fly downloads (/img)</span></label> : null}
       {st ? <p><b>{st.external}</b> product pictures still on other websites · <b>{st.noLogo}</b> brands with products but no logo</p> : null}
       {j ? <p className={j.status === 'error' || j.status === 'stopped' ? 'err' : 'ok'}>{j.status === 'running' ? `Copying… ${j.done} / ${j.total}` : j.status === 'stopping' ? `Stopping… ${j.done} / ${j.total}` : j.status === 'done' ? `✓ Done – ${j.message}` : j.message}</p> : null}
       {j?.status === 'running' || j?.status === 'stopping' ? <div className="progress"><i style={{ width: `${j.total ? (j.done / j.total) * 100 : 0}%` }} /></div> : null}
-      <div className="row"><button className="btn primary" disabled={j?.status === 'running'} onClick={async () => { try { await call('/media/copy', {}); toast('Copying started – you can keep working'); load(); } catch (e) { toast(e.message, true); } }}>Copy all pictures to my server</button>
+      <div className="row"><button className="btn primary" disabled={j?.status === 'running' || st?.downloads === false} onClick={async () => { try { await call('/media/copy', {}); toast('Copying started – you can keep working'); load(); } catch (e) { toast(e.message, true); } }}>Copy all pictures to my server</button>
         {j?.status === 'running' || j?.status === 'stopping' ? <button className="btn danger" disabled={j.status === 'stopping'} onClick={async () => { try { await call('/media/stop', {}); toast('Stopping…'); load(); } catch (e) { toast(e.message, true); } }}>{j.status === 'stopping' ? 'Stopping…' : 'Stop copying'}</button> : null}
-        <button className="btn" title="Start again even if a copy looks stuck; retries every picture still on another website" onClick={async () => { try { await call('/media/copy', { force: true }); toast('Force copy started'); load(); } catch (e) { toast(e.message, true); } }}>Force copy</button></div>
+        <button className="btn" disabled={st?.downloads === false} title="Start again even if a copy looks stuck; retries every picture still on another website" onClick={async () => { try { await call('/media/copy', { force: true }); toast('Force copy started'); load(); } catch (e) { toast(e.message, true); } }}>Force copy</button></div>
       <p className="muted small">Pictures not copied yet are still shown from your own address (/img), resized and compressed on the fly.</p>
       <h4 className="sch">Brand logos from your old Shopify store (optional – only reads its brand page)</h4>
       <div className="row"><Input label="Shopify store address" value={url} onChange={setUrl} /><button className="btn" onClick={async () => { try { const r = await call('/media/brand-logos', { url }); toast(`Found ${r.found} logos, added ${r.updated}`); load(); } catch (e) { toast(e.message, true); } }}>Get logos</button></div>
