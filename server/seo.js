@@ -84,5 +84,5 @@ export async function llmsTxt() {
     ...cats.map((c) => `- [${c.title}](${base}/collections/${c.handle}): ${c.product_count} products`), '',
     brands.length ? '## Popular brands' : '', ...brands.map((b) => `- [${b.name}](${base}/pages/brand/${b.handle})`), '',
     pages.length ? '## Information' : '', ...pages.map((p) => `- [${p.title}](${base}/pages/${p.handle})`), '',
-    '## Optional', `- [Sitemap](${base}/sitemap.xml)`, `- [Product feed](${base}/feeds/google.csv)`, ''].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+    '## Optional', `- [MCP server (read-only catalogue for AI assistants)](${base}/mcp) – card: ${base}/.well-known/mcp/server-card.json`, `- [Sitemap](${base}/sitemap.xml)`, `- [Product feed](${base}/feeds/google.csv)`, ''].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 }

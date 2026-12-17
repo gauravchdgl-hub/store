@@ -18,11 +18,12 @@ import { handleShopApi, stripeWebhook } from './shop-api.js';
 import { handleAdminApi } from './admin-api.js';
 import { serveFile, serveRemote } from './files.js';
 import { llmsTxt, robots, sitemapIndex, sitemapPart, feedRows, FEED_COLS, csvCell } from './seo.js';
-import { esc, redirect, LRU, sha256 } from './util.js';
+import { esc, redirect, LRU, sha256, readJSON } from './util.js';
 import { webhook17, pushWebhook, startTrackingJobs } from './tracking.js';
 import { ensureEurope, startFxJobs } from './fx.js';
 import { moveToDefaultDomain } from './domain.js';
 import { applyEuText } from './eutext.js';
+import { serveMcp, serverCard } from './mcp.js';
 import QRCode from 'qrcode';
 import { startShipGlobalJobs } from './shipglobal.js';
 import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
@@ -237,6 +238,8 @@ async function handleRequest(req, res) {
   }
   // AI agents asking for Markdown get the shop summary instead of HTML
   if ((p === '/' || p === '/index.md') && req.method === 'GET' && (p === '/index.md' || /text\/markdown/i.test(String(req.headers.accept || '')))) return sendCompressed(req, res, 200, 'text/markdown; charset=utf-8', await llmsTxt(), { 'Cache-Control': 'public, max-age=3600', Vary: 'Accept' });
+  if (p === '/.well-known/mcp/server-card.json' || p === '/.well-known/mcp.json') return sendCompressed(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(serverCard(), null, 1), { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
+  if (p === '/mcp') return serveMcp(req, res, readJSON);
   if (p === '/llms.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', await llmsTxt(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/robots.txt') return sendCompressed(req, res, 200, 'text/plain; charset=utf-8', robots(), { 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendCompressed(req, res, 200, 'application/xml; charset=utf-8', await sitemapIndex(), { 'Cache-Control': 'public, max-age=3600' });
