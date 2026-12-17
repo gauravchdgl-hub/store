@@ -72,6 +72,8 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
       tax_class: FOOD.test(`${m.category || ''} ${f.Type || ''}`) ? 'reduced' : 'standard', info: JSON.stringify(info), option_names: JSON.stringify(optionNames),
       seo_title: f['SEO Title'] || '', seo_description: f['SEO Description'] || '', updated_at: now(),
     };
+    const hsn = String(mf(f, 'hsn') || f.HSN || '').replace(/[^\d]/g, '').slice(0, 12);
+    if (hsn) data.hsn = hsn;
     if (rating) {
       let v = null;
       try { const rj = JSON.parse(rating); v = Number(typeof rj === 'object' ? rj.value : rj); } catch { v = Number(String(rating).replace(/[^0-9.]/g, '')); }
@@ -124,7 +126,7 @@ const EXPORT_HEAD = [
   'Image Src', 'Image Position', 'Image Alt Text', 'SEO Title', 'SEO Description',
   'Category (product.metafields.custom.category)', 'Subcategory (product.metafields.custom.subcategory)', 'Sub-subcategory (product.metafields.custom.sub_subcategory)',
   ...MF_COLS.map(([l, ns, k]) => `${l} (product.metafields.${ns}.${k})`),
-  'Rating (product.metafields.reviews.rating)', 'Rating count (product.metafields.reviews.rating_count)',
+  'Rating (product.metafields.reviews.rating)', 'Rating count (product.metafields.reviews.rating_count)', 'HSN (product.metafields.custom.hsn)',
 ];
 const cell = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const csvLine = (a) => `${a.map(cell).join(',')}\r\n`;
@@ -169,6 +171,7 @@ export async function exportShopify(write, opts = {}) {
             'Category (product.metafields.custom.category)': c1 || '', 'Subcategory (product.metafields.custom.subcategory)': c2 || '', 'Sub-subcategory (product.metafields.custom.sub_subcategory)': c3 || '',
           });
           for (const [l, ns, k] of MF_COLS) r[`${l} (product.metafields.${ns}.${k})`] = info[k] || '';
+          r['HSN (product.metafields.custom.hsn)'] = p.hsn || '';
           if (p.rating) { r['Rating (product.metafields.reviews.rating)'] = JSON.stringify({ scale_min: '1.0', scale_max: '5.0', value: String(Number(p.rating)) }); r['Rating count (product.metafields.reviews.rating_count)'] = p.rating_count || 0; }
         }
         if (v) {
