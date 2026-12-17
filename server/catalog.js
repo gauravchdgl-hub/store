@@ -1,6 +1,6 @@
 // Catalog queries – built for 100k+ products: every list query uses an index and returns one page only.
 import { db, driver } from './db.js';
-import { cache, version } from './store.js';
+import { cache, version, hideEmpty } from './store.js';
 import { parseJSON } from './util.js';
 
 const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id, p.category_id, p.option_names';
@@ -51,7 +51,10 @@ export async function productCards(where = '1=1', params = [], order = 'p.sold D
 
 // ---------- categories ----------
 export const categoryByHandle = (h) => cached(`cat:${h}`, () => db.get('SELECT * FROM categories WHERE handle = ?', [h]));
-export const categoryChildren = (id) => cached(`catc:${id}`, () => (id ? db.all('SELECT * FROM categories WHERE parent_id = ? ORDER BY sort, title', [id]) : db.all('SELECT * FROM categories WHERE parent_id IS NULL ORDER BY sort, title')));
+export const categoryChildren = (id) => {
+  const only = hideEmpty() ? ' AND product_count > 0' : '';
+  return cached(`catc:${id}:${only ? 1 : 0}`, () => (id ? db.all(`SELECT * FROM categories WHERE parent_id = ?${only} ORDER BY sort, title`, [id]) : db.all(`SELECT * FROM categories WHERE parent_id IS NULL${only} ORDER BY sort, title`)));
+};
 export async function categoryTrail(cat) {
   const out = [];
   let c = cat, guard = 0;
@@ -132,7 +135,7 @@ export async function suggest(q) {
     return {
       products: await decorateCards(rows),
       brands: await db.all('SELECT name, handle, logo FROM brands WHERE name LIKE ? ORDER BY product_count DESC LIMIT 5', [`%${s}%`]),
-      cats: await db.all('SELECT title, handle FROM categories WHERE title LIKE ? ORDER BY level LIMIT 5', [`%${s}%`]),
+      cats: await db.all('SELECT title, handle FROM categories WHERE title LIKE ? AND product_count > 0 ORDER BY level LIMIT 5', [`%${s}%`]),
     };
   });
 }
@@ -163,7 +166,7 @@ export const brandsWithLogo = (limit = 24) => cached(`brands:logo:${limit}`, () 
 /** top-level category of every brand (for the brand finder filter on /pages/brands) */
 export const brandTopCats = () => cached('brands:tops', async () => {
   const rows = await db.all("SELECT DISTINCT p.brand_id AS b, CASE WHEN c.parent_id IS NULL THEN c.id WHEN c2.parent_id IS NULL THEN c2.id ELSE COALESCE(c3.id, c2.id) END AS t FROM products p JOIN categories c ON c.id = p.category_id LEFT JOIN categories c2 ON c2.id = c.parent_id LEFT JOIN categories c3 ON c3.id = c2.parent_id WHERE p.status = 'active' AND p.brand_id IS NOT NULL");
-  const tops = await db.all('SELECT id, title FROM categories WHERE parent_id IS NULL ORDER BY sort, title');
+  const tops = await db.all(`SELECT id, title FROM categories WHERE parent_id IS NULL${hideEmpty() ? ' AND product_count > 0' : ''} ORDER BY sort, title`);
   return { rows, tops };
 });
 /** categories the brand sells in (for "Popular <Brand> Categories") */

@@ -446,6 +446,7 @@ function Categories({ s, blocks, data }) {
         <SecHead title={s.heading} align="left" link={s.view_all_link} label={s.view_all_label} />
         <Slider trackClass="yd-cats-grid" style={{ '--n': Math.min(blocks.length, s.per_row || 7) }}>
           {blocks.map((b, i) => {
+            if (data?.items?.[i]?.hidden) return null; // category without products
             const title = b.settings.title || '';
             const d = data?.items?.[i] || {};
             const demo = DEMO(title, 'cat') || (i < 8 ? `yd-cat-${i + 1}.png` : '');
@@ -499,6 +500,7 @@ function Collections({ s, blocks, data }) {
         <SecHead title={s.heading} align="left" link={s.view_all_link} label={s.view_all_label} />
         <Slider trackClass="yd-cols-grid" style={{ '--n': Math.min(blocks.length, 4) }}>
           {blocks.map((b, i) => {
+            if (data?.items?.[i]?.hidden) return null; // category without products
             const t = b.settings, d = data?.items?.[i] || {};
             const demo = DEMO(t.title || '', 'col') || (i < 4 ? `yd-col-${i + 1}.png` : '');
             const src = pic(t.image) || pic(d.image) || (demo ? asset(demo) : '');

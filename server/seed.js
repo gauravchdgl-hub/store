@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS = {
   email_support: 'support@desistoreeurope.store', email_location: 'Yamuna Nagar, India', email_areas: 'United States, Canada', email_header: '/t/email/yd-email-header.jpg?v=ds2', email_logo: '/t/email/yd-email-logo.png?v=ds2', email_payments_image: '',
   social_facebook: '', social_instagram: '', social_youtube: '', social_pinterest: '',
   invoice_prefix: 'INV-{year}-', invoice_start: '1', invoice_yearly: '1', invoice_footer: 'Thank you for shopping with us!',
-  store_name: 'Desi Store', public_url: '', menu_auto: '1',
+  store_name: 'Desi Store', public_url: '', menu_auto: '1', hide_empty_categories: '1',
   store_tagline: 'Authentic Indian products, delivered worldwide',
   store_email: '', store_phone: '', whatsapp: '918595553056', store_address: '', tax_number: '',
   logo: '', logo_white: '', favicon: '',
@@ -125,7 +125,8 @@ async function seedCategories(tree) {
 export async function rebuildMainMenu(force = true) {
   const has = await db.get('SELECT handle FROM menus WHERE handle = ?', ['main-menu']);
   if (has && !force) return;
-  const cats = await db.all('SELECT id, parent_id, title, handle FROM categories ORDER BY level, sort, title');
+  const hide = (await db.val("SELECT v FROM settings WHERE k = 'hide_empty_categories'")) !== '0';
+  const cats = await db.all(`SELECT id, parent_id, title, handle FROM categories${hide ? ' WHERE product_count > 0' : ''} ORDER BY level, sort, title`);
   const by = new Map(cats.map((c) => [c.id, { title: c.title, url: `/collections/${c.handle}`, items: [] }]));
   const top = [];
   for (const c of cats) (c.parent_id && by.get(c.parent_id) ? by.get(c.parent_id).items : top).push(by.get(c.id));

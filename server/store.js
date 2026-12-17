@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './seed.js';
 import { applyEnv } from './secrets.js';
 import { previewDrafts } from './preview.js';
 
-let S = null, C = null, CUR = null, MENUS = null, TPL = null, REG = {}, RULES = {}, CAT_PARENT = new Map();
+let S = null, C = null, CUR = null, MENUS = null, EMPTY = new Set(), TPL = null, REG = {}, RULES = {}, CAT_PARENT = new Map();
 export const cache = new LRU(5000, 15 * 60 * 1000); // catalog query cache
 export let version = Date.now();
 
@@ -23,6 +23,7 @@ export async function loadStore() {
     if (x[r.kind]) x[r.kind].set(Number(r.target_id), Number(r.pct));
   }
   CAT_PARENT = new Map((await db.all('SELECT id, parent_id FROM categories').catch(() => [])).map((c) => [Number(c.id), Number(c.parent_id) || 0]));
+  EMPTY = new Set((await db.all('SELECT handle FROM categories WHERE product_count = 0').catch(() => [])).map((c) => c.handle));
   MENUS = Object.fromEntries((await db.all('SELECT handle, items FROM menus')).map((m) => [m.handle, parseJSON(m.items, [])]));
   TPL = Object.fromEntries((await db.all('SELECT k, data FROM templates')).map((t) => [t.k, parseJSON(t.data, [])]));
 }
@@ -72,7 +73,15 @@ export function visitorRegion(req, country) {
   const m = /^([A-Z]{2}):([A-Z0-9-]{1,10})$/.exec(String(parseCookies(req).rg || ''));
   return m && m[1] === country.code ? regionFor(country.code, m[2]) : null;
 }
-export const menu = (h) => { const d = previewDrafts(); return (d && Array.isArray(d[`menu:${h}`]) ? d[`menu:${h}`] : MENUS[h]) || []; };
+export const hideEmpty = () => setting('hide_empty_categories', '1') !== '0';
+/** menu links to categories without active products are left out (Settings → General → "Hide categories without products") */
+const dropEmpty = (items) => (hideEmpty() ? (items || []).flatMap((it) => {
+  const m = /^\/collections\/([^/?#]+)/.exec(it.url || '');
+  if (m && m[1] !== 'all' && EMPTY.has(decodeURIComponent(m[1]))) return [];
+  return [{ ...it, items: dropEmpty(it.items) }];
+}) : items || []);
+export const emptyCategory = (handle) => hideEmpty() && EMPTY.has(handle);
+export const menu = (h) => { const d = previewDrafts(); return dropEmpty((d && Array.isArray(d[`menu:${h}`]) ? d[`menu:${h}`] : MENUS[h]) || []); };
 export const menus = () => MENUS;
 export const template = (k) => { const d = previewDrafts(); return (d && Array.isArray(d[`tpl:${k}`]) ? d[`tpl:${k}`] : TPL[k]) || []; };
 

@@ -3,7 +3,7 @@ import { addressesOf, defaultAddress, customerReturns, returnReasons, returnWind
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
-import { setting, settings, template, menu, countries, regions, showPrice, money, ruleMult } from './store.js';
+import { setting, settings, template, menu, emptyCategory, countries, regions, showPrice, money, ruleMult } from './store.js';
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
@@ -45,6 +45,7 @@ async function sectionData(sec, ctx) {
         const title = b.settings.title || '';
         const handle = b.settings.collection || guessHandle(title);
         const c = handle ? await cat.categoryByHandle(handle) : null;
+        if (c && emptyCategory(c.handle)) { items.push({ hidden: true }); continue; }
         items.push({ url: b.settings.link || (c ? `/collections/${c.handle}` : `/search?q=${encodeURIComponent(title.replace(/\n/g, ' '))}`), image: c?.image || '' });
       }
       return { items };
@@ -167,7 +168,7 @@ export async function loadPage(path, query, ctx, user) {
       return { type: 'collection', collection: { title: 'All Products', handle: 'all', description: '' }, trail: [], children: [], list, main: withDefaults((template('collection')[0]) || { type: 'yd-main-collection', settings: {} }), seo: seo({ title: `All Products – ${s.store_name}`, description: s.seo_description, path, noindex: !!query.page && query.page > 1 }) };
     }
     const c = overlay('category', await cat.categoryByHandle(handle));
-    if (!c) return notFound();
+    if (!c || emptyCategory(c.handle)) return notFound(); // hidden: no products in this category
     const [trail, children, list] = await Promise.all([cat.categoryTrail(c), cat.categoryChildren(c.id), listingData({ categoryId: c.id }, query, ctx)]);
     const parentKids = c.parent_id ? await cat.categoryChildren(c.parent_id) : null;
     const top = trail[0] ? await cat.categoryChildren(trail[0].id) : [];
