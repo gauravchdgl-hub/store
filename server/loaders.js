@@ -3,7 +3,7 @@ import { addressesOf, defaultAddress, customerReturns, returnReasons, returnWind
 // Loads everything one storefront page needs (used for the first server render and for in-app navigation).
 import { db } from './db.js';
 import * as cat from './catalog.js';
-import { setting, settings, template, menu, emptyCategory, countries, regions, showPrice, money, ruleMult } from './store.js';
+import { setting, settings, template, menu, emptyCategory, countries, regions, showPrice, money, ruleMult, siteBase, rememberHost } from './store.js';
 import { stripHtml, truncate, parseJSON } from './util.js';
 import { config } from './config.js';
 import { ORDER_STATUSES, verifyStripeOrder } from './orders.js';
@@ -15,8 +15,8 @@ import { brandColor, brandSettings } from '../src/shared/brand.js';
 
 const PER_PAGE = 24;
 let hostFallback = '';
-export const setHost = (h) => { hostFallback = h; globalThis.__ydHost = h; };
-export const siteUrl = () => (setting('public_url') || config.publicUrl || hostFallback).replace(/\/$/, '');
+export const setHost = (h) => { hostFallback = h; globalThis.__ydHost = h; rememberHost(h); };
+export const siteUrl = () => siteBase() || hostFallback.replace(/\/$/, '');
 
 /** card with prices already in the visitor's currency */
 export const out = (c, ctx) => { const m = ruleMult(ctx, c.bid, c.cid); return { ...c, price: showPrice(c.price, ctx, c.tax, m), compare: c.compare && c.compare > c.price ? showPrice(c.compare, ctx, c.tax, m) : null,

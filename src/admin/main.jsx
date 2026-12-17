@@ -735,8 +735,9 @@ function SettingsPage({ tab = 'general' }) {
     <>
       <div className="pagehead"><h1>{(SETTINGS_NAV.find((x) => x[0] === tab) || [0, 'Settings'])[1]}</h1><button className="btn primary" onClick={save}>Save settings</button></div>
       {tab === 'general' ? <div className="cols">
-        <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} /><Input label="Store website (with https)" value={s.public_url} onChange={up('public_url')} placeholder="https://desistoreeurope.store" help="Used for SEO links, sitemaps, feeds and e-mails." />
+        <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} />
           <Input label="Order number prefix" value={s.order_prefix} onChange={up('order_prefix')} /><Field label="Base currency (prices in admin)" help="Fixed. Every price you enter is USD; visitors see their own currency from the live rates (Markets → Currency)."><input value="USD – US Dollar" disabled /></Field><Input label="Default country (when we cannot tell)" value={s.default_country} onChange={up('default_country')} placeholder="US" /></Card>
+        <DomainCard />
         <Card title="Countries, prices & delivery">
           <p className="small">Countries, states, markup %, taxes, currency, delivery rates, payment gateways per country and visitor country detection are managed in <b>Markets &amp; Pricing</b>.</p>
           <A to="/markets?tab=markets" className="btn">Open Markets &amp; Pricing →</A>
@@ -920,6 +921,45 @@ function Staff() {
         <Card title="Add staff / change a password"><Input label="Email" value={f.email} onChange={(v) => setF({ ...f, email: v })} /><Input label="Name" value={f.name} onChange={(v) => setF({ ...f, name: v })} /><Input label="Password (8+)" type="password" value={f.password} onChange={(v) => setF({ ...f, password: v })} /><Select label="Role" value={f.role} onChange={(v) => setF({ ...f, role: v })} options={[['staff', 'Staff'], ['owner', 'Owner']]} /><button className="btn primary" onClick={() => save(f)}>Save</button></Card>
       </div>
     </>
+  );
+}
+
+function DomainCard() {
+  const toast = useToast();
+  const [d, setD] = useState(null);
+  const [url, setUrl] = useState('');
+  const [emails, setEmails] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const load = () => call('/domain').then((x) => { setD(x); setUrl(x.url || ''); }).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const change = async () => {
+    if (!confirm(`Change the store address to ${url}?\n\nLinks in pages, menus, theme and e-mails are updated, and the old domain redirects to the new one.`)) return;
+    setBusy(true);
+    try { const r = await call('/domain', { url, emails }); setDone(r); toast(`Store address is now ${r.url}`); load(); } catch (e) { toast(e.message, true); } finally { setBusy(false); }
+  };
+  const host = (() => { try { return new URL(/^https?:/.test(url) ? url : `https://${url}`).host; } catch { return 'your-domain'; } })();
+  return (
+    <Card title="Store domain">
+      <Field label="Store address (with https)" help="Used everywhere: links, SEO, sitemap, product feeds, e-mails, invoices, tracking pages, the mobile app API.">
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://desistore.eu" />
+      </Field>
+      <label className="check"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> <span>Also change e-mail addresses (support@old-domain → support@{host.replace(/^www\./, '')}) – only if those mailboxes exist on the new domain</span></label>
+      <button type="button" className="btn primary" disabled={busy || !url || url === d?.url} onClick={change}>{busy ? 'Changing…' : 'Change domain'}</button>
+      {d?.old?.length ? <p className="muted small">Old addresses that redirect here (301): {d.old.join(', ')}. Keep them pointed at this server.</p> : null}
+      {d?.env && d.env !== d.url ? <p className="muted small">PUBLIC_URL in the server .env is {d.env} – this setting is used instead. Update .env too to keep them the same.</p> : null}
+      {done ? <div className="small"><p className="ok">✓ {done.changed} saved texts/links updated.</p>
+        <p><b>Now update outside the store</b> (they cannot be changed from here):</p>
+        <ul>
+          <li>Hostinger: connect {host} to this app + SSL; keep the old domain on the same app (for the redirect)</li>
+          <li>.env: PUBLIC_URL=https://{host}, then restart</li>
+          <li>Firebase → Authentication → Settings → Authorized domains: add {host}</li>
+          <li>Google Cloud key restriction (HTTP referrers): https://{host}/*</li>
+          <li>Search Console: add the new property, submit https://{host}/sitemap.xml, use “Change of address”</li>
+          <li>Merchant Center / Meta Commerce Manager: feed URL https://{host}/feeds/…</li>
+          <li>Payment webhooks (Stripe, PayPal, Cashfree) and the WhatsApp webhook: new address</li>
+        </ul></div> : null}
+    </Card>
   );
 }
 

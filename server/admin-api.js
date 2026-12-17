@@ -2,7 +2,7 @@
 import { db, now } from './db.js';
 import { getAdmin, startSession, endSession, isApp } from './auth.js';
 import { readJSON, readBody, parseMultipart, json, fail, limit, clientIp, hashPassword, checkPassword, slugify, parseJSON } from './util.js';
-import { invalidate, settings, setting } from './store.js';
+import { invalidate, settings, setting, siteBase, siteHost } from './store.js';
 import { refreshProduct, refreshCounts, setProductCategory } from './products.js';
 import { rebuildMainMenu } from './seed.js';
 import { importShopify, importBrands, seedFile, exportShopify } from './importer.js';
@@ -167,7 +167,7 @@ async function sendInvoice(o, channels) {
   if (!o.invoice_number && ['paid', 'partially_refunded', 'refunded', 'cod'].includes(o.payment_status)) await assignInvoice(o.id);
   const fresh = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
   const pdf = await invoicePdf(fresh);
-  const base = setting('public_url') || '';
+  const base = siteBase();
   const results = await notify('invoice', { order: fresh, only: channels, force: true,
     attachments: [{ filename: invoiceFileName(fresh), type: 'application/pdf', content: pdf }],
     waDocument: base.startsWith('https://') ? { link: `${base}/invoice/${fresh.token}.pdf`, filename: invoiceFileName(fresh) } : undefined });
@@ -602,6 +602,43 @@ route('POST', '/currencies/update-rates', async () => {
   return { ok: true, updated: r.updated, date: r.date, source: r.source, kept: r.kept, missing: r.missing, status: await fxStatus() };
 });
 route('GET', '/fx/status', async () => fxStatus());
+
+// ---------- change the store's domain everywhere ----------
+// Saves the new address, rewrites links to the old domain in pages, theme, menus, e-mails, products…,
+// and keeps the old domain as a 301 redirect to the new one (SEO + old links keep working).
+const DOMAIN_COLS = { settings: ['v'], templates: ['data'], drafts: ['data'], pages: ['title', 'body', 'sections', 'seo_title', 'seo_description'], menus: ['items'],
+  notify_templates: ['subject', 'body'], products: ['body_html', 'seo_description', 'info'], brands: ['description', 'data'], categories: ['description'] };
+route('GET', '/domain', async () => ({ url: siteBase(), host: siteHost(), env: process.env.PUBLIC_URL || '', old: String(setting('old_domains') || '').split(',').filter(Boolean) }));
+route('POST', '/domain', async ({ body }) => {
+  let next;
+  try { next = new URL(/^https?:\/\//.test(String(body.url || '').trim()) ? String(body.url).trim() : `https://${String(body.url || '').trim()}`); } catch { fail(400, 'Enter the address, e.g. https://desistore.eu'); }
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(next.hostname)) fail(400, 'Enter the address, e.g. https://desistore.eu');
+  const newBase = `https://${next.host.toLowerCase()}`;
+  const oldBase = siteBase();
+  let oldHost = ''; try { oldHost = new URL(oldBase).host.toLowerCase(); } catch { /* first time */ }
+  const newHost = next.host.toLowerCase();
+  const bare = (h) => h.replace(/^www\./, '');
+  let changed = 0;
+  if (oldHost && bare(oldHost) !== bare(newHost)) {
+    const swaps = [];
+    for (const h of [...new Set([oldHost, bare(oldHost), `www.${bare(oldHost)}`])]) swaps.push([`https://${h}`, newBase], [`http://${h}`, newBase]);
+    if (body.emails) swaps.push([`@${bare(oldHost)}`, `@${bare(newHost)}`]);
+    const keep = [...SECRET_KEYS, 'old_domains', 'public_url', 'fx_source', 'fx_last_error'];
+    for (const [t, list] of Object.entries(DOMAIN_COLS)) for (const c of list) for (const [from, to] of swaps) {
+      try {
+        const extra = t === 'settings' ? ` AND k NOT IN (${keep.map(() => '?').join(',')})` : '';
+        const r = await db.run(`UPDATE ${t} SET ${c} = REPLACE(${c}, ?, ?) WHERE ${c} LIKE ?${extra}`, [from, to, `%${from}%`, ...(t === 'settings' ? keep : [])]);
+        changed += r?.changes || 0;
+      } catch { /* column not in this table */ }
+    }
+    const old = new Set(String(setting('old_domains') || '').split(',').map((d) => d.trim()).filter(Boolean));
+    old.add(bare(oldHost)); old.delete(bare(newHost));
+    await db.upsert('settings', { k: 'old_domains', v: [...old].join(',') }, ['k']);
+  }
+  await db.upsert('settings', { k: 'public_url', v: newBase }, ['k']);
+  await invalidate();
+  return { ok: true, url: newBase, old: oldHost || null, changed, envDiffers: !!process.env.PUBLIC_URL && process.env.PUBLIC_URL.replace(/\/$/, '') !== newBase };
+});
 route('GET', '/settings', async () => {
   const s = { ...settings() };
   for (const k of SECRET_KEYS) s[k] = s[k] ? '••••••••' : '';
@@ -611,7 +648,7 @@ route('POST', '/settings', async ({ body }) => {
   for (const [k, v] of Object.entries(body.settings || {})) {
     if (SECRET_KEYS.includes(k) && (v === '••••••••' || v === undefined)) continue;
     if (!/^[a-z0-9_]{1,100}$/.test(k)) continue;
-    if (k === 'base_currency' || k.startsWith('fx_')) continue; // base is always USD; fx_* are written by the rate job
+    if (k === 'base_currency' || k.startsWith('fx_') || k === 'old_domains' || k === 'public_url') continue; // public_url: Change domain button // base is always USD; fx_* are written by the rate job
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();
@@ -621,7 +658,7 @@ route('POST', '/settings', async ({ body }) => {
 route('GET', '/auth-check', async ({ req }) => {
   const s = settings();
   const out = { projectId: s.firebase_project_id, apiKey: !!s.firebase_api_key, authDomain: s.firebase_auth_domain, site: '', domains: [], domainOk: null, providers: null, error: '' };
-  try { out.site = new URL(setting('public_url') || `https://${req.headers.host}`).hostname; } catch { /* */ }
+  try { out.site = new URL(siteBase() || `https://${req.headers.host}`).hostname; } catch { /* */ }
   if (!s.firebase_api_key) { out.error = 'No Firebase web API key in Settings → Login.'; return out; }
   try {
     const r = await fetch(`https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(s.firebase_api_key)}`, { headers: { Referer: `https://${out.site}/` }, signal: AbortSignal.timeout(10000) });

@@ -1,7 +1,7 @@
 // Storefront JSON API (cart, checkout, account, search suggestions, page data for in-app navigation).
 import { db, now } from './db.js';
 import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, setCookie, parseCookies, readBody, randomId } from './util.js';
-import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting } from './store.js';
+import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting, siteBase as storeBase } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest, productCards } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
@@ -22,7 +22,7 @@ import { startEmail, checkEmail, verifyFirebase, customerFor } from './otp.js';
 import { refreshForOrder, publicShipments } from './tracking.js';
 import { saveAddresses, rememberAddress, reorderItems, requestReturn } from './customer-account.js';
 
-const siteBase = (req) => setting('public_url') || config.publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+const siteBase = (req) => storeBase() || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
 
 // browser events (AddToCart, InitiateCheckout…) are also sent from the server so ad-blockers don't hide them from Meta
 function capi(req, name, eventId, custom, email) {

@@ -8,7 +8,7 @@ import { connect, db } from './db.js';
 import { migrate } from './schema.js';
 import { seed } from './seed.js';
 import { demoProducts } from './demo.js';
-import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version } from './store.js';
+import { loadStore, visitorCountry, visitorRegion, ctxFor, setting, settings, version, siteHost } from './store.js';
 import { loadPage, layout, setHost } from './loaders.js';
 import { getCustomer, getAdmin, cleanupSessions, startSession } from './auth.js';
 import { getCart, saveCart, totals } from './cart.js';
@@ -189,9 +189,12 @@ async function handleRequest(req, res) {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.stripe.com" "https://www.paypal.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://sandbox.cashfree.com")');
   if (config.isProd) {
     const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-    const want = (() => { try { return new URL(setting('public_url') || config.publicUrl || '').host; } catch { return ''; } })();
-    const host = String(req.headers.host || '');
-    const otherWww = want && (host === `www.${want}` || want === `www.${host}`);
+    const want = siteHost();
+    const host = String(req.headers.host || '').toLowerCase();
+    // www ↔ bare domain, and any earlier domain of the store (Admin → Change domain) → the current one
+    const oldDomain = want && host !== want && String(setting('old_domains') || '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean)
+      .some((d) => host === d || host === `www.${d}`);
+    const otherWww = want && (host === `www.${want}` || want === `www.${host}` || oldDomain);
     const isHook = p.startsWith('/hooks/') || p.startsWith('/stripe/') || p === '/paypal/webhook' || p === '/cashfree/webhook';
     // http → https here only with FORCE_HTTPS=1 (normally Hostinger's own "Force HTTPS" does it – two redirects could loop)
     if (!isHook && ((proto === 'http' && process.env.FORCE_HTTPS === '1') || otherWww) && ['GET', 'HEAD'].includes(req.method)) return redirect(res, `https://${otherWww ? want : host}${req.url}`, 301);

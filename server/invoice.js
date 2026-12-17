@@ -1,6 +1,6 @@
 // Invoices: numbering, HTML (preview / print) and PDF (download, e-mail, WhatsApp).
 import { db, now } from './db.js';
-import { setting, settings } from './store.js';
+import { setting, settings, siteBase } from './store.js';
 import { esc, parseJSON } from './util.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +56,7 @@ const title = (d) => (d.isInvoice ? `Invoice ${d.number}` : `Order ${d.order}`);
 
 export async function invoiceHtml(o, { pdfUrl = '', autoPrint = false } = {}) {
   const d = await invoiceData(o);
-  const base = settings().public_url || config.publicUrl || '';
+  const base = siteBase();
   const logo = d.store.logo ? (/^https?:/.test(d.store.logo) ? d.store.logo : `${base}${d.store.logo}`) : '';
   const rows = d.items.map((i) => `<tr><td><b>${esc(i.title)}</b>${i.variant ? `<div class="m">${esc(i.variant)}</div>` : ''}</td><td class="m">${esc(i.sku)}</td><td class="r">${i.qty}</td><td class="r">${esc(i.price)}</td><td class="r">${esc(i.total)}</td></tr>`).join('');
   const tot = [['Subtotal', d.subtotal], ...(d.discount ? [[`Discount${d.code ? ` (${d.code})` : ''}`, d.discount]] : []), ['Shipping', d.shipping], ...(d.hasTax ? [[d.taxIncluded ? 'Tax (included)' : 'Tax', d.tax]] : [])];

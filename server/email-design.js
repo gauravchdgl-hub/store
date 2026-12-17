@@ -2,11 +2,11 @@
 // cream background, header picture, white card, round icon, big heading + orange ribbon, peach info bar,
 // order summary with pictures, address / payment boxes, totals, orange button, trust icons, "Need help?" footer.
 // Every e-mail (orders, OTP, welcome, support, admin) is built here, so the preview in the admin IS the e-mail.
-import { settings } from './store.js';
+import { settings, siteBase, siteHost } from './store.js';
 import { esc } from './util.js';
 import { config } from './config.js';
 
-export const base = () => (settings().public_url || config.publicUrl || globalThis.__ydHost || '').replace(/\/$/, '');
+export const base = () => siteBase();
 const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${base()}${u.startsWith('/') ? '' : '/'}${u}`);
 const icon = (n) => abs(`/t/email/${n}`);
 export const ICONS = ['yd-ic-cart.png', 'yd-ic-card.png', 'yd-ic-cardx.png', 'yd-ic-box.png', 'yd-ic-package.png', 'yd-ic-truck.png', 'yd-ic-scooter.png', 'yd-ic-check.png', 'yd-ic-cancel.png', 'yd-ic-refund.png', 'yd-ic-user.png', 'yd-ic-shield.png', 'yd-ic-mail.png', 'yd-ic-help.png', 'yd-ic-headset.png', 'yd-ic-clock.png', 'yd-ic-calendar.png', 'yd-ic-gift.png', 'yd-ic-heart.png', 'yd-ic-bag.png', 'yd-ic-pin.png', 'yd-ic-edit.png', 'yd-ic-verified.png', 'yd-ic-leaf.png', 'yd-ic-plane.png'];
@@ -113,7 +113,7 @@ export function emailDoc({ title, icon: ic = 'yd-ic-bag.png', heading, ribbon, g
   const url = base() || '/';
   const header = abs(s.email_header || '/t/email/yd-email-header.jpg?v=ds2');
   const logo = abs(s.email_logo || '/t/email/yd-email-logo.png?v=ds2');
-  const support = s.email_support || s.store_email || s.smtp_from || 'support@desistoreeurope.store';
+  const support = s.email_support || s.store_email || s.smtp_from || `support@${siteHost().replace(/^www\./, '') || 'example.com'}`;
   const wa = String(s.whatsapp || '').replace(/\D/g, '');
   const waMsg = `Hi ${s.store_name}! I need help${v.order_number ? ` with my order ${v.order_number}` : ''}.`;
   const areas = s.email_areas || 'United States, Canada';

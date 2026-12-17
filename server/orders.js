@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import tls from 'node:tls';
 import net from 'node:net';
 import { db, now } from './db.js';
-import { setting, settings, money } from './store.js';
+import { setting, settings, money, siteBase } from './store.js';
 import { sha256, randomId, esc, fail } from './util.js';
 import { config } from './config.js';
 import { attributeOrder } from './analytics.js';
@@ -204,7 +204,7 @@ export async function metaEvent(name, order, extra) {
   const items = order ? await db.all('SELECT product_id, qty, price FROM order_items WHERE order_id = ?', [order.id]) : [];
   const ev = {
     event_name: name, event_time: Math.floor(Date.now() / 1000), action_source: 'website', event_id: order ? `${name}-${order.number}` : extra.event_id,
-    event_source_url: extra?.url || `${setting('public_url') || config.publicUrl}/`, user_data: ud,
+    event_source_url: extra?.url || `${siteBase()}/`, user_data: ud,
     custom_data: order ? { currency: order.currency, value: Number(order.total), content_type: 'product', contents: items.map((i) => ({ id: String(i.product_id), quantity: i.qty, item_price: Number(i.price) })), order_id: order.number } : extra.custom_data,
   };
   const body = { data: [ev] };

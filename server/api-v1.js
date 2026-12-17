@@ -9,7 +9,7 @@
 //       Authorization: Bearer <token> and X-Requested-With: admin
 // If APP_API_KEY is set, every /api/v1 call must send  X-App-Key: <key>.
 import { db } from './db.js';
-import { setting, settings, countries, visitorCountry, visitorRegion, ctxFor, currencies, ruleMult } from './store.js';
+import { setting, settings, countries, visitorCountry, visitorRegion, ctxFor, currencies, ruleMult, siteBase } from './store.js';
 import { json, fail, parseJSON } from './util.js';
 import { getCustomer } from './auth.js';
 import * as cat from './catalog.js';
@@ -18,7 +18,7 @@ import { ORDER_STATUSES, PAYMENT_STATUSES } from '../src/shared/order-status.js'
 import { publicShipments } from './tracking.js';
 import { payMethods } from './payments.js';
 
-const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${(setting('public_url') || '').replace(/\/$/, '')}${u}`);
+const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : `${siteBase()}${u}`);
 const card = (p, ctx, m = ruleMult(ctx, p.bid, p.cid)) => ({ id: p.id, handle: p.handle, title: p.title, image: abs(p.image), brand: p.brand || null, price: showPrice(p.price, ctx, p.tax, m), compare_at: p.compare ? showPrice(p.compare, ctx, p.tax, m) : null, price_text: money(showPrice(p.price, ctx, p.tax, m), ctx), available: p.available, rating: p.rating, rating_count: p.ratingCount, variant_id: p.variantId });
 const DOCS = {
   name: 'Desi Store API', version: 1,

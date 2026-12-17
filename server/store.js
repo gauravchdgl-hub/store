@@ -28,6 +28,14 @@ export async function loadStore() {
   MENUS = Object.fromEntries((await db.all('SELECT handle, items FROM menus')).map((m) => [m.handle, parseJSON(m.items, [])]));
   TPL = Object.fromEntries((await db.all('SELECT k, data FROM templates')).map((t) => [t.k, parseJSON(t.data, [])]));
 }
+/** the store's public address, e.g. https://desistore.eu (Admin → Settings → General; else PUBLIC_URL in .env; else the request host) */
+let HOST_SEEN = '';
+export const rememberHost = (h) => { if (h && !HOST_SEEN) HOST_SEEN = h; };
+export function siteBase() {
+  const v = String((S && S.public_url) || process.env.PUBLIC_URL || HOST_SEEN || '').trim().replace(/\/+$/, '');
+  return v && !/^https?:\/\//.test(v) ? `https://${v}` : v;
+}
+export const siteHost = () => { try { return new URL(siteBase()).host; } catch { return ''; } };
 /** call after any admin change */
 export async function invalidate() { cache.clear(); version = Date.now(); await loadStore(); }
 

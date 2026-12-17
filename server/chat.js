@@ -2,7 +2,7 @@
 // when no AI key is set) and handed over to a person on request. Staff reply from Admin → Inbox.
 import crypto from 'node:crypto';
 import { db, now } from './db.js';
-import { setting, settings, countries, ctxFor, currencies, ruleMult } from './store.js';
+import { setting, settings, countries, ctxFor, currencies, ruleMult, siteBase } from './store.js';
 import { parseJSON, readBody, json, fail, parseCookies, setCookie, randomId, esc } from './util.js';
 import { listProducts } from './catalog.js';
 import { showPrice, money } from '../src/shared/price.js';
@@ -13,7 +13,7 @@ import { publicShipments } from './tracking.js';
 import { config } from './config.js';
 
 const HUMAN = /\b(human|person|agent|staff|someone|real person|talk to (a|someone)|call me|support team|manager|insaan|aadmi|baat karni)\b/i;
-const base = () => (setting('public_url') || config.publicUrl || '').replace(/\/$/, '');
+const base = () => siteBase();
 
 // ---------- conversations ----------
 export async function conversationFor(req, res, user, { create = false } = {}) {

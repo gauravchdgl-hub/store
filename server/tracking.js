@@ -13,7 +13,7 @@
 // every update text is cleaned before it reaches the storefront.
 import crypto from 'node:crypto';
 import { db, now } from './db.js';
-import { setting, settings } from './store.js';
+import { setting, settings, siteBase } from './store.js';
 import { sendMail } from './orders.js';
 import { parseJSON, readBody, json, esc } from './util.js';
 import { TO_SHIP, IN_TRANSIT } from '../src/shared/order-status.js';
@@ -223,7 +223,7 @@ async function afterChange(shipId, oldStatus, { notify: sendMsg = true, firstShi
   const want = setting('tracking_notify', 'shipped,out_for_delivery,delivered,delivery_failed,exception').split(',');
   await db.update('shipments', { notified: [...done, event].join(',') }, 'id = ?', [sh.id]);
   const s = settings();
-  const link = `${s.public_url || ''}/orders/${o.token}`;
+  const link = `${siteBase()}/orders/${o.token}`;
   if (want.includes(event)) {
     const ev = { shipped: 'order_shipped', out_for_delivery: 'order_out_for_delivery', delivered: 'order_delivered' }[event] || 'tracking_update';
     const fresh = await db.get('SELECT * FROM orders WHERE id = ?', [o.id]);
