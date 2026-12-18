@@ -926,6 +926,22 @@ function Staff() {
   );
 }
 
+function PacksCard() {
+  const toast = useToast(); const [busy, setBusy] = useState(false); const [out, setOut] = useState('');
+  const run = async () => {
+    if (!confirm('Change every "Pack of 6" into "Pack of 2" (price = 2 × Pack of 1, a little cheaper)? Pack of 1 and Pack of 4 stay as they are.')) return;
+    setBusy(true);
+    try { const r = await call('/products/packs-124', {}); setOut(`✓ ${r.changed} products now have Pack of 1 / 2 / 4`); toast('Pack sizes changed'); } catch (e) { toast(e.message, true); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="Pack sizes: 1 / 2 / 4">
+      <p className="muted small">The catalogue came with Pack of 1 / 4 / 6. This turns every <b>Pack of 6</b> into <b>Pack of 2</b> – price 2 × Pack of 1 minus a small saving (setting below), compare price, weight and SKU worked out too. New imports are changed automatically.</p>
+      <div className="row"><button type="button" className="btn primary" disabled={busy} onClick={run}>{busy ? 'Working…' : 'Change Pack of 6 → Pack of 2 now'}</button></div>
+      {out ? <p className="ok">{out}</p> : null}
+    </Card>
+  );
+}
+
 function LaunchCard({ s, up }) {
   const toast = useToast();
   const [st, setSt] = useState(null);
@@ -1041,12 +1057,13 @@ function Importer() {
             {busy && job?.total ? <><p className="small">{job.status === 'stopping' ? 'Stopping…' : 'Importing…'} {job.done} / {job.total} products</p><div className="progress"><i style={{ width: `${(job.done / job.total) * 100}%` }} /></div></> : null}
           </form>
           {res?.stopped ? <p className="err">Stopped by you – the products below were saved. Import the same file again to continue (nothing is doubled).</p> : null}
-          {res ? <p className="ok">✓ {res.created} new · {res.updated} updated · {res.variants} variants · {res.images} pictures{res.brands ? ` · ${res.brands} brands` : ''}{res.copying ? ' · copying pictures in the background…' : ''}</p> : null}
+          {res ? <p className="ok">✓ {res.created} new · {res.updated} updated · {res.variants} variants · {res.images} pictures{res.brands ? ` · ${res.brands} brands` : ''}{res.packs ? ` · ${res.packs} products changed to Pack of 1/2/4` : ''}{res.copying ? ' · copying pictures in the background…' : ''}</p> : null}
         </Card>
         <Card title="Export products">
           <p className="muted small">Shopify-style CSV with variants, pictures, categories and product info. The same file can be imported again (price factor 1).</p>
           <div className="row"><a className="btn primary" href="/api/admin/products/export" download>All products</a><a className="btn" href="/api/admin/products/export?status=active" download>Active only</a><a className="btn" href="/api/admin/products/export?status=draft" download>Drafts only</a></div>
         </Card>
+        <PacksCard />
         <MediaTools />
         <R2Card />
         <DeleteAllProducts />

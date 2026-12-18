@@ -10,6 +10,7 @@ import { saveFile, resetImageHosts } from './files.js';
 import { updateRates, fxStatus } from './fx.js';
 import { deleteAllProducts } from './cleanup.js';
 import { r2Status, moveToR2, stopR2Move, deleteFromR2 } from './r2move.js';
+import { packs124 } from './packs.js';
 import { launchStatus, setLaunch, emailLaunch, launchSignups, ensureLaunchCoupon } from './launch.js';
 import { r2Enabled, r2Test } from './r2.js';
 import { changeDomain } from './domain.js';
@@ -774,6 +775,7 @@ route('POST', '/import/shopify', async ({ req }) => {
   await rebuildMainMenu(setting('menu_auto', '1') === '1'); await invalidate();
   resetImageHosts();
   // copy this file's pictures to our own server straight away (runs in the background)
+  if (stats.ids.length && setting('packs_124') !== '0') { try { stats.packs = await packs124(stats.ids); } catch (e) { console.error('[packs]', e.message); } }
   if (fields.copy === '1' && stats.ids.length && (await downloadsOn())) stats.copying = copyImages({ productIds: stats.ids, force: true });
   return stats;
 });
@@ -788,6 +790,7 @@ route('POST', '/products/delete-all', async ({ body, admin }) => {
 route('GET', '/r2/status', async () => r2Status());
 route('POST', '/r2/test', async () => { if (!r2Enabled()) fail(400, 'R2 is not set up yet (environment variables).'); try { return { ok: await r2Test() }; } catch (e) { fail(400, `R2 error: ${e.message}`); } });
 route('POST', '/r2/move', async () => ({ started: moveToR2() }));
+route('POST', '/products/packs-124', async () => ({ changed: await packs124() }));
 route('GET', '/launch', async () => launchStatus());
 route('POST', '/launch', async ({ body }) => { await setLaunch(!!body.on); return launchStatus(); });
 route('POST', '/launch/coupon', async () => ({ code: await ensureLaunchCoupon() }));
