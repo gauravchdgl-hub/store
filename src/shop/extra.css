@@ -1442,3 +1442,18 @@ html body .yd-addr-list li b{font-size:14px;color:#031B3D;font-weight:700}
 html body .yd-addr-list li small{font-size:12.5px;color:#5B6B80}
 html body .yd-addr-list .yd-addr-by{display:block;text-align:right;font-size:11px;color:#8A97A8;cursor:default;padding:4px 8px 2px}
 html body .yd-addr-list .yd-addr-by:hover{background:none}
+/* filters: long names wrap inside the sidebar instead of running out of it */
+html body .yd-filters,html body .yd-filters-form,html body .yd-fgroup{min-width:0;overflow-wrap:break-word}
+html body .yd-filters .yd-check{align-items:flex-start;min-width:0;max-width:100%}
+html body .yd-filters .yd-check input{flex:none;margin-top:2px}
+html body .yd-filters .yd-check-t{flex:1;min-width:0;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word;line-height:1.3}
+/* picture not loaded yet: never print the alt text over the card, show a soft placeholder */
+html body .yd img{color:transparent;font-size:0}
+html body .yd img.yd-img-broken{background:#F4F6F9 url("/t/yd-logo-icon-filled.png?v=ds2") center/38% no-repeat;opacity:.55;object-fit:contain}
+/* checkout billing block */
+html body .dx-bill-same{margin-top:14px}
+html body .dx-bill{margin-top:12px;padding-top:14px;border-top:1px dashed #DCE3EC}
+html body .dx-bill-h{font-size:17px;font-weight:700;color:#031B3D;margin:0 0 10px}
+/* one font family everywhere in the shop (some widgets used the browser default) */
+html body .yd input,html body .yd select,html body .yd textarea,html body .yd button,html body .yd-chat,html body .yd table{font-family:inherit}
+html body .yd-filters .yd-fsearch input{border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important;padding-left:4px!important;min-width:0;width:100%}

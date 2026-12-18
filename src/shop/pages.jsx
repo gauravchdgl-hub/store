@@ -615,6 +615,8 @@ export function Checkout({ page }) {
   const fromAddr = (a) => ({ first_name: a.first_name || '', last_name: a.last_name || '', company: a.company || '', address1: a.address1 || '', address2: a.address2 || '', city: a.city || '', province: a.province || '', zip: a.zip || '', phone: a.phone || layout.customer?.phone || '' });
   const [f, setF] = useState({ email: layout.customer?.email || '', first_name: layout.customer?.first_name || '', last_name: layout.customer?.last_name || '', company: '', address1: '', address2: '', city: '', province: layout.ctx.region || '', zip: '', phone: layout.customer?.phone || '', ...(first ? fromAddr(first) : {}), country: layout.ctx.country, note: '', marketing: true });
   const [addrId, setAddrId] = useState(first ? first.id : '');
+  const [bill, setBill] = useState({ same: true, name: '', company: '', vat: '', address1: '', address2: '', city: '', zip: '', country: layout.ctx.country });
+  const setB = (k) => (e) => setBill({ ...bill, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   useEffect(() => {
     // an address from another country was picked → the page reloaded in that country; fill it in now
     let id = ''; try { id = sessionStorage.getItem('yd-co-addr') || ''; sessionStorage.removeItem('yd-co-addr'); } catch {}
@@ -654,7 +656,8 @@ export function Checkout({ page }) {
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     const { email, note, marketing, ...address } = f;
-    const r = await api('/checkout', { email, note, marketing, address, pay, eventId: eid(), vs: visitId().id });
+    const billing = bill.same ? null : (() => { const n = bill.name.trim(); const i = n.indexOf(' '); return { first_name: i < 0 ? n : n.slice(0, i), last_name: i < 0 ? '' : n.slice(i + 1), company: bill.company, vat_number: bill.vat, address1: bill.address1, address2: bill.address2, city: bill.city, zip: bill.zip, country: bill.country }; })();
+    const r = await api('/checkout', { email, note, marketing, address, billing, pay, eventId: eid(), vs: visitId().id });
     if (r.login) { location.href = r.login; return; }
     if (r.error) { setErr(r.error); setBusy(false); if (r.cart) cart.refresh(); return; }
     location.href = r.redirect;
@@ -708,6 +711,24 @@ export function Checkout({ page }) {
               {regs.length ? <label className="dx-f dx-f-sel"><Icon name="globe" size={20} /><span><small>{f.country === 'CA' ? 'Province' : 'State / Province'} *</small><select required value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })}><option value="">Choose…</option>{regs.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></span><Icon name="chevron" size={16} /></label>
                 : <label className="dx-f"><Icon name="globe" size={20} /><span><small>State / Province</small><input autoComplete="address-level1" value={f.province} onChange={set('province')} /></span></label>}
             </div>
+            <label className="dx-chk dx-bill-same"><input type="checkbox" checked={bill.same} onChange={setB('same')} /> Billing address is the same as the shipping address</label>
+            {!bill.same ? <div className="dx-bill">
+              <h3 className="dx-bill-h">Billing address (for the invoice)</h3>
+              <div className="dx-row2">
+                <label className="dx-f"><Icon name="user" size={20} /><span><small>Full Name *</small><input required autoComplete="billing name" value={bill.name} onChange={setB('name')} /></span></label>
+                <label className="dx-f"><Icon name="home" size={20} /><span><small>Address Line 1 *</small><input required autoComplete="billing address-line1" value={bill.address1} onChange={setB('address1')} /></span></label>
+              </div>
+              <div className="dx-row3">
+                <label className="dx-f"><Icon name="grid" size={20} /><span><small>Address Line 2 (Optional)</small><input autoComplete="billing address-line2" value={bill.address2} onChange={setB('address2')} /></span></label>
+                <label className="dx-f"><Icon name="grid" size={20} /><span><small>City *</small><input required autoComplete="billing address-level2" value={bill.city} onChange={setB('city')} /></span></label>
+                <label className="dx-f"><Icon name="pin" size={20} /><span><small>Postal Code *</small><input required autoComplete="billing postal-code" value={bill.zip} onChange={setB('zip')} /></span></label>
+              </div>
+              <div className="dx-row3">
+                <label className="dx-f dx-f-sel"><Flag code={bill.country} size={22} /><span><small>Country *</small><select value={bill.country} onChange={setB('country')} autoComplete="billing country">{layout.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></span><Icon name="chevron" size={16} /></label>
+                <label className="dx-f"><Icon name="grid" size={20} /><span><small>Company (optional)</small><input autoComplete="billing organization" value={bill.company} onChange={setB('company')} /></span></label>
+                <label className="dx-f"><Icon name="grid" size={20} /><span><small>VAT number (optional)</small><input value={bill.vat} onChange={setB('vat')} placeholder="e.g. DE123456789" /></span></label>
+              </div>
+            </div> : null}
             <details className="dx-note"><summary>Add an order note (optional)</summary><textarea rows="2" value={f.note} onChange={set('note')} /></details>
           </section>
           {t.methods?.length ? (

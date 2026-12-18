@@ -163,9 +163,21 @@ export async function handleShopApi(req, res, path, query) {
         const pay = methods.length ? (methods.find((m) => m.id === String(body.pay || '')) || methods[0]).id : 'manual';
         const addr = Object.fromEntries(['first_name', 'last_name', 'company', 'address1', 'address2', 'city', 'province', 'zip', 'phone'].map((k) => [k, String(a[k] || '').trim().slice(0, 200)]));
         addr.country = shipCountry.code; addr.country_name = shipCountry.name;
+        // billing address: the customer's own one when given ("not the same as shipping"), else the delivery address
+        let bill = addr;
+        const B = body.billing && typeof body.billing === 'object' ? body.billing : null;
+        if (B) {
+          const clean = (v, n = 190) => String(v || '').trim().slice(0, n);
+          const b = { first_name: clean(B.first_name, 80), last_name: clean(B.last_name, 80), company: clean(B.company, 120), vat_number: clean(B.vat_number, 40).toUpperCase().replace(/\s+/g, ''), address1: clean(B.address1), address2: clean(B.address2), city: clean(B.city, 120), zip: clean(B.zip, 20), country: clean(B.country, 2).toUpperCase(), province: '' };
+          const need = { first_name: 'billing name', address1: 'billing address', city: 'billing city', zip: 'billing postal code' };
+          const miss = Object.keys(need).filter((k) => !b[k]).map((k) => need[k]);
+          if (miss.length) fail(400, `Please fill in: ${miss.join(', ')}.`);
+          if (!/^[A-Z]{2}$/.test(b.country)) b.country = addr.country;
+          bill = b;
+        }
         const order = await createOrder({ cart: c, t, ctx: sctx, addr, email, phone: addr.phone, note: String(body.note || '').slice(0, 1000), customerId: user?.id, req, cookies: parseCookies(req), visitSid: body.vs, pay });
         order.email = email;
-        await db.update('orders', { billing_address: JSON.stringify(addr) }, 'id = ?', [order.id]); // billing = delivery address (no separate billing form)
+        await db.update('orders', { billing_address: JSON.stringify(bill) }, 'id = ?', [order.id]);
         if (user && !user.admin) { rememberAddress(user.id, addr).catch(() => {}); if (!user.billing_address) db.update('customers', { billing_address: JSON.stringify(addr), ...(!user.country ? { country: addr.country } : {}) }, 'id = ?', [user.id]).catch(() => {}); }
         if (body.marketing) await db.upsert('subscribers', { email, source: 'checkout', created_at: now() }, ['email']);
         if (body.eventId) capi(req, 'InitiateCheckout', body.eventId, { currency: sctx.currency, value: t.total, num_items: t.count }, email);

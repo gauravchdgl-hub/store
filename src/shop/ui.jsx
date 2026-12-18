@@ -49,7 +49,7 @@ export function Img({ src, alt = '', w = 600, widths, sizes, className, loading 
   if (!u) return null;
   const ws = widths || [Math.round(w / 2), w, w * 2].filter((x) => x <= 2400);
   const resizable = canResize(u);
-  return <img src={imgUrl(u, w)} srcSet={resizable ? ws.map((x) => `${imgUrl(u, x)} ${x}w`).join(', ') : undefined} sizes={resizable ? sizes || `${w}px` : undefined} alt={alt} className={className} loading={loading} decoding="async" {...rest} />;
+  return <img src={imgUrl(u, w)} srcSet={resizable ? ws.map((x) => `${imgUrl(u, x)} ${x}w`).join(', ') : undefined} sizes={resizable ? sizes || `${w}px` : undefined} alt={alt} className={className} loading={loading} decoding="async" onError={(e) => { const im = e.currentTarget; if (im.dataset.f) return; im.dataset.f = '1'; im.removeAttribute('srcset'); im.classList.add('yd-img-broken'); im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }} {...rest} />;
 }
 
 export function SecHead({ title, align = 'left', link, label, titleLink }) {
