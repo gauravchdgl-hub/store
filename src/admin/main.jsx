@@ -277,6 +277,14 @@ function Products() {
   const [sel, setSel] = useState([]);
   const toast = useToast();
   const bulk = async (action) => { if (action === 'delete' && !confirm(`Delete ${sel.length} products for good?`)) return; await call('/products/bulk', { ids: sel, action }); setSel([]); toast('Done'); reload(); };
+  const askStock = (n) => { const v = prompt(`Set stock for every variant of ${n} product(s) to:`, '1000'); if (v === null) return null; const s = Math.floor(Number(v)); if (!(s >= 0 && s <= 1000000)) { alert('Enter a number from 0 to 1,000,000.'); return null; } return s; };
+  const stockSel = async () => { const s = askStock(sel.length); if (s === null) return; const r = await call('/products/bulk', { ids: sel, action: 'stock', stock: s }); setSel([]); toast(`Stock set to ${s} on ${r.variants} variants`); reload(); };
+  const stockAll = async () => {
+    const n = data?.total || 0; const s = askStock(n); if (s === null) return;
+    if (!confirm(`Set stock to ${s} for ALL ${n} products that match the current search/filters?`)) return;
+    const r = await call('/products/bulk', { all: true, filter: { q: f.q, status: f.status, category: f.category, stock: f.stock }, action: 'stock', stock: s });
+    toast(`Stock set to ${s} on ${r.products} products (${r.variants} variants)`); reload();
+  };
   return (
     <>
       <div className="pagehead"><h1>Products</h1><div className="row"><a className="btn" href="/api/admin/products/export" download>Export CSV</a><A to="/products/new" className="btn primary">Add product</A></div></div>
@@ -288,7 +296,8 @@ function Products() {
           {cats.data ? <CategorySelect cats={cats.data.rows} value={f.category} onChange={(v) => setF({ ...f, category: v || '', page: 1 })} /> : null}
           <button className="btn">Search</button>
         </form>
-        {sel.length ? <div className="bulkbar">{sel.length} selected <button className="btn" onClick={() => bulk('active')}>Set active</button><button className="btn" onClick={() => bulk('draft')}>Set draft</button><button className="btn danger" onClick={() => bulk('delete')}>Delete</button></div> : null}
+        {sel.length ? <div className="bulkbar">{sel.length} selected <button className="btn" onClick={() => bulk('active')}>Set active</button><button className="btn" onClick={() => bulk('draft')}>Set draft</button><button className="btn" onClick={stockSel}>Set stock</button><button className="btn danger" onClick={() => bulk('delete')}>Delete</button></div> : null}
+        {data?.total ? <div className="bulkbar muted">Stock for many products at once: <button className="btn" onClick={stockAll}>Set stock for all {data.total} matching products</button> <small>(uses the search and filters above – clear them to change the whole store)</small></div> : null}
         <table className="tbl"><thead><tr><th><input type="checkbox" checked={!!data && sel.length === data.rows.length && sel.length > 0} onChange={(e) => setSel(e.target.checked ? data.rows.map((r) => r.id) : [])} /></th><th /><th>Product</th><th>Status</th><th>Inventory</th><th>Category</th><th>Brand</th><th className="r">Price</th></tr></thead>
           <tbody>{data?.rows.map((p) => <tr key={p.id} className="click" onClick={(e) => { if (e.target.type !== 'checkbox') go(`/products/${p.id}`); }}><td><input type="checkbox" checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} /></td><td>{p.image ? <img className="thumb" src={p.image.includes('cdn.shopify') ? `${p.image}&width=80` : p.image} alt="" loading="lazy" /> : <div className="thumb" />}</td><td><b>{p.title}</b></td><td><Badge s={p.status} /></td><td className={p.available ? '' : 'red'}>{p.total_stock} in stock{p.variant_count > 1 ? ` · ${p.variant_count} variants` : ''}</td><td>{p.category}</td><td>{p.brand}</td><td className="r">{fmt(p.price_min)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No products. <A to="/import">Import from Shopify</A> or add one.</Empty> : null}

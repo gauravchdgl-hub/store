@@ -272,13 +272,18 @@ route('GET', '/products/export', async ({ q, res }) => {
   await exportShopify((chunk) => res.write(chunk), { status, ids });
   res.end();
 });
-route('GET', '/products', async ({ q }) => {
+/** WHERE clause for the admin product list filters (also used by bulk "apply to all matching") */
+function productFilter(q = {}) {
   const w = ['1=1'], p = [];
   if (q.q) { w.push('(p.title LIKE ? OR p.handle LIKE ? OR p.search_text LIKE ?)'); p.push(`%${q.q}%`, `%${q.q}%`, `%${String(q.q).toLowerCase()}%`); }
   if (q.status) { w.push('p.status = ?'); p.push(q.status); }
   if (q.category) { w.push('p.id IN (SELECT product_id FROM product_categories WHERE category_id = ?)'); p.push(q.category); }
   if (q.brand) { w.push('p.brand_id = ?'); p.push(q.brand); }
   if (q.stock === 'out') w.push('p.available = 0');
+  return { w, p };
+}
+route('GET', '/products', async ({ q }) => {
+  const { w, p } = productFilter(q);
   const total = Number(await db.val(`SELECT COUNT(*) FROM products p WHERE ${w.join(' AND ')}`, p));
   const rows = await db.all(`SELECT p.id, p.title, p.handle, p.status, p.image, p.price_min, p.total_stock, p.available, p.variant_count, b.name AS brand, c.title AS category FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE ${w.join(' AND ')} ORDER BY p.id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
   return { total, rows };
@@ -317,6 +322,24 @@ route('POST', '/products', async ({ body }) => {
   return { ok: true, id };
 });
 route('POST', '/products/bulk', async ({ body }) => {
+  if (body.action === 'stock') {
+    const stock = Math.floor(Number(body.stock));
+    if (!(stock >= 0 && stock <= 1000000)) fail(400, 'Stock must be a number from 0 to 1,000,000.');
+    let ids;
+    if (body.all) { const { w, p } = productFilter(body.filter || {}); ids = (await db.all(`SELECT p.id FROM products p WHERE ${w.join(' AND ')}`, p)).map((r) => r.id); }
+    else ids = (body.ids || []).map(Number).filter(Boolean);
+    let variants = 0;
+    for (let i = 0; i < ids.length; i += 1000) {   // chunks keep each query small on MySQL
+      const list = ids.slice(i, i + 1000).join(',');
+      const r = await db.run(`UPDATE variants SET stock = ?, track = 1 WHERE product_id IN (${list})`, [stock]);
+      variants += Number(r?.changes ?? r?.affectedRows ?? 0);
+      await db.run(`UPDATE products SET total_stock = (SELECT COALESCE(SUM(v.stock), 0) FROM variants v WHERE v.product_id = products.id AND v.track = 1),
+        available = CASE WHEN EXISTS (SELECT 1 FROM variants v WHERE v.product_id = products.id AND (v.track = 0 OR v.continue_selling = 1 OR v.stock > 0)) THEN 1 ELSE 0 END
+        WHERE id IN (${list})`);
+    }
+    await invalidate();
+    return { ok: true, products: ids.length, variants };
+  }
   const ids = (body.ids || []).map(Number).filter(Boolean);
   if (!ids.length) return { ok: true };
   const inList = ids.join(',');
