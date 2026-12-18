@@ -737,6 +737,7 @@ function SettingsPage({ tab = 'general' }) {
       {tab === 'general' ? <div className="cols">
         <Card title="Store"><Input label="Store name" value={s.store_name} onChange={up('store_name')} /><Input label="Tagline" value={s.store_tagline} onChange={up('store_tagline')} />
           <Input label="Order number prefix" value={s.order_prefix} onChange={up('order_prefix')} /><Field label="Base currency (prices in admin)" help="Fixed. Every price you enter is USD; visitors see their own currency from the live rates (Markets → Currency)."><input value="USD – US Dollar" disabled /></Field><Input label="Default country (when we cannot tell)" value={s.default_country} onChange={up('default_country')} placeholder="US" /></Card>
+        <LaunchCard s={s} up={up} />
         <DomainCard />
         <Card title="Countries, prices & delivery">
           <p className="small">Countries, states, markup %, taxes, currency, delivery rates, payment gateways per country and visitor country detection are managed in <b>Markets &amp; Pricing</b>.</p>
@@ -922,6 +923,47 @@ function Staff() {
         <Card title="Add staff / change a password"><Input label="Email" value={f.email} onChange={(v) => setF({ ...f, email: v })} /><Input label="Name" value={f.name} onChange={(v) => setF({ ...f, name: v })} /><Input label="Password (8+)" type="password" value={f.password} onChange={(v) => setF({ ...f, password: v })} /><Select label="Role" value={f.role} onChange={(v) => setF({ ...f, role: v })} options={[['staff', 'Staff'], ['owner', 'Owner']]} /><button className="btn primary" onClick={() => save(f)}>Save</button></Card>
       </div>
     </>
+  );
+}
+
+function LaunchCard({ s, up }) {
+  const toast = useToast();
+  const [st, setSt] = useState(null);
+  const [list, setList] = useState(null);
+  const load = () => call('/launch').then(setSt).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, []);
+  const toggle = async () => {
+    const on = !st?.on;
+    if (on && !confirm('Switch the shop to "Coming soon"?\nVisitors will only see the landing page with the sign-up form. You (signed-in admin) still see the whole shop.')) return;
+    if (!on && !confirm('Open the shop for everyone now?')) return;
+    try { setSt(await call('/launch', { on })); toast(on ? 'Coming-soon page is ON' : 'Shop is open'); } catch (e) { toast(e.message, true); }
+  };
+  const mail = async () => {
+    if (!confirm(`E-mail the launch coupon to all ${st?.signups || 0} people who signed up?`)) return;
+    try { const r = await call('/launch/email', {}); toast(`Sending to ${r.total} people…`); load(); } catch (e) { toast(e.message, true); }
+  };
+  const csv = async () => {
+    const r = await call('/launch/signups'); setList(r.rows);
+    const text = 'email,name,signed_up\n' + r.rows.map((x) => [x.email, x.name || '', x.created_at].map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'launch-signups.csv'; a.click();
+  };
+  const j = st?.job;
+  return (
+    <Card title="Coming soon / maintenance page">
+      <p className="small">When ON, visitors see one professional landing page (logo, banner, your e-mail) with a sign-up form. Everyone who signs up gets the launch coupon at once and again when you open. You stay signed in as admin and see the full shop.</p>
+      {st ? <p><b style={{ color: st.on ? '#b4541a' : '#13803b' }}>{st.on ? '● Coming-soon page is ON – shop closed to visitors' : '● Shop is open'}</b> · <b>{st.signups}</b> sign-ups · code <b>{st.code}</b> ({st.pct}% off)</p> : null}
+      <div className="row"><button type="button" className={`btn ${st?.on ? 'primary' : 'danger'}`} onClick={toggle}>{st?.on ? 'Open the shop now' : 'Turn ON coming-soon page'}</button>
+        <a className="btn" href="/launch/preview" target="_blank" rel="noreferrer">Preview page</a></div>
+      <Input label="Headline" value={s.launch_title} onChange={up('launch_title')} placeholder="Something delicious is coming" />
+      <Area label="Text" rows={3} value={s.launch_text} onChange={up('launch_text')} placeholder="Authentic Indian groceries, spices, snacks & home essentials – delivered across the UK & Europe…" />
+      <Input label="Opening date (optional, shown as 'Opening …')" value={s.launch_date} onChange={up('launch_date')} placeholder="1 February 2027" />
+      <ImageField label="Banner picture (default: the Europe hero)" value={s.launch_banner} onChange={up('launch_banner')} />
+      <div className="row"><Input label="Launch coupon code" value={s.launch_coupon_code} onChange={up('launch_coupon_code')} placeholder="LAUNCH10" /><Input label="Discount %" type="number" value={s.launch_coupon_pct} onChange={up('launch_coupon_pct')} placeholder="10" /></div>
+      <p className="small">Press <b>Save settings</b> after changing the texts or the coupon. The coupon works on all products (see Discounts).</p>
+      <div className="row"><button type="button" className="btn" disabled={!st?.signups || j?.status === 'running'} onClick={mail}>E-mail the coupon to all sign-ups</button><button type="button" className="btn" disabled={!st?.signups} onClick={csv}>Download sign-ups (CSV)</button></div>
+      {j ? <p className={j.status === 'error' ? 'err' : 'ok'}>{j.status === 'running' ? `Sending… ${j.done} / ${j.total}` : j.message}</p> : null}
+      {list ? <p className="small">{list.length} sign-ups downloaded.</p> : null}
+    </Card>
   );
 }
 

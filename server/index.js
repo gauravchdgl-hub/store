@@ -24,6 +24,7 @@ import { ensureEurope, startFxJobs } from './fx.js';
 import { moveToDefaultDomain } from './domain.js';
 import { applyEuText } from './eutext.js';
 import { serveMcp, serverCard } from './mcp.js';
+import { maintenanceOn, maintenancePage, launchSignup } from './launch.js';
 import QRCode from 'qrcode';
 import { startShipGlobalJobs } from './shipglobal.js';
 import { paypalReturn, paypalWebhook, cashfreeReturn, cashfreeWebhook, cashfreePay } from './payments.js';
@@ -280,6 +281,18 @@ async function handleRequest(req, res) {
   if (p === '/hooks/17track' && req.method === 'POST') return webhook17(req, res);
   if (p === '/hooks/tracking' && req.method === 'POST') return pushWebhook(req, res);
   if (p === '/hooks/whatsapp') return whatsappWebhook(req, res, query);
+  // coming-soon landing page: sign-up form
+  if (p === '/launch/signup' && req.method === 'POST') {
+    try { const r = await launchSignup(await readJSON(req), req); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(r)); }
+    catch (e) { res.writeHead(e.status || 400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: e.message })); }
+  }
+  if (p === '/launch/preview') return sendCompressed(req, res, 200, 'text/html; charset=utf-8', maintenancePage(), { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  // coming-soon / maintenance mode: everyone except signed-in admins sees the landing page (admin, webhooks, pictures keep working)
+  if (maintenanceOn() && p !== '/admin' && !p.startsWith('/admin/') && !p.startsWith('/api/admin/') && !p.startsWith('/__/') && !(await getAdmin(req))) {
+    const head = { 'Cache-Control': 'no-store', 'Retry-After': '3600', 'X-Robots-Tag': 'noindex' };
+    if (p.startsWith('/api/')) { res.writeHead(503, { ...head, 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'The shop opens soon.' })); }
+    return sendCompressed(req, res, 503, 'text/html; charset=utf-8', maintenancePage(), head);
+  }
   if (p === '/api/v1' || p.startsWith('/api/v1/')) return handleApiV1(req, res, p.slice(7), query);
   if (p.startsWith('/api/admin/')) return handleAdminApi(req, res, p.slice(10), query);
   if (p.startsWith('/api/')) return handleShopApi(req, res, p.slice(4), query);

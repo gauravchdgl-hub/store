@@ -61,7 +61,8 @@ export async function migrate() {
   };
   await addColumn('orders', 'visit_sid', S(40) + ' NULL');
   await addColumn('files', 'storage', S(10) + ' NULL'); // NULL = picture in this database, r2 = in Cloudflare R2
-  await addColumn('files', 'sizes', 'INTEGER NULL'); // 1 = smaller copies are in R2 too (for the public CDN address)
+  await addColumn('files', 'sizes', 'INTEGER NULL');
+  await addColumn('subscribers', 'name', S(120) + ' NULL'); // launch / coming-soon sign-ups // 1 = smaller copies are in R2 too (for the public CDN address)
   await addColumn('orders', 'payment_status', S(20) + " NOT NULL DEFAULT 'pending'");
   await addColumn('orders', 'invoice_number', S(40) + ' NULL');
   await addColumn('orders', 'invoice_date', 'DATETIME NULL');

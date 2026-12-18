@@ -10,6 +10,7 @@ import { saveFile, resetImageHosts } from './files.js';
 import { updateRates, fxStatus } from './fx.js';
 import { deleteAllProducts } from './cleanup.js';
 import { r2Status, moveToR2, stopR2Move, deleteFromR2 } from './r2move.js';
+import { launchStatus, setLaunch, emailLaunch, launchSignups, ensureLaunchCoupon } from './launch.js';
 import { r2Enabled, r2Test } from './r2.js';
 import { changeDomain } from './domain.js';
 import { copyImages, jobStatus, brandLogosFromShopify, stopImages, setDownloads, downloadsOn, importPictureZip } from './media.js';
@@ -619,7 +620,7 @@ route('POST', '/settings', async ({ body }) => {
   for (const [k, v] of Object.entries(body.settings || {})) {
     if (SECRET_KEYS.includes(k) && (v === '••••••••' || v === undefined)) continue;
     if (!/^[a-z0-9_]{1,100}$/.test(k)) continue;
-    if (k === 'base_currency' || k.startsWith('fx_') || k === 'old_domains' || k === 'public_url' || k === 'r2_cdn') continue; // public_url: Change domain button // base is always USD; fx_* are written by the rate job
+    if (k === 'base_currency' || k.startsWith('fx_') || k === 'old_domains' || k === 'public_url' || k === 'r2_cdn' || k === 'maintenance_mode') continue; // public_url: Change domain button // base is always USD; fx_* are written by the rate job
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();
@@ -787,6 +788,11 @@ route('POST', '/products/delete-all', async ({ body, admin }) => {
 route('GET', '/r2/status', async () => r2Status());
 route('POST', '/r2/test', async () => { if (!r2Enabled()) fail(400, 'R2 is not set up yet (environment variables).'); try { return { ok: await r2Test() }; } catch (e) { fail(400, `R2 error: ${e.message}`); } });
 route('POST', '/r2/move', async () => ({ started: moveToR2() }));
+route('GET', '/launch', async () => launchStatus());
+route('POST', '/launch', async ({ body }) => { await setLaunch(!!body.on); return launchStatus(); });
+route('POST', '/launch/coupon', async () => ({ code: await ensureLaunchCoupon() }));
+route('POST', '/launch/email', async () => emailLaunch());
+route('GET', '/launch/signups', async () => ({ rows: await launchSignups() }));
 route('POST', '/r2/cdn', async ({ body }) => {
   const on = !!body.on;
   if (on) {
