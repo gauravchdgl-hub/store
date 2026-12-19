@@ -38,7 +38,7 @@ async function categoryChain(names) {
 const FOOD = /grocer|food|snack|beverage|sweet|spice|tea|coffee|rice|atta|dal|honey|nuts/i;
 /** value of a Shopify metafield column, e.g. mf(row, 'category') reads "Category (product.metafields.custom.category)" */
 const mf = (row, key, ns = 'custom|reviews') => Object.entries(row).find(([k]) => new RegExp(`\\(product\\.metafields\\.(?:${ns})\\.${key}\\)`).test(k))?.[1] || '';
-const INFO_KEYS = ['subtitle', 'highlights', 'ingredients', 'key_points', 'specifications', 'how_to_use', 'nutrition_facts', 'reviews', 'rating_breakdown'];
+const INFO_KEYS = ['subtitle', 'highlights', 'ingredients', 'allergens', 'key_points', 'specifications', 'how_to_use', 'nutrition_facts', 'reviews', 'rating_breakdown'];
 
 /**
  * @param csvText Shopify "products_export.csv"
@@ -149,6 +149,7 @@ const round = (x) => Math.round(x * 100) / 100;
 // ---------- export (Shopify CSV format – the same file can be imported again) ----------
 const MF_COLS = [
   ['Subtitle', 'custom', 'subtitle'], ['Highlights', 'custom', 'highlights'], ['Key points', 'custom', 'key_points'], ['Ingredients', 'custom', 'ingredients'],
+  ['Allergens', 'custom', 'allergens'],
   ['How to use', 'custom', 'how_to_use'], ['Nutrition facts', 'custom', 'nutrition_facts'], ['Specifications', 'custom', 'specifications'],
   ['Reviews', 'custom', 'reviews'], ['Rating breakdown', 'custom', 'rating_breakdown'],
 ];

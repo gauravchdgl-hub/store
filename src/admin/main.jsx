@@ -359,6 +359,7 @@ function ProductEdit({ id }) {
             <Area label="Highlights (one per line: Title | small text)" value={p.info.highlights} onChange={(v) => upInfo('highlights', v)} rows={3} />
             <Area label="Key points (one per line)" value={p.info.key_points} onChange={(v) => upInfo('key_points', v)} rows={3} />
             <Area label="Ingredients" value={p.info.ingredients} onChange={(v) => upInfo('ingredients', v)} rows={3} />
+            <Area label="Allergens (e.g. Contains: wheat (gluten), mustard. May contain: nuts.)" value={p.info.allergens} onChange={(v) => upInfo('allergens', v)} rows={2} />
             <Area label="Nutrition facts" value={p.info.nutrition_facts} onChange={(v) => upInfo('nutrition_facts', v)} rows={3} />
             <Area label="How to use" value={p.info.how_to_use} onChange={(v) => upInfo('how_to_use', v)} rows={3} />
             <Area label="Specifications (one per line: Name: value)" value={p.info.specifications} onChange={(v) => upInfo('specifications', v)} rows={3} />

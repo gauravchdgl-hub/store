@@ -394,7 +394,7 @@ export function Product({ page }) {
   const reviews = info.reviews ? info.reviews.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0]) : [];
   const qa = info.qa ? info.qa.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0] && x[1]) : [];
   const kp = lines(info.key_points);
-  const tabs = [['desc', 'Description'], info.ingredients && ['ing', 'Ingredients'], info.nutrition_facts && ['nut', 'Nutritional Information'], info.how_to_use && ['use', 'How to Use'], info.specifications && ['spec', 'Specifications'], ['rev', `Reviews${p.ratingCount ? ` (${Number(p.ratingCount).toLocaleString('en')})` : ''}`], qa.length && ['qa', 'Q&A']].filter(Boolean);
+  const tabs = [['desc', 'Description'], (info.ingredients || info.allergens) && ['ing', 'Ingredients'], info.nutrition_facts && ['nut', 'Nutritional Information'], info.how_to_use && ['use', 'How to Use'], info.specifications && ['spec', 'Specifications'], ['rev', `Reviews${p.ratingCount ? ` (${Number(p.ratingCount).toLocaleString('en')})` : ''}`], qa.length && ['qa', 'Q&A']].filter(Boolean);
   const descImg = pic(s.desc_image) || '';
   const logo = !descImg && pic(layout.store.logo) ? pic(layout.store.logo) : '';
   const sold = p.sold >= 1000 ? `${(Math.floor(p.sold / 1000) * 1000).toLocaleString('en')}+` : p.sold >= 100 ? `${Math.floor(p.sold / 100) * 100}+` : p.sold;
@@ -488,7 +488,7 @@ export function Product({ page }) {
               <div className={`ds-pdesc-img${logo ? ' is-logo' : ''}`}>{descImg ? <img src={descImg} alt="" loading="lazy" /> : logo ? <img src={logo} alt={layout.store.name} loading="lazy" /> : <img src={asset('ds-pdp-banner.webp')} alt="Authentic Indian essentials delivered across Europe" loading="lazy" />}</div>
             </div>
           ) : null}
-          {tab === 'ing' ? <div className="ds-ppanel"><h2>Ingredients</h2><div className="ds-rte">{nl2br(info.ingredients)}</div></div> : null}
+          {tab === 'ing' ? <div className="ds-ppanel"><h2>Ingredients</h2>{info.ingredients ? <div className="ds-rte">{nl2br(info.ingredients)}</div> : null}{info.allergens ? <p className="ds-allergens"><b>Allergens:</b> {info.allergens}</p> : null}</div> : null}
           {tab === 'nut' ? <div className="ds-ppanel"><h2>Nutritional Information</h2>{kv(info.nutrition_facts).length ? <table className="ds-spec"><tbody>{kv(info.nutrition_facts).map(([a, b], i) => <tr key={i}><th>{a}</th><td>{b}</td></tr>)}</tbody></table> : <div className="ds-rte">{nl2br(info.nutrition_facts)}</div>}</div> : null}
           {tab === 'use' ? <div className="ds-ppanel"><h2>How to Use</h2><div className="ds-rte">{nl2br(info.how_to_use)}</div></div> : null}
           {tab === 'spec' ? <div className="ds-ppanel"><h2>Specifications</h2><table className="ds-spec"><tbody>{kv(info.specifications).map(([a, b], i) => <tr key={i}><th>{a}</th><td>{b}</td></tr>)}</tbody></table></div> : null}

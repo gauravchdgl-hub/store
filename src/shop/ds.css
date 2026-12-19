@@ -693,6 +693,8 @@ font-family:var(--ds-font);letter-spacing:0;
 .ds-pdesc-img.is-logo{display:flex;align-items:center;justify-content:center;min-height:220px;padding:30px;background:linear-gradient(135deg,#FFF6EE 0%,#fff 50%,#EEF6EF 100%);border:1px solid #EEE4D6}
 .ds-pdesc-img.is-logo img{width:auto;max-width:80%;max-height:200px;object-fit:contain}
 .ds-ppanel{padding:24px 28px 26px;border-bottom:1px solid #E6EBF2}
+.ds-allergens{margin:14px 0 0;padding:12px 16px;border:1px solid #DDE4EC;border-left:4px solid var(--ds-orange);border-radius:10px;background:#F7F9FC;color:#172033;font-size:16px;line-height:1.5}
+.ds-allergens b{color:var(--ds-deep)}
 .ds-spec{border-collapse:collapse;width:100%;max-width:720px;font:400 14.5px var(--ds-font)}
 .ds-spec th,.ds-spec td{text-align:left;padding:10px 14px;border-bottom:1px solid #EEF2F6;color:var(--ds-text)}
 .ds-spec th{width:40%;font-weight:600;color:var(--ds-deep);background:#F7F9FC}
