@@ -2,7 +2,7 @@
 import { db, now } from './db.js';
 import { getAdmin, startSession, endSession, isApp } from './auth.js';
 import { readJSON, readBody, parseMultipart, json, fail, limit, clientIp, hashPassword, checkPassword, slugify, parseJSON } from './util.js';
-import { invalidate, settings, setting, siteBase, siteHost } from './store.js';
+import { invalidate, settings, setting, siteBase, siteHost, MARKETS, verificationMode, storeMarket, pub } from './store.js';
 import { refreshProduct, refreshCounts, setProductCategory } from './products.js';
 import { rebuildMainMenu } from './seed.js';
 import { importShopify, importBrands, seedFile, exportShopify, requestImportStop } from './importer.js';
@@ -280,16 +280,20 @@ function productFilter(q = {}) {
   if (q.category) { w.push('p.id IN (SELECT product_id FROM product_categories WHERE category_id = ?)'); p.push(q.category); }
   if (q.brand) { w.push('p.brand_id = ?'); p.push(q.brand); }
   if (q.stock === 'out') w.push('p.available = 0');
+  if (q.verify === '1' || q.verify === '0') { w.push('p.verify_visible = ?'); p.push(Number(q.verify)); }
+  if (q.market === 'hidden') w.push("p.markets = ''");
+  else if (MARKETS.includes(q.market)) { w.push('p.markets LIKE ?'); p.push(`%${q.market}%`); }
+  if (q.public === '1') w.push(pub());
   return { w, p };
 }
 route('GET', '/products', async ({ q }) => {
   const { w, p } = productFilter(q);
   const total = Number(await db.val(`SELECT COUNT(*) FROM products p WHERE ${w.join(' AND ')}`, p));
-  const rows = await db.all(`SELECT p.id, p.title, p.handle, p.status, p.image, p.price_min, p.total_stock, p.available, p.variant_count, b.name AS brand, c.title AS category FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE ${w.join(' AND ')} ORDER BY p.id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
+  const rows = await db.all(`SELECT p.id, p.title, p.handle, p.status, p.markets, p.verify_visible, p.image, p.price_min, p.total_stock, p.available, p.variant_count, b.name AS brand, c.title AS category FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE ${w.join(' AND ')} ORDER BY p.id DESC LIMIT 50 OFFSET ${(pageOf(q) - 1) * 50}`, p);
   return { total, rows };
 });
 route('GET', '/products/:id', async ({ params }) => {
-  if (params.id === 'new') return { product: { id: 0, title: '', handle: '', body_html: '', status: 'active', tax_class: 'standard', tags: '', info: {}, option_names: [], seo_title: '', seo_description: '' }, variants: [], images: [] };
+  if (params.id === 'new') return { product: { id: 0, title: '', handle: '', body_html: '', status: 'active', markets: 'EU,UK', verify_visible: 0, tax_class: 'standard', tags: '', info: {}, option_names: [], seo_title: '', seo_description: '' }, variants: [], images: [] };
   const p = await db.get('SELECT * FROM products WHERE id = ?', [params.id]) || fail(404, 'Product not found');
   return { product: { ...p, info: parseJSON(p.info, {}), option_names: parseJSON(p.option_names, []) }, variants: await db.all('SELECT * FROM variants WHERE product_id = ? ORDER BY sort, id', [p.id]), images: await db.all('SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id', [p.id]) };
 });
@@ -300,6 +304,8 @@ route('POST', '/products', async ({ body }) => {
   let handle = slugify(p.handle || p.title);
   if (await db.get('SELECT id FROM products WHERE handle = ? AND id <> ?', [handle, id])) handle += '-' + Math.random().toString(36).slice(2, 6);
   const data = { title: p.title.trim(), handle, body_html: p.body_html || '', brand_id: p.brand_id || null, category_id: p.category_id || null, product_type: p.product_type || '', tags: p.tags || '', status: p.status === 'draft' ? 'draft' : 'active', tax_class: ['standard', 'reduced', 'zero'].includes(p.tax_class) ? p.tax_class : 'standard', info: JSON.stringify(p.info || {}), option_names: JSON.stringify(p.option_names || []), seo_title: p.seo_title || '', seo_description: p.seo_description || '', hsn: String(p.hsn || '').replace(/[^\d]/g, '').slice(0, 12) || null, gst_rate: p.gst_rate === '' || p.gst_rate == null || !(Number(p.gst_rate) >= 0 && Number(p.gst_rate) <= 40) ? null : Number(p.gst_rate), updated_at: now() };
+  if (p.markets !== undefined) data.markets = MARKETS.filter((m) => String(p.markets || '').toUpperCase().includes(m)).join(',');
+  if (p.verify_visible !== undefined) data.verify_visible = p.verify_visible ? 1 : 0;
   await db.tx(async (t) => {
     if (id) await db.update('products', data, 'id = ?', [id], t); else id = await db.insert('products', { ...data, created_at: now() }, t);
     await setProductCategory(id, data.category_id, t);
@@ -348,6 +354,33 @@ route('POST', '/products/bulk', async ({ body }) => {
   await refreshCounts(); await invalidate();
   return { ok: true };
 });
+// Verification Visible / Markets for the selected products – or every product matching the list filter (body.all)
+route('POST', '/products/visibility', async ({ body }) => {
+  let ids;
+  if (body.all) { const { w, p } = productFilter(body.filter || {}); ids = (await db.all(`SELECT p.id FROM products p WHERE ${w.join(' AND ')}`, p)).map((r) => r.id); }
+  else ids = (body.ids || []).map(Number).filter(Boolean);
+  const set = {};
+  if (body.verify_visible !== undefined) set.verify_visible = body.verify_visible ? 1 : 0;
+  if (body.markets !== undefined) set.markets = MARKETS.filter((m) => String(body.markets || '').toUpperCase().includes(m)).join(',');
+  if (!Object.keys(set).length) fail(400, 'Nothing to change.');
+  const cols = Object.keys(set);
+  for (let i = 0; i < ids.length; i += 1000) await db.run(`UPDATE products SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id IN (${ids.slice(i, i + 1000).join(',')})`, cols.map((c) => set[c]));
+  await refreshCounts(); await invalidate();
+  return { ok: true, products: ids.length };
+});
+// Payment-gateway Verification Mode: ON = only products with Verification Visible = YES are public
+route('GET', '/verification-mode', async () => verificationStatus());
+route('POST', '/verification-mode', async ({ body }) => {
+  await db.upsert('settings', { k: 'verification_mode', v: body.on ? '1' : '0' }, ['k']);
+  if (body.market !== undefined) await db.upsert('settings', { k: 'store_market', v: String(body.market).toUpperCase() === 'UK' ? 'UK' : 'EU' }, ['k']);
+  await invalidate(); await refreshCounts(); await invalidate();
+  return verificationStatus();
+});
+async function verificationStatus() {
+  const n = async (where) => Number(await db.val(`SELECT COUNT(*) FROM products p WHERE ${where}`));
+  return { on: verificationMode(), market: storeMarket(), total: await n('1=1'), active: await n("p.status = 'active'"),
+    marked: await n('p.verify_visible = 1'), markedActive: await n("p.verify_visible = 1 AND p.status = 'active'"), public: await n(pub()) };
+}
 
 // ---------- categories ----------
 route('GET', '/categories', async () => ({ rows: await db.all('SELECT * FROM categories ORDER BY level, sort, title') }));
@@ -648,6 +681,7 @@ route('POST', '/settings', async ({ body }) => {
     await db.upsert('settings', { k, v: v == null ? '' : String(v) }, ['k']);
   }
   await invalidate();
+  if (['verification_mode', 'store_market'].some((k) => k in (body.settings || {}))) { await refreshCounts(); await invalidate(); }
   return { ok: true };
 });
 // checks the Firebase project with the public web key: which domains may use Google / phone sign-in

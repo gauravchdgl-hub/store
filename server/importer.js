@@ -5,6 +5,7 @@ import { db, now } from './db.js';
 import { slugify } from './util.js';
 import { refreshProduct, refreshCounts, setProductCategory, brandId } from './products.js';
 import { ROOT } from './config.js';
+import { marketsIn, marketsOut } from './store.js';
 
 /** RFC-4180 CSV → array of objects (handles quotes, commas and new lines inside fields, BOM) */
 export function parseCSV(text) {
@@ -108,6 +109,9 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
       tax_class: FOOD.test(`${m.category || ''} ${f.Type || ''}`) ? 'reduced' : 'standard', info: JSON.stringify(info), option_names: JSON.stringify(optionNames),
       seo_title: f['SEO Title'] || '', seo_description: f['SEO Description'] || '', updated_at: now(),
     };
+    // market / verification columns: only when the CSV has them (a re-import without them keeps what the admin set)
+    if (String(f.Markets ?? '').trim()) data.markets = marketsIn(f.Markets);
+    if (String(f['Verification Visible'] ?? '').trim()) data.verify_visible = /^(1|y|yes|true|on)$/i.test(String(f['Verification Visible']).trim()) ? 1 : 0;
     const hsn = String(mf(f, 'hsn') || f.HSN || '').replace(/[^\d]/g, '').slice(0, 12);
     if (hsn) data.hsn = hsn;
     if (rating) {
@@ -174,6 +178,7 @@ const EXPORT_HEAD = [
   'Category (product.metafields.custom.category)', 'Subcategory (product.metafields.custom.subcategory)', 'Sub-subcategory (product.metafields.custom.sub_subcategory)',
   ...MF_COLS.map(([l, ns, k]) => `${l} (product.metafields.${ns}.${k})`),
   'Rating (product.metafields.reviews.rating)', 'Rating count (product.metafields.reviews.rating_count)', 'HSN (product.metafields.custom.hsn)',
+  'Markets', 'Verification Visible',
 ];
 const cell = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const csvLine = (a) => `${a.map(cell).join(',')}\r\n`;
@@ -214,7 +219,7 @@ export async function exportShopify(write, opts = {}) {
         if (first) {
           Object.assign(r, {
             Title: p.title, 'Body (HTML)': p.body_html || '', Vendor: brands.get(Number(p.brand_id)) || '', Type: p.product_type || '', Tags: p.tags || '',
-            Published: p.status === 'active' ? 'true' : 'false', Status: p.status === 'active' ? 'active' : 'draft', 'SEO Title': p.seo_title || '', 'SEO Description': p.seo_description || '',
+            Published: p.status === 'active' ? 'true' : 'false', Status: p.status === 'active' ? 'active' : 'draft', 'SEO Title': p.seo_title || '', 'SEO Description': p.seo_description || '', Markets: marketsOut(p.markets ?? 'EU,UK'), 'Verification Visible': Number(p.verify_visible) ? 'yes' : 'no',
             'Category (product.metafields.custom.category)': c1 || '', 'Subcategory (product.metafields.custom.subcategory)': c2 || '', 'Sub-subcategory (product.metafields.custom.sub_subcategory)': c3 || '',
           });
           for (const [l, ns, k] of MF_COLS) r[`${l} (product.metafields.${ns}.${k})`] = info[k] || '';

@@ -269,10 +269,33 @@ function CategorySelect({ value, onChange, cats, allowEmpty = true, exclude }) {
   return <select value={value || ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>{allowEmpty ? <option value="">— none —</option> : null}{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</select>;
 }
 
+const MARKET_OPTS = [['EU,UK', 'EU + UK'], ['EU', 'EU only'], ['UK', 'UK only'], ['', 'Hidden (no market)']];
+const marketLabel = (m) => (m === 'EU,UK' ? 'EU + UK' : m === 'EU' ? 'EU' : m === 'UK' ? 'UK' : 'Hidden');
+/** Payment-gateway Verification Mode – one switch for the whole storefront */
+function VerificationPanel({ onChange }) {
+  const { data, reload } = useLoad(() => call('/verification-mode'), []);
+  const toast = useToast();
+  if (!data) return null;
+  const flip = async () => {
+    const msg = data.on
+      ? `Turn Verification Mode OFF?\n\nThe full catalogue (${data.active} active products, ${data.market} market rules) becomes public again.`
+      : `Turn Verification Mode ON?\n\nOnly the ${data.markedActive} active products marked "Verification Visible = YES" stay public. All other products stay in the admin but disappear from the shop, search, sitemap and feeds.`;
+    if (!confirm(msg)) return;
+    await call('/verification-mode', { on: !data.on }); toast(data.on ? 'Normal catalogue mode' : 'Verification Mode ON'); reload(); onChange?.();
+  };
+  return (
+    <div className={`vm-panel${data.on ? ' on' : ''}`}>
+      <div><b>{data.on ? 'Payment Gateway Verification Mode: ACTIVE' : 'NORMAL CATALOGUE MODE: ACTIVE'}</b>
+        <small>{data.on ? `Only products marked Verification Visible = YES are public · ${data.public} public now` : `${data.public} products public in the ${data.market} shop`} · {data.markedActive} active product(s) marked for verification</small></div>
+      <button className={`btn${data.on ? '' : ' primary'}`} onClick={flip}>{data.on ? 'Turn Verification Mode OFF' : 'Turn Verification Mode ON'}</button>
+    </div>
+  );
+}
+
 function Products() {
   const q0 = Object.fromEntries(new URLSearchParams(location.search));
-  const [f, setF] = useState({ q: q0.q || '', status: '', category: '', stock: q0.stock || '', page: 1 });
-  const { data, reload } = useLoad(() => call(`/products?${new URLSearchParams(f)}`), [f.status, f.category, f.stock, f.page, f._t]);
+  const [f, setF] = useState({ q: q0.q || '', status: '', category: '', stock: q0.stock || '', verify: '', market: '', page: 1 });
+  const { data, reload } = useLoad(() => call(`/products?${new URLSearchParams(f)}`), [f.status, f.category, f.stock, f.verify, f.market, f.page, f._t]);
   const cats = useLoad(() => call('/categories'), []);
   const [sel, setSel] = useState([]);
   const toast = useToast();
@@ -285,21 +308,33 @@ function Products() {
     const r = await call('/products/bulk', { all: true, filter: { q: f.q, status: f.status, category: f.category, stock: f.stock }, action: 'stock', stock: s });
     toast(`Stock set to ${s} on ${r.products} products (${r.variants} variants)`); reload();
   };
+  const filt = { q: f.q, status: f.status, category: f.category, stock: f.stock, verify: f.verify, market: f.market };
+  const vis = async (change, all = false) => {
+    const what = change.verify_visible !== undefined ? `Verification Visible = ${change.verify_visible ? 'YES' : 'NO'}` : `Markets = ${marketLabel(change.markets)}`;
+    const n = all ? data?.total || 0 : sel.length;
+    if (all && !confirm(`Set ${what} for ALL ${n} products that match the current search/filters?`)) return;
+    const r = await call('/products/visibility', all ? { all: true, filter: filt, ...change } : { ids: sel, ...change });
+    setSel([]); toast(`${what} on ${r.products} product(s)`); reload();
+  };
   return (
     <>
+      <VerificationPanel onChange={reload} />
       <div className="pagehead"><h1>Products</h1><div className="row"><a className="btn" href="/api/admin/products/export" download>Export CSV</a><A to="/products/new" className="btn primary">Add product</A></div></div>
       <Card pad={false}>
         <form className="bar" onSubmit={(e) => { e.preventDefault(); setF({ ...f, page: 1, _t: Date.now() }); }}>
           <input placeholder="Search title, handle, SKU, brand" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
           <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value, page: 1 })}><option value="">Any status</option><option value="active">Active</option><option value="draft">Draft</option></select>
           <select value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value, page: 1 })}><option value="">Any stock</option><option value="out">Out of stock</option></select>
+          <select value={f.verify} onChange={(e) => setF({ ...f, verify: e.target.value, page: 1 })}><option value="">Verification: any</option><option value="1">Verification Visible: YES</option><option value="0">Verification Visible: NO</option></select>
+          <select value={f.market} onChange={(e) => setF({ ...f, market: e.target.value, page: 1 })}><option value="">Any market</option><option value="EU">Shown in EU</option><option value="UK">Shown in UK</option><option value="hidden">Hidden</option></select>
           {cats.data ? <CategorySelect cats={cats.data.rows} value={f.category} onChange={(v) => setF({ ...f, category: v || '', page: 1 })} /> : null}
           <button className="btn">Search</button>
         </form>
-        {sel.length ? <div className="bulkbar">{sel.length} selected <button className="btn" onClick={() => bulk('active')}>Set active</button><button className="btn" onClick={() => bulk('draft')}>Set draft</button><button className="btn" onClick={stockSel}>Set stock</button><button className="btn danger" onClick={() => bulk('delete')}>Delete</button></div> : null}
+        {sel.length ? <div className="bulkbar">{sel.length} selected <button className="btn" onClick={() => bulk('active')}>Set active</button><button className="btn" onClick={() => bulk('draft')}>Set draft</button><button className="btn" onClick={stockSel}>Set stock</button><button className="btn" onClick={() => vis({ verify_visible: 1 })}>Verification: YES</button><button className="btn" onClick={() => vis({ verify_visible: 0 })}>Verification: NO</button><select className="btn" value="-" onChange={(e) => { if (e.target.value !== '-') vis({ markets: e.target.value }); }}><option value="-">Set market…</option>{MARKET_OPTS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}</select><button className="btn danger" onClick={() => bulk('delete')}>Delete</button></div> : null}
         {data?.total ? <div className="bulkbar muted">Stock for many products at once: <button className="btn" onClick={stockAll}>Set stock for all {data.total} matching products</button> <small>(uses the search and filters above – clear them to change the whole store)</small></div> : null}
+        {data?.total ? <div className="bulkbar muted">Verification for all {data.total} matching: <button className="btn" onClick={() => vis({ verify_visible: 1 }, true)}>Mark YES</button><button className="btn" onClick={() => vis({ verify_visible: 0 }, true)}>Mark NO</button></div> : null}
         <table className="tbl"><thead><tr><th><input type="checkbox" checked={!!data && sel.length === data.rows.length && sel.length > 0} onChange={(e) => setSel(e.target.checked ? data.rows.map((r) => r.id) : [])} /></th><th /><th>Product</th><th>Status</th><th>Inventory</th><th>Category</th><th>Brand</th><th className="r">Price</th></tr></thead>
-          <tbody>{data?.rows.map((p) => <tr key={p.id} className="click" onClick={(e) => { if (e.target.type !== 'checkbox') go(`/products/${p.id}`); }}><td><input type="checkbox" checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} /></td><td>{p.image ? <img className="thumb" src={p.image.includes('cdn.shopify') ? `${p.image}&width=80` : p.image} alt="" loading="lazy" /> : <div className="thumb" />}</td><td><b>{p.title}</b></td><td><Badge s={p.status} /></td><td className={p.available ? '' : 'red'}>{p.total_stock} in stock{p.variant_count > 1 ? ` · ${p.variant_count} variants` : ''}</td><td>{p.category}</td><td>{p.brand}</td><td className="r">{fmt(p.price_min)}</td></tr>)}</tbody></table>
+          <tbody>{data?.rows.map((p) => <tr key={p.id} className="click" onClick={(e) => { if (e.target.type !== 'checkbox') go(`/products/${p.id}`); }}><td><input type="checkbox" checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} /></td><td>{p.image ? <img className="thumb" src={p.image.includes('cdn.shopify') ? `${p.image}&width=80` : p.image} alt="" loading="lazy" /> : <div className="thumb" />}</td><td><b>{p.title}</b></td><td><Badge s={p.status} />{p.markets !== 'EU,UK' ? <> <span className="vm-tag">{marketLabel(p.markets)}</span></> : null}{Number(p.verify_visible) ? <> <span className="vm-tag yes">Verification ✓</span></> : null}</td><td className={p.available ? '' : 'red'}>{p.total_stock} in stock{p.variant_count > 1 ? ` · ${p.variant_count} variants` : ''}</td><td>{p.category}</td><td>{p.brand}</td><td className="r">{fmt(p.price_min)}</td></tr>)}</tbody></table>
         {data && !data.rows.length ? <Empty>No products. <A to="/import">Import from Shopify</A> or add one.</Empty> : null}
         {data ? <Pager total={data.total} page={f.page} onPage={(p) => setF({ ...f, page: p })} /> : null}
       </Card>
@@ -374,6 +409,10 @@ function ProductEdit({ id }) {
         </div>
         <div>
           <Card title="Status"><Select value={p.status} onChange={(v) => up('status', v)} options={[['active', 'Active'], ['draft', 'Draft (hidden)']]} /></Card>
+          <Card title="Visibility">
+            <Select label="Markets" value={p.markets ?? 'EU,UK'} onChange={(v) => up('markets', v)} options={MARKET_OPTS} help="Hidden = stays in the admin with all its data, never shown in the shop." />
+            <Check label="Verification Visible" value={Number(p.verify_visible ?? 0)} onChange={(v) => up('verify_visible', v ? 1 : 0)} help="Shown in the shop while Payment Gateway Verification Mode is ON." />
+          </Card>
           <Card title="Organization">
             <Field label="Category"><CategorySelect cats={cats.data.rows} value={p.category_id} onChange={(v) => up('category_id', v)} /></Field>
             <p className="muted small">Pick the deepest level – parents are added automatically.</p>

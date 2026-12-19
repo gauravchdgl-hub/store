@@ -1,5 +1,6 @@
 // Write side of the catalog: keeps the fast "summary" columns on products up to date.
 import { db, driver } from './db.js';
+import { pub } from './store.js';
 
 export async function refreshProduct(id, t = db) {
   const p = await t.get('SELECT p.id, p.title, p.tags, p.product_type, b.name AS brand FROM products p LEFT JOIN brands b ON b.id = p.brand_id WHERE p.id = ?', [id]);
@@ -18,10 +19,10 @@ export async function refreshProduct(id, t = db) {
 /** product counts on categories and brands (run after import or big edits) */
 export async function refreshCounts() {
   await db.run('UPDATE categories SET product_count = 0');
-  const cc = await db.all("SELECT pc.category_id AS id, COUNT(*) AS n FROM product_categories pc JOIN products p ON p.id = pc.product_id AND p.status = 'active' GROUP BY pc.category_id");
+  const cc = await db.all(`SELECT pc.category_id AS id, COUNT(*) AS n FROM product_categories pc JOIN products p ON p.id = pc.product_id AND ${pub()} GROUP BY pc.category_id`);
   for (const r of cc) await db.run('UPDATE categories SET product_count = ? WHERE id = ?', [r.n, r.id]);
   await db.run('UPDATE brands SET product_count = 0');
-  const bc = await db.all("SELECT brand_id AS id, COUNT(*) AS n FROM products WHERE status = 'active' AND brand_id IS NOT NULL GROUP BY brand_id");
+  const bc = await db.all(`SELECT brand_id AS id, COUNT(*) AS n FROM products WHERE ${pub('')} AND brand_id IS NOT NULL GROUP BY brand_id`);
   for (const r of bc) await db.run('UPDATE brands SET product_count = ? WHERE id = ?', [r.n, r.id]);
   if (driver === 'sqlite') await db.exec('ANALYZE');
 }

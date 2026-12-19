@@ -1,6 +1,6 @@
 // Catalog queries – built for 100k+ products: every list query uses an index and returns one page only.
 import { db, driver } from './db.js';
-import { cache, version, hideEmpty } from './store.js';
+import { cache, version, hideEmpty, pub, isPublic } from './store.js';
 import { parseJSON } from './util.js';
 
 const CARD_COLS = 'p.id, p.handle, p.title, p.image, p.image_alt, p.tax_class, p.available, p.variant_count, p.rating, p.rating_count, p.tags, p.price_min, p.compare_max, p.brand_id, p.category_id, p.option_names';
@@ -44,7 +44,7 @@ export async function decorateCards(rows) {
 
 export async function productCards(where = '1=1', params = [], order = 'p.sold DESC, p.id DESC', limit = 12, offset = 0) {
   return cached(`cards:${where}:${JSON.stringify(params)}:${order}:${limit}:${offset}`, async () => {
-    const rows = await db.all(`SELECT ${CARD_COLS} FROM products p WHERE p.status = 'active' AND (${where}) ORDER BY ${order} LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
+    const rows = await db.all(`SELECT ${CARD_COLS} FROM products p WHERE ${pub()} AND (${where}) ORDER BY ${order} LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
     return decorateCards(rows);
   });
 }
@@ -78,7 +78,7 @@ export const SORT_OPTIONS = [
  * f: { brands:[handles], min, max (base currency), inStock, tag, sort, page, per }
  */
 export async function listProducts(scope, f) {
-  const w = ["p.status = 'active'"], p = [];
+  const w = [pub()], p = [];
   if (scope.categoryId) { w.push('p.id IN (SELECT product_id FROM product_categories WHERE category_id = ?)'); p.push(scope.categoryId); }
   if (scope.brandId) { w.push('p.brand_id = ?'); p.push(scope.brandId); }
   if (scope.q) addSearch(scope.q, w, p);
@@ -129,7 +129,7 @@ export async function suggest(q) {
   const s = String(q || '').trim();
   if (s.length < 2) return { products: [], brands: [], cats: [] };
   return cached(`sug:${s.toLowerCase()}`, async () => {
-    const w = ["p.status = 'active'"], p = [];
+    const w = [pub()], p = [];
     addSearch(s, w, p);
     const rows = await db.all(`SELECT ${CARD_COLS} FROM products p WHERE ${w.join(' AND ')} ORDER BY p.sold DESC LIMIT 6`, p);
     return {
@@ -144,7 +144,7 @@ export async function suggest(q) {
 export async function productByHandle(handle, includeDraft = false) {
   return cached(`p:${handle}:${includeDraft}`, async () => {
     const p = await db.get('SELECT * FROM products WHERE handle = ?', [handle]);
-    if (!p || (p.status !== 'active' && !includeDraft)) return null;
+    if (!p || (!includeDraft && !isPublic(p))) return null;
     const [variants, images, brand, category] = await Promise.all([
       db.all('SELECT * FROM variants WHERE product_id = ? ORDER BY sort, id', [p.id]),
       db.all('SELECT url, alt FROM product_images WHERE product_id = ? ORDER BY sort, id', [p.id]),
@@ -165,9 +165,9 @@ export const allBrands = () => cached('brands:all', () => db.all('SELECT id, nam
 export const brandsWithLogo = (limit = 24) => cached(`brands:logo:${limit}`, () => db.all("SELECT name, handle, logo FROM brands WHERE logo IS NOT NULL AND logo <> '' ORDER BY product_count DESC LIMIT " + Number(limit)));
 /** top-level category of every brand (for the brand finder filter on /pages/brands) */
 export const brandTopCats = () => cached('brands:tops', async () => {
-  const rows = await db.all("SELECT DISTINCT p.brand_id AS b, CASE WHEN c.parent_id IS NULL THEN c.id WHEN c2.parent_id IS NULL THEN c2.id ELSE COALESCE(c3.id, c2.id) END AS t FROM products p JOIN categories c ON c.id = p.category_id LEFT JOIN categories c2 ON c2.id = c.parent_id LEFT JOIN categories c3 ON c3.id = c2.parent_id WHERE p.status = 'active' AND p.brand_id IS NOT NULL");
+  const rows = await db.all(`SELECT DISTINCT p.brand_id AS b, CASE WHEN c.parent_id IS NULL THEN c.id WHEN c2.parent_id IS NULL THEN c2.id ELSE COALESCE(c3.id, c2.id) END AS t FROM products p JOIN categories c ON c.id = p.category_id LEFT JOIN categories c2 ON c2.id = c.parent_id LEFT JOIN categories c3 ON c3.id = c2.parent_id WHERE ${pub()} AND p.brand_id IS NOT NULL`);
   const tops = await db.all(`SELECT id, title FROM categories WHERE parent_id IS NULL${hideEmpty() ? ' AND product_count > 0' : ''} ORDER BY sort, title`);
   return { rows, tops };
 });
 /** categories the brand sells in (for "Popular <Brand> Categories") */
-export const brandCategories = (brandId) => cached(`bc:${brandId}`, () => db.all('SELECT c.title, c.handle, c.image, COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id WHERE p.brand_id = ? AND p.status = ? GROUP BY c.title, c.handle, c.image ORDER BY n DESC LIMIT 8', [brandId, 'active']));
+export const brandCategories = (brandId) => cached(`bc:${brandId}`, () => db.all(`SELECT c.title, c.handle, c.image, COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id WHERE p.brand_id = ? AND ${pub()} GROUP BY c.title, c.handle, c.image ORDER BY n DESC LIMIT 8`, [brandId]));

@@ -1,11 +1,13 @@
 // Copies every outside picture (Shopify CDN etc.) into our own database, so the store never depends on Shopify again.
 // Also fetches the brand logos from the old Shopify store's brand pages.
+import crypto from 'node:crypto';
 import { db, now } from './db.js';
-import { saveFile } from './files.js';
+import { saveFile, deleteFileRow } from './files.js';
 import { setting, invalidate } from './store.js';
 import { refreshProduct } from './products.js';
 import { fetchImage } from './fetch-image.js';
 
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/x-icon': 'ico', 'image/avif': 'avif' };
 let running = false;
 /** Stop button for "Copy all pictures": workers finish the picture they are on, then stop */
 export async function stopImages() {
@@ -129,28 +131,41 @@ export async function importPictureZip(buf) {
   running = true;
   (async () => {
     await job('images', { status: 'running', done: 0, total: files.length, message: 'From zip' });
-    let done = 0, used = 0, unused = 0; const touched = new Set();
+    let done = 0, used = 0, unused = 0, same = 0, replaced = 0; const touched = new Set();
+    const urlOf = (r) => `/files/${r.id}.${EXT[r.mime] || 'jpg'}`;
+    const setUrl = async (from, to) => { for (const [t, c] of PIC_COLS) await db.run(`UPDATE ${t} SET ${c} = ? WHERE ${c} = ?`, [to, from]); for (const r of await db.all('SELECT product_id FROM product_images WHERE url = ?', [to])) touched.add(r.product_id); };
     for (const f of files) {
       const rel = f.name.replace(/^.*?(?:wp-content\/uploads\/|files\/|^)/, '').replace(/^\/+/, '');
-      const urls = new Set();
-      // full path first (2025/01/abc.jpg), then only the file name (pictures saved by a browser into one folder)
-      for (const tail of [`/${rel}`, `/${rel.split('/').pop()}`]) {
-        for (const [t, c] of PIC_COLS) for (const r of await db.all(`SELECT DISTINCT ${c} AS u FROM ${t} WHERE ${c} LIKE ? OR ${c} LIKE ?`, [`%${tail}`, `%${tail}?%`])) if (r.u && /^https?:/.test(r.u) && !r.u.includes('/files/')) urls.add(r.u);
-        if (urls.size) break;
-      }
-      if (urls.size) {
-        try {
-          const mine = (await saveFile({ filename: rel.split('/').pop(), data: f.data })).url;
-          for (const u of urls) for (const [t, c] of PIC_COLS) await db.run(`UPDATE ${t} SET ${c} = ? WHERE ${c} = ?`, [mine, u]);
-          for (const r of await db.all('SELECT product_id FROM product_images WHERE url = ?', [mine])) touched.add(r.product_id);
+      const hash = crypto.createHash('sha256').update(f.data).digest('hex');
+      try {
+        // the picture this path got last time (zip re-upload / replacement)
+        const prev = await db.get('SELECT id, mime, hash FROM files WHERE source = ? ORDER BY created_at DESC LIMIT 1', [rel]);
+        const urls = new Set();
+        // full path first (2025/01/abc.jpg), then only the file name (pictures saved by a browser into one folder)
+        for (const tail of [`/${rel}`, `/${rel.split('/').pop()}`]) {
+          for (const [t, c] of PIC_COLS) for (const r of await db.all(`SELECT DISTINCT ${c} AS u FROM ${t} WHERE ${c} LIKE ? OR ${c} LIKE ?`, [`%${tail}`, `%${tail}?%`])) if (r.u && /^https?:/.test(r.u) && !r.u.includes('/files/')) urls.add(r.u);
+          if (urls.size) break;
+        }
+        if (urls.size) {
+          // outside links still waiting for this picture: reuse the copy we already have when it is the same picture
+          const mine = prev && prev.hash === hash ? urlOf(prev) : (await saveFile({ filename: rel.split('/').pop(), data: f.data, source: rel, hash })).url;
+          for (const u of urls) await setUrl(u, mine);
           used++;
-        } catch (e) { console.error('[zip picture]', rel, e.message); unused++; }
-      } else unused++;
+        } else if (prev && prev.hash === hash) same++;            // same picture uploaded again → nothing changes
+        else if (prev) {                                           // new picture for the same slot → replace, no extra image rows
+          const mine = (await saveFile({ filename: rel.split('/').pop(), data: f.data, source: rel, hash })).url;
+          const old = urlOf(prev);
+          await setUrl(old, mine);
+          const still = await db.get('SELECT 1 AS x FROM product_images WHERE url = ? UNION ALL SELECT 1 FROM variants WHERE image = ? LIMIT 1', [old, old]);
+          if (!still) await deleteFileRow(prev.id).catch(() => {});
+          replaced++;
+        } else unused++;
+      } catch (e) { console.error('[zip picture]', rel, e.message); unused++; }
       if (++done % 10 === 0) await db.run('UPDATE jobs SET done = ? , updated_at = ? WHERE k = ?', [done, now(), 'images']);
     }
     for (const id of touched) await refreshProduct(id);
     await invalidate();
-    await job('images', { status: 'done', done, total: files.length, message: `From zip: ${used} pictures added${unused ? `, ${unused} not used (no product links to them yet, or unreadable)` : ''}` });
+    await job('images', { status: 'done', done, total: files.length, message: `From zip: ${used} pictures added${replaced ? `, ${replaced} replaced` : ''}${same ? `, ${same} already up to date` : ''}${unused ? `, ${unused} not used (no product links to them yet, or unreadable)` : ''}` });
   })().catch(async (e) => { console.error('importPictureZip', e); await job('images', { status: 'error', message: e.message }); }).finally(() => { running = false; });
   return { files: files.length };
 }

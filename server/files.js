@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { db, now } from './db.js';
 import { fail, LRU } from './util.js';
 import { fetchImage } from './fetch-image.js';
-import { r2Enabled, r2Key, r2Put, r2Get, SIZE_W, r2SizeKey } from './r2.js';
+import { r2Enabled, r2Key, r2Put, r2Get, SIZE_W, r2SizeKey, r2AllKeys, r2Delete } from './r2.js';
 export const EXT_OF = (mime) => OK[mime] || 'bin';
 
 let sharp = null;
@@ -31,15 +31,24 @@ export async function saveFile(f) {
     try { data = await sharp(data).rotate().resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(); mime = 'image/webp'; } catch { /* keep original */ }
   }
   const id = f.id || crypto.randomBytes(9).toString('base64url');
+  const src = f.source ? { source: String(f.source).slice(0, 300), hash: f.hash || null } : {};
   if (r2Enabled()) {
     // picture → Cloudflare R2; the database keeps only the record
     await r2Put(r2Key(id, OK[mime]), data, mime);
     const sizes = await makeSizes(id, data, mime).catch((e) => { console.error('[r2] sizes', id, e.message); return 0; });
-    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data: Buffer.alloc(0), storage: 'r2', sizes, created_at: now() });
+    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data: Buffer.alloc(0), storage: 'r2', sizes, created_at: now(), ...src });
   } else {
-    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data, created_at: now() });
+    await db.insert('files', { id, name: f.filename.slice(0, 250), mime, size: data.length, data, created_at: now(), ...src });
   }
   return { url: `/files/${id}.${OK[mime]}`, name: f.filename, size: data.length };
+}
+
+/** removes a picture that nothing uses any more (database row + its R2 objects) */
+export async function deleteFileRow(id) {
+  const row = await db.get('SELECT mime, storage FROM files WHERE id = ?', [id]);
+  if (!row) return;
+  if (row.storage === 'r2' && r2Enabled()) await r2Delete(r2AllKeys(id, OK[row.mime])).catch(() => {});
+  await db.run('DELETE FROM files WHERE id = ?', [id]);
 }
 
 const mem = new LRU(300, 60 * 60 * 1000);

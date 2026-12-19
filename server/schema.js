@@ -60,8 +60,12 @@ export async function migrate() {
     if (!has) await db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   };
   await addColumn('orders', 'visit_sid', S(40) + ' NULL');
+  await addColumn('products', 'markets', S(20) + " NOT NULL DEFAULT 'EU,UK'"); // EU / UK / both / '' = hidden
+  await addColumn('products', 'verify_visible', 'TINYINT NOT NULL DEFAULT 0'); // shown while Verification Mode is ON
   await addColumn('files', 'storage', S(10) + ' NULL'); // NULL = picture in this database, r2 = in Cloudflare R2
   await addColumn('files', 'sizes', 'INTEGER NULL');
+  await addColumn('files', 'source', S(300) + ' NULL'); // picture's original path (2025/01/abc.jpg) – zip re-upload / replace
+  await addColumn('files', 'hash', S(64) + ' NULL');    // sha256 of the uploaded bytes – same picture again = nothing to do
   await addColumn('subscribers', 'name', S(120) + ' NULL'); // launch / coming-soon sign-ups // 1 = smaller copies are in R2 too (for the public CDN address)
   await addColumn('orders', 'payment_status', S(20) + " NOT NULL DEFAULT 'pending'");
   await addColumn('orders', 'invoice_number', S(40) + ' NULL');

@@ -2,7 +2,7 @@
 import { db, now } from './db.js';
 import { fail, parseJSON } from './util.js';
 import { PAYMENT_STATUSES } from '../src/shared/order-status.js';
-import { invalidate } from './store.js';
+import { invalidate, pub } from './store.js';
 
 export const REVIEW_STATUSES = { pending: 'Waiting for approval', approved: 'Published', rejected: 'Not published' };
 
@@ -19,7 +19,7 @@ export async function reviewData(customerId) {
 export async function addReview(user, body) {
   const pid = Number(body.product_id);
   // any signed-in customer may review; buyers get the "Verified Purchase" badge (see syncProductReviews)
-  if (!pid || !(await db.get("SELECT id FROM products WHERE id = ? AND status = 'active'", [pid]))) fail(404, 'Product not found.');
+  if (!pid || !(await db.get(`SELECT id FROM products WHERE id = ? AND ${pub('')}`, [pid]))) fail(404, 'Product not found.');
   if (await db.val('SELECT COUNT(*) FROM reviews WHERE customer_id = ? AND product_id = ?', [user.id, pid])) fail(400, 'You already reviewed this product.');
   const rating = Math.max(1, Math.min(5, Math.round(Number(body.rating) || 0)));
   const text = String(body.body || '').trim();

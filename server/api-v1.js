@@ -54,8 +54,8 @@ export async function handleApiV1(req, res, path, query) {
       });
     }
     if (path === '/home') {
-      const best = await cat.productCards("p.status = 'active'", [], 'p.sold DESC, p.id DESC', 12);
-      const fresh = await cat.productCards("p.status = 'active'", [], 'p.created_at DESC, p.id DESC', 12);
+      const best = await cat.productCards('1=1', [], 'p.sold DESC, p.id DESC', 12);
+      const fresh = await cat.productCards('1=1', [], 'p.created_at DESC, p.id DESC', 12);
       return json(res, { categories: (await cat.categoryChildren(null)).map((c) => ({ id: c.id, title: c.title, handle: c.handle, image: abs(c.image) })), brands: (await cat.brandsWithLogo(24)).map((b) => ({ name: b.name, handle: b.handle, logo: abs(b.logo) })), bestsellers: best.map((p) => card(p, ctx)), new_arrivals: fresh.map((p) => card(p, ctx)) });
     }
     if (path === '/products') {

@@ -1,7 +1,7 @@
 // Cart kept in the database (works across devices for signed-in customers) + totals in the visitor's currency.
 import { db, now } from './db.js';
 import { parseCookies, setCookie, randomId, parseJSON, sign, unsign } from './util.js';
-import { showPrice, convert, taxRateOf, money, ruleMult } from './store.js';
+import { showPrice, convert, taxRateOf, money, ruleMult, isPublic } from './store.js';
 import { variantAvailable } from './catalog.js';
 
 export async function getCart(req, res, create = false) {
@@ -58,13 +58,13 @@ export async function discountFor(code) {
 export async function totals(cart, ctxIn, opts = {}) {
   let ctx = ctxIn;
   const ids = cart.items.map((x) => x.v);
-  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.variant_count, p.brand_id, p.category_id, br.name AS bname, br.handle AS bhandle FROM variants v JOIN products p ON p.id = v.product_id LEFT JOIN brands br ON br.id = p.brand_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
+  const rows = ids.length ? await db.all(`SELECT v.*, p.title AS ptitle, p.handle, p.image AS pimage, p.tax_class, p.status, p.markets, p.verify_visible, p.variant_count, p.brand_id, p.category_id, br.name AS bname, br.handle AS bhandle FROM variants v JOIN products p ON p.id = v.product_id LEFT JOIN brands br ON br.id = p.brand_id WHERE v.id IN (${ids.map(() => '?').join(',')})`, ids) : [];
   const by = new Map(rows.map((r) => [r.id, r]));
   const lines = [], errors = [];
   let subtotal = 0, subtotalBase = 0, taxIn = 0;
   for (const it of cart.items) {
     const v = by.get(it.v);
-    if (!v || v.status !== 'active') { errors.push('An item in your cart is no longer available and was removed.'); continue; }
+    if (!v || !isPublic(v)) { errors.push('An item in your cart is no longer available and was removed.'); continue; }
     let q = it.q;
     if (v.track && !v.continue_selling && v.stock < q) {
       if (v.stock <= 0) { errors.push(`${v.ptitle} is sold out.`); continue; }

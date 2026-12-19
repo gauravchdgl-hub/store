@@ -1,7 +1,7 @@
 // Storefront JSON API (cart, checkout, account, search suggestions, page data for in-app navigation).
 import { db, now } from './db.js';
 import { readJSON, json, fail, limit, clientIp, hashPassword, checkPassword, setCookie, parseCookies, readBody, randomId } from './util.js';
-import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting, siteBase as storeBase } from './store.js';
+import { visitorCountry, visitorRegion, regionFor, regions, ctxFor, countries, setting, siteBase as storeBase, pub } from './store.js';
 import { getCart, saveCart, setLine, totals } from './cart.js';
 import { suggest, productCards } from './catalog.js';
 import { getCustomer, startSession, endSession, isApp, BLOCKED_MSG } from './auth.js';
@@ -94,7 +94,7 @@ export async function handleShopApi(req, res, path, query) {
         const c = await getCart(req, res, true);
         const vid = Number(body.variantId);
         if (!vid) fail(400, 'Missing product');
-        const v = await db.get("SELECT v.id, v.price, p.id AS pid, p.title, p.tax_class FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? AND p.status = 'active'", [vid]);
+        const v = await db.get(`SELECT v.id, v.price, p.id AS pid, p.title, p.tax_class FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? AND ${pub()}`, [vid]);
         if (!v) fail(404, 'This product is no longer available.');
         setLine(c, vid, Math.round(Number(body.qty ?? 1)), path === '/cart/add');
         await saveCart(c);

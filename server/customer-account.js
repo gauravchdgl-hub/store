@@ -1,6 +1,6 @@
 // Customer account extras (like Shopify customer accounts): address book, buy again, returns.
 import { db, now } from './db.js';
-import { setting, settings } from './store.js';
+import { setting, settings, pub } from './store.js';
 import { sendMail } from './orders.js';
 import { notifyLater } from './notify.js';
 import { parseJSON, randomId, fail, esc } from './util.js';
@@ -47,7 +47,7 @@ export async function rememberAddress(customerId, addr) {
 export async function reorderItems(customerId, number) {
   const o = await db.get('SELECT id FROM orders WHERE number = ? AND customer_id = ?', [String(number || ''), customerId]);
   if (!o) fail(404, 'Order not found.');
-  return db.all('SELECT i.variant_id, i.qty, i.title FROM order_items i JOIN variants v ON v.id = i.variant_id JOIN products p ON p.id = v.product_id WHERE i.order_id = ? AND p.status = ?', [o.id, 'active']);
+  return db.all(`SELECT i.variant_id, i.qty, i.title FROM order_items i JOIN variants v ON v.id = i.variant_id JOIN products p ON p.id = v.product_id WHERE i.order_id = ? AND ${pub()}`, [o.id]);
 }
 
 // ---------- returns ----------

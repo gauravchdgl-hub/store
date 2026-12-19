@@ -1,6 +1,6 @@
 // robots.txt, XML sitemaps (split for 100k+ products), product feeds for Meta (Facebook/Instagram) and Google Merchant.
 import { db } from './db.js';
-import { setting, ctxFor, countries, showPrice, ruleMult } from './store.js';
+import { setting, ctxFor, countries, showPrice, ruleMult, pub } from './store.js';
 import { esc, stripHtml, truncate } from './util.js';
 import { siteUrl } from './loaders.js';
 
@@ -11,7 +11,7 @@ export function robots() {
 }
 export async function sitemapIndex() {
   const base = siteUrl();
-  const n = Number(await db.val("SELECT COUNT(*) FROM products WHERE status = 'active'"));
+  const n = Number(await db.val(`SELECT COUNT(*) FROM products WHERE ${pub('')}`));
   const parts = ['pages', 'collections', 'brands'];
   for (let i = 1; i <= Math.max(1, Math.ceil(n / PER_MAP)); i++) parts.push(`products-${i}`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${parts.map((p) => `<sitemap><loc>${base}/sitemap-${p}.xml</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></sitemap>`).join('')}</sitemapindex>`;
@@ -29,7 +29,7 @@ export async function sitemapPart(name) {
   if (name === 'brands') return urlset((await db.all('SELECT handle FROM brands WHERE product_count > 0')).map((b) => `<url><loc>${base}/pages/brand/${esc(b.handle)}</loc><lastmod>${today}</lastmod></url>`));
   const m = /^products-(\d+)$/.exec(name);
   if (!m) return null;
-  const rows = await db.all(`SELECT handle, title, image, updated_at FROM products WHERE status = 'active' ORDER BY id LIMIT ${PER_MAP} OFFSET ${(Number(m[1]) - 1) * PER_MAP}`);
+  const rows = await db.all(`SELECT handle, title, image, updated_at FROM products WHERE ${pub('')} ORDER BY id LIMIT ${PER_MAP} OFFSET ${(Number(m[1]) - 1) * PER_MAP}`);
   return urlset(rows.map((p) => `<url><loc>${base}/products/${esc(p.handle)}</loc>${p.updated_at ? `<lastmod>${day(p.updated_at)}</lastmod>` : ''}${p.image ? `<image:image><image:loc>${esc(p.image)}</image:loc><image:title>${esc(p.title)}</image:title></image:image>` : ''}</url>`));
 }
 
@@ -43,7 +43,7 @@ export async function* feedRows(countryCode) {
   const base = siteUrl();
   let last = 0;
   for (;;) {
-    const ps = await db.all(`SELECT p.id, p.handle, p.title, p.body_html, p.image, p.tax_class, p.brand_id, p.category_id, p.product_type, p.variant_count, b.name AS brand, c.title AS cat FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE p.status = 'active' AND p.id > ? ORDER BY p.id LIMIT 500`, [last]);
+    const ps = await db.all(`SELECT p.id, p.handle, p.title, p.body_html, p.image, p.tax_class, p.brand_id, p.category_id, p.product_type, p.variant_count, b.name AS brand, c.title AS cat FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories c ON c.id = p.category_id WHERE ${pub()} AND p.id > ? ORDER BY p.id LIMIT 500`, [last]);
     if (!ps.length) return;
     last = ps[ps.length - 1].id;
     const vs = await db.all(`SELECT * FROM variants WHERE product_id IN (${ps.map(() => '?').join(',')}) ORDER BY product_id, sort`, ps.map((p) => p.id));
@@ -77,7 +77,7 @@ export async function llmsTxt() {
   const brands = await db.all('SELECT handle, name FROM brands WHERE product_count > 0 ORDER BY product_count DESC LIMIT 30');
   const pages = await db.all('SELECT handle, title FROM pages WHERE published = 1 ORDER BY id LIMIT 20');
   const email = setting('store_email') || setting('email_support');
-  const n = Number(await db.val("SELECT COUNT(*) FROM products WHERE status = 'active'"));
+  const n = Number(await db.val(`SELECT COUNT(*) FROM products WHERE ${pub('')}`));
   return [`# ${name}`, '', `> ${setting('seo_description') || `${name} sells authentic Indian groceries, spices, snacks, personal care and home & kitchen products, delivered across Europe.`}`, '',
     `- Website: ${base}/`, `- Products: about ${n}`, '- Ships to: countries across Europe (prices shown in the visitor\'s currency)', email ? `- Contact: ${email}` : '', '',
     '## Shop', `- [All categories](${base}/collections/all)`, `- [Brands](${base}/pages/brands)`, `- [Search](${base}/search?q=)`,

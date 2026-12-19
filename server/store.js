@@ -94,6 +94,18 @@ export function visitorRegion(req, country) {
   return m && m[1] === country.code ? regionFor(country.code, m[2]) : null;
 }
 export const hideEmpty = () => setting('hide_empty_categories', '1') !== '0';
+// ---- who may see a product: status + market (EU / UK) + payment-gateway Verification Mode ----
+// products.markets = 'EU,UK' | 'EU' | 'UK' | '' (hidden);  products.verify_visible = 1 → shown while Verification Mode is ON
+export const MARKETS = ['EU', 'UK'];
+export const storeMarket = () => (String(setting('store_market', 'EU')).toUpperCase() === 'UK' ? 'UK' : 'EU');
+export const verificationMode = () => setting('verification_mode', '0') === '1';
+/** SQL condition for a publicly visible product (alias 'p' → p.status …, '' → status …). Used by every storefront query. */
+export const pub = (a = 'p') => { const x = a ? `${a}.` : ''; return `(${x}status = 'active' AND ${x}markets LIKE '%${storeMarket()}%'${verificationMode() ? ` AND ${x}verify_visible = 1` : ''})`; };
+/** same rule for a product row already loaded */
+export const isPublic = (p) => !!p && p.status === 'active' && String(p.markets ?? 'EU,UK').toUpperCase().includes(storeMarket()) && (!verificationMode() || Number(p.verify_visible) === 1);
+/** 'EU+UK' / 'EU' / 'UK' / 'Hidden' (CSV, admin) <-> stored 'EU,UK' / 'EU' / 'UK' / '' */
+export const marketsIn = (v) => { const s = String(v ?? '').toUpperCase(); if (/HIDDEN|NONE|^\s*$/.test(s) && !/EU|UK/.test(s)) return ''; return MARKETS.filter((m) => s.includes(m)).join(','); };
+export const marketsOut = (v) => { const s = String(v ?? ''); return s === 'EU,UK' ? 'EU+UK' : s || 'Hidden'; };
 /** menu links to categories without active products are left out (Settings → General → "Hide categories without products") */
 const dropEmpty = (items) => (hideEmpty() ? (items || []).flatMap((it) => {
   const m = /^\/collections\/([^/?#]+)/.exec(it.url || '');

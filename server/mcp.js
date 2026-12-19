@@ -3,7 +3,7 @@
 // AI assistants (ChatGPT, Claude, …) can search the catalogue, read a product, list categories and brands.
 // Nothing can be changed or bought through it and no customer data is shown.
 import { db } from './db.js';
-import { setting, countries, ctxFor, ruleMult, showPrice } from './store.js';
+import { setting, countries, ctxFor, ruleMult, showPrice, pub } from './store.js';
 import { stripHtml, truncate, limit, clientIp } from './util.js';
 import { siteUrl } from './loaders.js';
 
@@ -68,7 +68,7 @@ async function searchProducts({ query, country: cc, limit: n }) {
   const where = words.map(() => '(LOWER(p.title) LIKE ? OR LOWER(COALESCE(p.search_text, \'\')) LIKE ?)').join(' AND ');
   const rows = await db.all(`SELECT p.handle, p.title, p.price_min, p.price_max, p.available, p.tax_class, p.brand_id, p.category_id, p.image, b.name AS brand, k.title AS category
     FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories k ON k.id = p.category_id
-    WHERE p.status = 'active' AND ${where} ORDER BY p.available DESC, p.sold DESC, p.id DESC LIMIT ${Math.min(25, Math.max(1, Number(n) || 10))}`,
+    WHERE ${pub()} AND ${where} ORDER BY p.available DESC, p.sold DESC, p.id DESC LIMIT ${Math.min(25, Math.max(1, Number(n) || 10))}`,
   words.flatMap((w) => [`%${w}%`, `%${w}%`]));
   return { country: c.code, currency: ctx.currency, results: rows.map((p) => {
     const m = ruleMult(ctx, p.brand_id, p.category_id);
@@ -79,7 +79,7 @@ async function searchProducts({ query, country: cc, limit: n }) {
 
 async function getProduct({ handle, country: cc }) {
   const p = await db.get(`SELECT p.*, b.name AS brand, k.title AS category FROM products p LEFT JOIN brands b ON b.id = p.brand_id LEFT JOIN categories k ON k.id = p.category_id
-    WHERE p.handle = ? AND p.status = 'active'`, [String(handle || '').trim()]);
+    WHERE p.handle = ? AND ${pub()}`, [String(handle || '').trim()]);
   if (!p) throw new Error('No product with that handle – use search_products first.');
   const c = country(cc); const ctx = ctxFor(c); const base = siteUrl(); const m = ruleMult(ctx, p.brand_id, p.category_id);
   const vs = await db.all('SELECT title, sku, price, compare_at, stock, track, continue_selling FROM variants WHERE product_id = ? ORDER BY sort', [p.id]);
