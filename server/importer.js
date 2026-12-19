@@ -76,7 +76,19 @@ export async function importShopify(csvText, mapText = null, fx = 1, onProgress 
   Object.defineProperty(stats, 'ids', { value: ids, enumerable: false }); // product ids touched (not sent to the browser)
   let n = 0;
   await db.upsert('jobs', { k: 'import', status: 'running', done: 0, total: groups.size, message: '', updated_at: now() }, ['k']);
-  for (const [handle, rows] of groups) {
+  // handles are VARCHAR(191): shorten longer ones the same way every time (cut at a word), never letting two products share one
+  const shortHandle = new Map();
+  const cutHandle = (h, n) => { let c = h.slice(0, n); if (h.length > n && c.lastIndexOf('-') > n / 2) c = c.slice(0, c.lastIndexOf('-')); return c.replace(/-+$/, ''); };
+  for (const raw of groups.keys()) if (raw.length <= 191) shortHandle.set(raw, raw);
+  const usedHandles = new Set(shortHandle.values());
+  for (const raw of groups.keys()) {
+    if (raw.length <= 191) continue;
+    let h = cutHandle(raw, 191); let i = 2;
+    while (usedHandles.has(h)) { const sfx = `-${i++}`; h = cutHandle(raw, 191 - sfx.length) + sfx; }
+    usedHandles.add(h); shortHandle.set(raw, h);
+  }
+  for (const [rawHandle, rows] of groups) {
+    const handle = shortHandle.get(rawHandle);
     const st = LOCAL.stop || (n % 10 === 0 ? await stopAsked() : null);
     if (st) { stats.stopped = true; stats.undo = st === 'stopping_undo'; break; }
     const f = rows[0];
